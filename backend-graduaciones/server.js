@@ -73,7 +73,8 @@ const Cuenta = cargarModelo(['./models/Cuenta', './models/cuenta', './models/Cue
   eleccionEspecial: String,
   cargoExtraRegalia: { type: Number, default: 0 },
   tipoPanoramica: { type: String, default: '' },
-  tipoPrenda: { type: String, default: 'Camisa' },
+  tipoPrenda: { type: String, default: 'Camisa Personalizada' },
+  incluyeCasco: { type: Boolean, default: false },
   tallaCamisa: { type: String, default: '' },
   tallaAnillo: { type: String, default: '' },
   esContadoEfectivo: Boolean,
@@ -414,7 +415,8 @@ async function sincronizarMemoriaDesdeBD() {
         eleccionEspecial: cta.eleccionEspecial || '',
         cargoExtraRegalia: Number(cta.cargoExtraRegalia) || 0,
         tipoPanoramica: cta.tipoPanoramica || '',
-        tipoPrenda: cta.tipoPrenda || 'Camisa',
+        tipoPrenda: cta.tipoPrenda || 'Camisa Personalizada',
+        incluyeCasco: Boolean(cta.incluyeCasco),
         tallaCamisa: cta.tallaCamisa || '',
         tallaAnillo: cta.tallaAnillo || '',
         esContadoEfectivo: Boolean(cta.esContadoEfectivo),
@@ -576,7 +578,8 @@ app.post('/api/datos', async (req, res) => {
               eleccionEspecial: s.eleccionEspecial !== undefined ? s.eleccionEspecial : (cuentaExistente ? cuentaExistente.eleccionEspecial : ''),
               cargoExtraRegalia: s.cargoExtraRegalia !== undefined ? Number(s.cargoExtraRegalia) : (cuentaExistente ? Number(cuentaExistente.cargoExtraRegalia || 0) : 0),
               tipoPanoramica: s.tipoPanoramica !== undefined ? s.tipoPanoramica : (cuentaExistente ? cuentaExistente.tipoPanoramica : ''),
-              tipoPrenda: s.tipoPrenda !== undefined ? s.tipoPrenda : (cuentaExistente ? (cuentaExistente.tipoPrenda || 'Camisa') : 'Camisa'),
+              tipoPrenda: s.tipoPrenda !== undefined ? s.tipoPrenda : (cuentaExistente ? (cuentaExistente.tipoPrenda || 'Camisa Personalizada') : 'Camisa Personalizada'),
+              incluyeCasco: s.incluyeCasco !== undefined ? Boolean(s.incluyeCasco) : Boolean(cuentaExistente && cuentaExistente.incluyeCasco),
               tallaCamisa: s.tallaCamisa !== undefined ? s.tallaCamisa : (cuentaExistente ? cuentaExistente.tallaCamisa : ''),
               tallaAnillo: s.tallaAnillo !== undefined ? s.tallaAnillo : (cuentaExistente ? cuentaExistente.tallaAnillo : ''),
               esContadoEfectivo: Boolean(s.esContadoEfectivo),
@@ -1878,19 +1881,22 @@ app.post('/api/ordenes-compra/preview-grupos', requireAuth, async (req, res) => 
         if (paqNorm.includes('after')) hayAfterEnGrupo = true;
       }
 
-      // D) Prenda / Casco por alumno
-      const prendaNorm = normClave(cta.tipoPrenda || 'Camisa');
+      // D) Prenda por alumno: CAMISA PERSONALIZADA ($400), PLAYERA PERSONALIZADA ($140) o BATA PERSONALIZADA ($450)
+      const prendaNorm = normClave(cta.tipoPrenda || 'Camisa Personalizada');
       const tallaCam = String(cta.tallaCamisa || '').trim();
       const tieneTalla = tallaCam && tallaCam.toLowerCase() !== 'n/a' && tallaCam !== '-';
 
-      if (prendaNorm === 'bata' && tieneTalla) {
+      if (prendaNorm.includes('bata') && tieneTalla) {
         sumar('otro', 'BATA PERSONALIZADA', tallaCam, 1, 'BATA PERSONALIZADA');
-      } else if (prendaNorm === 'playera' && tieneTalla) {
+      } else if (prendaNorm.includes('playera') && tieneTalla) {
         sumar('playera', 'PLAYERA PERSONALIZADA', tallaCam, 1, 'PLAYERA PERSONALIZADA');
-      } else if (prendaNorm === 'casco') {
-        sumar('otro', 'CASCO PERSONALIZADO', tieneTalla ? tallaCam : 'ESTANDAR', 1, 'CASCO PERSONALIZADO');
-      } else if (tieneTalla) {
-        sumar('playera', 'CAMISA / PLAYERA GRADUACION', tallaCam, 1, 'CAMISA / PLAYERA GRADUACION');
+      } else if (prendaNorm !== 'sin prenda' && !prendaNorm.includes('casco') && tieneTalla) {
+        sumar('playera', 'CAMISA PERSONALIZADA', tallaCam, 1, 'CAMISA PERSONALIZADA');
+      }
+
+      // D2) Casco Personalizado ($120) independiente por alumno
+      if (cta.incluyeCasco === true || prendaNorm.includes('casco')) {
+        sumar('otro', 'CASCO PERSONALIZADO', 'ESTANDAR', 1, 'CASCO PERSONALIZADO');
       }
 
       // E) Regalías especiales por alumno
