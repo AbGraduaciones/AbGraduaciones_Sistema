@@ -5893,6 +5893,15 @@
         const yaGuardada = mcState.ordenesGuardadasProv[pKey];
         const piezasProv = grupo.filas.reduce((acc, f) => acc + (Number(f.it.cantidadPedida) || 0), 0);
         const totalProv = grupo.filas.reduce((acc, f) => acc + (Number(f.it.subtotal) || 0), 0);
+        const esTarjetaEventos = /calendas|cena|after/i.test(grupo.proveedorNombre || '');
+        const botonesRapidosBanda = (esTarjetaEventos && !yaGuardada) ? `
+            <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:12px; padding:10px 12px; background:#f8fafc; border:1px dashed #cbd5e1; border-radius:10px;">
+              <span style="font-size:.82rem; font-weight:700; color:#334155;">🎵 Agregar música en vivo a la generación:</span>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button type="button" class="mc-btn mc-btn-outline mc-btn-sm" style="background:#eff6ff; color:#1e3a8a; border-color:#93c5fd; font-weight:700;" onclick="mcAgregarBandaRapida('${pKey}', 'BANDA ESTELAR', 120000)">+ 🎺 Banda Estelar ($120,000)</button>
+                <button type="button" class="mc-btn mc-btn-outline mc-btn-sm" style="background:#f0fdf4; color:#166534; border-color:#86efac; font-weight:700;" onclick="mcAgregarBandaRapida('${pKey}', 'BANDA REGULAR', 60000)">+ 🎶 Banda Regular ($60,000)</button>
+              </div>
+            </div>` : '';
 
         const filasHtml = grupo.filas.map(({ it, idx }) => `
           <tr>
@@ -5939,9 +5948,9 @@
               </div>
               <div style="text-align:right;">
                 <span style="font-size:.85rem; color:#475569;">Piezas: <strong>${piezasProv}</strong></span>
-                <div style="font-size:1.25rem; font-weight:900; color:#1e3a8a;">Total: $${mcFmt(totalProv)} MXN</div>
+                <div style="font-size:1.25rem; font-weight:900; color:#1e3a8a;">Total: ${mcFmt(totalProv)} MXN</div>
               </div>
-            </div>
+            </div>${botonesRapidosBanda}
 
             <div class="mc-table-wrap">
               <table>
@@ -6005,6 +6014,48 @@
 
     function mcQuitarFila(idx) {
       mcState.previewItems.splice(idx, 1);
+      mcRenderPreview();
+    }
+
+    function mcAgregarBandaRapida(proveedorId, modeloBanda, costoUnitario) {
+      const pObj = mcState.proveedores.find(p => String(p._id) === String(proveedorId));
+      const provNombre = pObj ? pObj.nombre : 'Gastos por Calendas/Cena y After';
+      const catMatch = (mcState.catalogo || []).find(
+        c => String(c.modeloInterno || '').trim().toUpperCase() === modeloBanda.toUpperCase()
+      );
+
+      const existente = mcState.previewItems.find(
+        it => String(it.proveedorId) === String(proveedorId) &&
+              String(it.nombreInterno || '').trim().toUpperCase() === modeloBanda.toUpperCase()
+      );
+
+      if (existente) {
+        existente.cantidadRequerida = (Number(existente.cantidadRequerida) || 0) + 1;
+        existente.cantidadPedida = (Number(existente.cantidadPedida) || 0) + 1;
+        existente.subtotal = Number((existente.cantidadPedida * existente.costoUnitario).toFixed(2));
+      } else {
+        mcState.previewItems.push({
+          insumoId: catMatch ? catMatch._id : null,
+          proveedorId: String(proveedorId),
+          proveedorNombre: provNombre,
+          categoria: 'otro',
+          nombreInterno: modeloBanda,
+          nombreProveedor: modeloBanda,
+          colorProveedor: '',
+          sinAlias: false,
+          guardarAlias: false,
+          tamanoOTalla: 'GENERACION',
+          cantidadBruta: 1,
+          yaPedidoPrevio: 0,
+          cantidadRequerida: 1,
+          stockDisponible: 0,
+          stockUsado: 0,
+          cantidadPedida: 1,
+          costoUnitario: Number(costoUnitario),
+          subtotal: Number(costoUnitario)
+        });
+      }
+
       mcRenderPreview();
     }
 
