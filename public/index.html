@@ -3183,6 +3183,20 @@
         selectModelo.disabled = true;
       }
       poblarSelectColorMarco("fColorMarcoSaldo", lineaSel, selectModelo.value);
+      const esLineaBasicSaldo = String(lineaSel || '').toLowerCase().includes('basic');
+      const boxPrendasS = document.getElementById('bloquePrendasLineasSaldo');
+      const selTallaCamS = document.getElementById('fTallaCamisaSaldo');
+      if (boxPrendasS) boxPrendasS.style.display = esLineaBasicSaldo ? 'none' : 'block';
+      if (selTallaCamS) selTallaCamS.style.display = esLineaBasicSaldo ? 'none' : 'block';
+      if (esLineaBasicSaldo) {
+        if (selTallaCamS) selTallaCamS.value = '';
+        const chkP = document.getElementById('fIncluyePlayeraSaldo');
+        const selTP = document.getElementById('fTallaPlayeraSaldo');
+        const chkC = document.getElementById('fIncluyeCascoSaldo');
+        if (chkP) chkP.checked = false;
+        if (selTP) { selTP.value = ''; selTP.disabled = true; }
+        if (chkC) chkC.checked = false;
+      }
       actualizarPrecioModeloModal();
     }
 
@@ -3282,6 +3296,20 @@
         selectModelo.disabled = true;
       }
       poblarSelectColorMarco("fColorMarcoAlumno", lineaSel, selectModelo.value);
+      const esLineaBasicAlu = String(lineaSel || '').toLowerCase().includes('basic');
+      const boxPrendasA = document.getElementById('bloquePrendasLineasAlumno');
+      const selTallaCamA = document.getElementById('fTallaCamisaAlumno');
+      if (boxPrendasA) boxPrendasA.style.display = esLineaBasicAlu ? 'none' : 'block';
+      if (selTallaCamA) selTallaCamA.style.display = esLineaBasicAlu ? 'none' : 'block';
+      if (esLineaBasicAlu) {
+        if (selTallaCamA) selTallaCamA.value = '';
+        const chkPA = document.getElementById('fIncluyePlayeraAlumno');
+        const selTPA = document.getElementById('fTallaPlayeraAlumno');
+        const chkCA = document.getElementById('fIncluyeCascoAlumno');
+        if (chkPA) chkPA.checked = false;
+        if (selTPA) { selTPA.value = ''; selTPA.disabled = true; }
+        if (chkCA) chkCA.checked = false;
+      }
       actualizarPrecioAlumnoModal();
     }
 
@@ -4099,7 +4127,7 @@
             <span class="bg-blue-50 px-2 py-1 rounded-md border border-blue-200">${nombreGrupoLabel}</span>
           </td>
           <td class="p-3 text-slate-600 font-medium">
-            <div>${item.paquete}</div>${item.colorMarco ? `<span class="inline-block text-[10px] bg-slate-100 text-slate-700 border border-slate-300 px-2 py-0.5 rounded font-bold mt-0.5">🎨 ${item.colorMarco}</span>` : ''}${item.tipoPrenda && item.tipoPrenda !== 'Camisa' && item.tipoPrenda !== 'Camisa Personalizada' ? ` <span class="inline-block text-[10px] bg-blue-50 text-blue-800 border border-blue-200 px-2 py-0.5 rounded font-bold mt-0.5">👕 ${item.tipoPrenda}</span>` : ''}${item.incluyeCasco ? ` <span class="inline-block text-[10px] bg-amber-50 text-amber-800 border border-amber-300 px-2 py-0.5 rounded font-bold mt-0.5">⛑️ Casco</span>` : ''}
+            <div>${item.paquete}</div>${item.colorMarco ? `<span class="inline-block text-[10px] bg-slate-100 text-slate-700 border border-slate-300 px-2 py-0.5 rounded font-bold mt-0.5">🎨 ${item.colorMarco}</span>` : ''}${item.tipoPrenda && item.tipoPrenda !== 'Camisa' && item.tipoPrenda !== 'Camisa Personalizada' ? ` <span class="inline-block text-[10px] bg-blue-50 text-blue-800 border border-blue-200 px-2 py-0.5 rounded font-bold mt-0.5">👕 ${item.tipoPrenda}</span>` : ''}${item.incluyePlayera ? ` <span class="inline-block text-[10px] bg-sky-50 text-sky-800 border border-sky-300 px-2 py-0.5 rounded font-bold mt-0.5">👕 Playera${item.tallaPlayera ? ' (' + item.tallaPlayera + ')' : ''}</span>` : ''}${item.incluyeCasco ? ` <span class="inline-block text-[10px] bg-amber-50 text-amber-800 border border-amber-300 px-2 py-0.5 rounded font-bold mt-0.5">⛑️ Casco</span>` : ''}
             ${item.observaciones ? `<div class="text-[11px] text-amber-700 font-semibold mt-0.5 max-w-[200px] truncate" title="${item.observaciones}">📝 ${item.observaciones}</div>` : ''}
           </td>
           <td class="p-3 font-extrabold text-slate-900">$${parseFloat(item.monto).toLocaleString()}</td>`;

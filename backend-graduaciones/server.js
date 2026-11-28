@@ -74,6 +74,8 @@ const Cuenta = cargarModelo(['./models/Cuenta', './models/cuenta', './models/Cue
   cargoExtraRegalia: { type: Number, default: 0 },
   tipoPanoramica: { type: String, default: '' },
   tipoPrenda: { type: String, default: 'Camisa Personalizada' },
+  incluyePlayera: { type: Boolean, default: false },
+  tallaPlayera: { type: String, default: '' },
   incluyeCasco: { type: Boolean, default: false },
   tallaCamisa: { type: String, default: '' },
   tallaAnillo: { type: String, default: '' },
@@ -416,6 +418,8 @@ async function sincronizarMemoriaDesdeBD() {
         cargoExtraRegalia: Number(cta.cargoExtraRegalia) || 0,
         tipoPanoramica: cta.tipoPanoramica || '',
         tipoPrenda: cta.tipoPrenda || 'Camisa Personalizada',
+        incluyePlayera: Boolean(cta.incluyePlayera),
+        tallaPlayera: cta.tallaPlayera || '',
         incluyeCasco: Boolean(cta.incluyeCasco),
         tallaCamisa: cta.tallaCamisa || '',
         tallaAnillo: cta.tallaAnillo || '',
@@ -579,6 +583,8 @@ app.post('/api/datos', async (req, res) => {
               cargoExtraRegalia: s.cargoExtraRegalia !== undefined ? Number(s.cargoExtraRegalia) : (cuentaExistente ? Number(cuentaExistente.cargoExtraRegalia || 0) : 0),
               tipoPanoramica: s.tipoPanoramica !== undefined ? s.tipoPanoramica : (cuentaExistente ? cuentaExistente.tipoPanoramica : ''),
               tipoPrenda: s.tipoPrenda !== undefined ? s.tipoPrenda : (cuentaExistente ? (cuentaExistente.tipoPrenda || 'Camisa Personalizada') : 'Camisa Personalizada'),
+              incluyePlayera: s.incluyePlayera !== undefined ? Boolean(s.incluyePlayera) : Boolean(cuentaExistente && cuentaExistente.incluyePlayera),
+              tallaPlayera: s.tallaPlayera !== undefined ? s.tallaPlayera : (cuentaExistente ? (cuentaExistente.tallaPlayera || '') : ''),
               incluyeCasco: s.incluyeCasco !== undefined ? Boolean(s.incluyeCasco) : Boolean(cuentaExistente && cuentaExistente.incluyeCasco),
               tallaCamisa: s.tallaCamisa !== undefined ? s.tallaCamisa : (cuentaExistente ? cuentaExistente.tallaCamisa : ''),
               tallaAnillo: s.tallaAnillo !== undefined ? s.tallaAnillo : (cuentaExistente ? cuentaExistente.tallaAnillo : ''),
@@ -1881,22 +1887,30 @@ app.post('/api/ordenes-compra/preview-grupos', requireAuth, async (req, res) => 
         if (paqNorm.includes('after')) hayAfterEnGrupo = true;
       }
 
-      // D) Prenda por alumno: CAMISA PERSONALIZADA ($400), PLAYERA PERSONALIZADA ($140) o BATA PERSONALIZADA ($450)
-      const prendaNorm = normClave(cta.tipoPrenda || 'Camisa Personalizada');
-      const tallaCam = String(cta.tallaCamisa || '').trim();
-      const tieneTalla = tallaCam && tallaCam.toLowerCase() !== 'n/a' && tallaCam !== '-';
+      // D) Prendas y Casco por alumno (solo aplica en líneas Deluxe, Prime y Elite; se excluye Línea Basic)
+      const esBasicCta = paqNorm.includes('linea basic');
+      if (!esBasicCta) {
+        const prendaNorm = normClave(cta.tipoPrenda || 'Camisa Personalizada');
+        const tallaCam = String(cta.tallaCamisa || '').trim();
+        const tieneTalla = tallaCam && tallaCam.toLowerCase() !== 'n/a' && tallaCam !== '-';
 
-      if (prendaNorm.includes('bata') && tieneTalla) {
-        sumar('otro', 'BATA PERSONALIZADA', tallaCam, 1, 'BATA PERSONALIZADA');
-      } else if (prendaNorm.includes('playera') && tieneTalla) {
-        sumar('playera', 'PLAYERA PERSONALIZADA', tallaCam, 1, 'PLAYERA PERSONALIZADA');
-      } else if (prendaNorm !== 'sin prenda' && !prendaNorm.includes('casco') && tieneTalla) {
-        sumar('playera', 'CAMISA PERSONALIZADA', tallaCam, 1, 'CAMISA PERSONALIZADA');
-      }
+        if (prendaNorm.includes('bata') && tieneTalla) {
+          sumar('otro', 'BATA PERSONALIZADA', tallaCam, 1, 'BATA PERSONALIZADA');
+        } else if (prendaNorm !== 'sin prenda' && !prendaNorm.includes('casco') && !prendaNorm.includes('playera') && tieneTalla) {
+          sumar('playera', 'CAMISA PERSONALIZADA', tallaCam, 1, 'CAMISA PERSONALIZADA');
+        }
 
-      // D2) Casco Personalizado ($120) independiente por alumno
-      if (cta.incluyeCasco === true || prendaNorm.includes('casco')) {
-        sumar('otro', 'CASCO PERSONALIZADO', 'ESTANDAR', 1, 'CASCO PERSONALIZADO');
+        // Playera Personalizada opcional ($140) con su propia talla
+        const tallaPla = String(cta.tallaPlayera || '').trim();
+        const tieneTallaPla = tallaPla && tallaPla.toLowerCase() !== 'n/a' && tallaPla !== '-';
+        if (cta.incluyePlayera === true || prendaNorm.includes('playera') || tieneTallaPla) {
+          sumar('playera', 'PLAYERA PERSONALIZADA', tieneTallaPla ? tallaPla : (tieneTalla ? tallaCam : 'ESTANDAR'), 1, 'PLAYERA PERSONALIZADA');
+        }
+
+        // Casco Personalizado ($120) independiente por alumno
+        if (cta.incluyeCasco === true || prendaNorm.includes('casco')) {
+          sumar('otro', 'CASCO PERSONALIZADO', 'ESTANDAR', 1, 'CASCO PERSONALIZADO');
+        }
       }
 
       // E) Regalías especiales por alumno
