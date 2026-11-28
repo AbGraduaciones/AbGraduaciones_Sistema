@@ -1764,7 +1764,7 @@ app.delete('/api/catalogo/:id', requireAuth, async (req, res) => {
 // EXPLOSIÓN DE MATERIALES POR GRUPO (SEPARADA AUTOMÁTICAMENTE POR PROVEEDOR)
 app.post('/api/ordenes-compra/preview-grupos', requireAuth, async (req, res) => {
   try {
-    const { grupos = [], proveedorId = '' } = req.body;
+    const { grupos = [], proveedorId = '', ignorarPrevias = false } = req.body;
     const filtrarUnProveedor = proveedorId && proveedorId !== 'TODOS' && mongoose.Types.ObjectId.isValid(String(proveedorId));
 
     const normClave = (txt) => String(txt || '')
@@ -1909,6 +1909,16 @@ app.post('/api/ordenes-compra/preview-grupos', requireAuth, async (req, res) => 
       }
     }
 
+    // E2) Consumibles de armado por grupo (Cinta Roja y Cinta Azul Doble Cara)
+    const totalPaquetesGrupo = cuentas.filter(c => {
+      const p = normClave(c.paquete);
+      return p && p !== 'sin paquete';
+    }).length;
+    if (totalPaquetesGrupo > 0) {
+      sumar('otro', 'CINTA ROJA', '100 METROS', 1, 'CINTA ROJA');
+      sumar('otro', 'CINTA AZUL DOBLE CARA', 'DOBLE CARA GRANDE', 1, 'CINTA AZUL DOBLE CARA');
+    }
+
     // F) Gastos fijos por generación
     if (hayAfterEnGrupo) {
       sumar('otro', 'AFTER', 'GENERACION', 1, 'AFTER');
@@ -1928,7 +1938,7 @@ app.post('/api/ordenes-compra/preview-grupos', requireAuth, async (req, res) => 
       filtroOrdenesPrevias.gruposIncluidos = { $in: criteriosGrupo };
     }
 
-    const ordenesPrevias = await OrdenCompra.find(filtroOrdenesPrevias).lean();
+    const ordenesPrevias = ignorarPrevias ? [] : await OrdenCompra.find(filtroOrdenesPrevias).lean();
     const yaPedidoMapa = {};
 
     for (const ord of ordenesPrevias) {
@@ -1953,7 +1963,8 @@ app.post('/api/ordenes-compra/preview-grupos', requireAuth, async (req, res) => 
         const match =
           catalogo.find(c => c.categoria === reqItem.categoria && normClave(c.modeloInterno) === modNorm && normClave(c.tamanoOTalla) === tamNorm) ||
           catalogo.find(c => c.categoria === reqItem.categoria && normClave(c.modeloInterno) === modBaseNorm && normClave(c.tamanoOTalla) === tamNorm) ||
-          catalogo.find(c => c.categoria === reqItem.categoria && normClave(c.modeloInterno) === modBaseNorm && ['estandar', 'sin medida'].includes(normClave(c.tamanoOTalla)));
+          catalogo.find(c => c.categoria === reqItem.categoria && normClave(c.modeloInterno) === modBaseNorm && ['estandar', 'sin medida'].includes(normClave(c.tamanoOTalla))) ||
+          catalogo.find(c => normClave(c.modeloInterno) === modBaseNorm);
 
         let eq = null;
         if (filtrarUnProveedor) {

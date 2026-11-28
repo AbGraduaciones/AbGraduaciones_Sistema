@@ -292,6 +292,10 @@
           </div>
 
           <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+            <label style="display:inline-flex; align-items:center; gap:6px; font-size:.83rem; font-weight:700; color:#1e3a8a; background:#eff6ff; padding:8px 12px; border-radius:10px; border:1px solid #bfdbfe; cursor:pointer;">
+              <input type="checkbox" id="mc-ignorar-previas" checked>
+              🔄 Calcular necesidad completa (ignorar órdenes previas)
+            </label>
             <button type="button" class="mc-btn mc-btn-primary" onclick="mcCalcularNecesidades()">🔍 Calcular Necesidades del Pedido</button>
             <button type="button" class="mc-btn mc-btn-outline" onclick="mcAgregarFilaManual()">+ Agregar renglón manual</button>
             <span id="mc-resumen-alumnos" style="font-size:.88rem; color:#475569; font-weight:700;"></span>
@@ -5839,7 +5843,7 @@
         const res = await fetch('/api/ordenes-compra/preview-grupos', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ grupos: gruposSel, proveedorId })
+          body: JSON.stringify({ grupos: gruposSel, proveedorId, ignorarPrevias: Boolean(document.getElementById('mc-ignorar-previas')?.checked) })
         });
         const data = await res.json();
         if (!data.ok) return alert(data.error || 'Error al calcular');
