@@ -1845,6 +1845,15 @@ app.post('/api/ordenes-compra/preview-grupos', requireAuth, async (req, res) => 
         if (normClave(acabado).includes('escultura')) {
           sumar('otro', 'ESCULTURA', 'ESTANDAR', 1, 'ESCULTURA');
         }
+
+        // B2) Gastos por alumno de Calenda/After y Cena según lo que incluya el paquete
+        const paqNorm = normClave(paqueteRaw);
+        if (paqNorm.includes('calenda') || paqNorm.includes('after')) {
+          sumar('otro', 'CHAROLA DE CERVEZA', 'POR ALUMNO', 1, 'CHAROLA DE CERVEZA');
+        }
+        if (paqNorm.includes('cena')) {
+          sumar('otro', 'CENA DE GALA', 'POR ALUMNO', 1, 'CENA DE GALA');
+        }
       }
 
       const tallaCam = String(cta.tallaCamisa || '').trim();

@@ -6005,12 +6005,11 @@
     }
 
     function mcAgregarFilaManual() {
-      const primerProv = mcState.proveedores[0];
       document.getElementById('mc-preview-contenedor').style.display = 'block';
       mcState.previewItems.push({
         insumoId: null,
-        proveedorId: primerProv ? String(primerProv._id) : 'SIN_PROVEEDOR',
-        proveedorNombre: primerProv ? primerProv.nombre : 'Sin proveedor asignado',
+        proveedorId: 'SIN_PROVEEDOR',
+        proveedorNombre: 'Sin proveedor asignado (Editar con ✏️)',
         categoria: 'marco',
         nombreInterno: 'Artículo adicional',
         nombreProveedor: 'NUEVO MODELO PROVEEDOR',
@@ -6104,6 +6103,10 @@
       );
       if (!itemsProv.length) {
         return alert('Debe haber al menos un artículo con cantidad a pedir mayor a 0.');
+      }
+      const totalProv = itemsProv.reduce((acc, it) => acc + (Number(it.subtotal) || 0), 0);
+      if (totalProv <= 0 && !confirm('⚠️ Esta orden tiene total de $0 MXN. ¿Seguro que deseas guardarla así?')) {
+        return;
       }
 
       const btn = document.getElementById(`mc-btn-guardar-${proveedorId}`);
@@ -6200,6 +6203,7 @@
               <td style="color:#b45309; font-weight:700;">$${mcFmt(o.saldoPendiente)}</td>
               <td style="white-space:nowrap;">
                 <button type="button" class="mc-btn mc-btn-outline mc-btn-sm" onclick="mcDescargarPdfOrden('${o._id}', '${mcEsc(o.folio)}', '${mcEsc(provNom)}')">📄 PDF</button>
+                <button type="button" class="mc-btn mc-btn-outline mc-btn-sm" style="color:#b91c1c; border-color:#fecaca;" title="Eliminar orden" onclick="mcEliminarOrden('${o._id}', '${mcEsc(o.folio)}')">🗑️</button>
                 ${o.saldoPendiente > 0
                   ? `<button type="button" class="mc-btn mc-btn-success mc-btn-sm" onclick="mcAbrirModalPago('${o._id}', '${mcEsc(o.folio)}', ${o.saldoPendiente})">💵 Abonar</button>`
                   : '<span class="mc-badge mc-badge-ok">Liquidada</span>'}
@@ -6209,6 +6213,18 @@
         }).join('');
       } catch (e) {
         console.error('Error cargando órdenes:', e);
+      }
+    }
+
+    async function mcEliminarOrden(id, folio) {
+      if (!confirm(`¿Eliminar permanentemente la orden ${folio}?`)) return;
+      try {
+        const res = await fetch(`/api/ordenes-compra/${id}`, { method: 'DELETE' });
+        const data = await res.json();
+        if (!data.ok) return alert(data.error || 'No se pudo eliminar');
+        await mcCargarOrdenes();
+      } catch (e) {
+        alert('Error al eliminar orden');
       }
     }
 
