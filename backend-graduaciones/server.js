@@ -73,6 +73,7 @@ const Cuenta = cargarModelo(['./models/Cuenta', './models/cuenta', './models/Cue
   eleccionEspecial: String,
   cargoExtraRegalia: { type: Number, default: 0 },
   tipoPanoramica: { type: String, default: '' },
+  tipoPrenda: { type: String, default: 'Camisa' },
   tallaCamisa: { type: String, default: '' },
   tallaAnillo: { type: String, default: '' },
   esContadoEfectivo: Boolean,
@@ -413,6 +414,7 @@ async function sincronizarMemoriaDesdeBD() {
         eleccionEspecial: cta.eleccionEspecial || '',
         cargoExtraRegalia: Number(cta.cargoExtraRegalia) || 0,
         tipoPanoramica: cta.tipoPanoramica || '',
+        tipoPrenda: cta.tipoPrenda || 'Camisa',
         tallaCamisa: cta.tallaCamisa || '',
         tallaAnillo: cta.tallaAnillo || '',
         esContadoEfectivo: Boolean(cta.esContadoEfectivo),
@@ -574,6 +576,7 @@ app.post('/api/datos', async (req, res) => {
               eleccionEspecial: s.eleccionEspecial !== undefined ? s.eleccionEspecial : (cuentaExistente ? cuentaExistente.eleccionEspecial : ''),
               cargoExtraRegalia: s.cargoExtraRegalia !== undefined ? Number(s.cargoExtraRegalia) : (cuentaExistente ? Number(cuentaExistente.cargoExtraRegalia || 0) : 0),
               tipoPanoramica: s.tipoPanoramica !== undefined ? s.tipoPanoramica : (cuentaExistente ? cuentaExistente.tipoPanoramica : ''),
+              tipoPrenda: s.tipoPrenda !== undefined ? s.tipoPrenda : (cuentaExistente ? (cuentaExistente.tipoPrenda || 'Camisa') : 'Camisa'),
               tallaCamisa: s.tallaCamisa !== undefined ? s.tallaCamisa : (cuentaExistente ? cuentaExistente.tallaCamisa : ''),
               tallaAnillo: s.tallaAnillo !== undefined ? s.tallaAnillo : (cuentaExistente ? cuentaExistente.tallaAnillo : ''),
               esContadoEfectivo: Boolean(s.esContadoEfectivo),
@@ -1826,41 +1829,71 @@ app.post('/api/ordenes-compra/preview-grupos', requireAuth, async (req, res) => 
       conteo[clave].cantidad += unidades;
     };
 
+    let hayCalendaEnGrupo = false;
+    let hayAfterEnGrupo = false;
+
     for (const cta of cuentas) {
       const paqueteRaw = String(cta.paquete || '').trim();
-      if (paqueteRaw && paqueteRaw.toLowerCase() !== 'sin paquete') {
+      const paqNorm = normClave(paqueteRaw);
+
+      if (paqueteRaw && paqNorm !== 'sin paquete') {
         const partes = paqueteRaw.split(' - ');
         const modeloBase = partes.length > 1
           ? partes.slice(1).join(' - ').trim()
           : paqueteRaw;
 
         const acabado = String(cta.tipoPanoramica || '').trim();
+        const acabadoNorm = normClave(acabado);
         const modeloMarco = acabado ? `${modeloBase} (${acabado})` : modeloBase;
         const colorMarco = String(cta.colorMarco || '').trim();
 
+        // A) 1 Marco Triple 8x20 + 2 Diplomas respetando color
         sumar('marco', modeloMarco, 'TRIPLE 8X20', 1, modeloBase, colorMarco);
         sumar('diploma', modeloBase, 'DIPLOMA', 2, modeloBase, colorMarco);
 
+        // B) Insumos para armado de marcos por alumno
         sumar('otro', 'PORTA RETRATO 8X10', '8X10', 1, 'PORTA RETRATO 8X10');
-        if (normClave(acabado).includes('escultura')) {
+
+        if (acabadoNorm.includes('escultura')) {
           sumar('otro', 'ESCULTURA', 'ESTANDAR', 1, 'ESCULTURA');
+        } else if (acabadoNorm.includes('placa')) {
+          if (acabadoNorm.includes('dorad')) {
+            sumar('otro', 'LAMINA DORADO', '30X60', 1, 'LAMINA DORADO');
+          } else if (acabadoNorm.includes('negr')) {
+            sumar('otro', 'LAMINA NEGRA', '30X60', 1, 'LAMINA NEGRA');
+          } else {
+            sumar('otro', 'LAMINA BRONCE', '30X60', 1, 'LAMINA BRONCE');
+          }
+          sumar('otro', 'BOTON GRABADO', 'ESTANDAR', 1, 'BOTON GRABADO');
         }
 
-        // B2) Gastos por alumno de Calenda/After y Cena según lo que incluya el paquete
-        const paqNorm = normClave(paqueteRaw);
+        // C) Gastos por Calendas/Cena y After (Por alumno)
         if (paqNorm.includes('calenda') || paqNorm.includes('after')) {
           sumar('otro', 'CHAROLA DE CERVEZA', 'POR ALUMNO', 1, 'CHAROLA DE CERVEZA');
         }
         if (paqNorm.includes('cena')) {
           sumar('otro', 'CENA DE GALA', 'POR ALUMNO', 1, 'CENA DE GALA');
         }
+        if (paqNorm.includes('calenda')) hayCalendaEnGrupo = true;
+        if (paqNorm.includes('after')) hayAfterEnGrupo = true;
       }
 
+      // D) Prenda / Casco por alumno
+      const prendaNorm = normClave(cta.tipoPrenda || 'Camisa');
       const tallaCam = String(cta.tallaCamisa || '').trim();
-      if (tallaCam && tallaCam.toLowerCase() !== 'n/a' && tallaCam !== '-') {
+      const tieneTalla = tallaCam && tallaCam.toLowerCase() !== 'n/a' && tallaCam !== '-';
+
+      if (prendaNorm === 'bata' && tieneTalla) {
+        sumar('otro', 'BATA PERSONALIZADA', tallaCam, 1, 'BATA PERSONALIZADA');
+      } else if (prendaNorm === 'playera' && tieneTalla) {
+        sumar('playera', 'PLAYERA PERSONALIZADA', tallaCam, 1, 'PLAYERA PERSONALIZADA');
+      } else if (prendaNorm === 'casco') {
+        sumar('otro', 'CASCO PERSONALIZADO', tieneTalla ? tallaCam : 'ESTANDAR', 1, 'CASCO PERSONALIZADO');
+      } else if (tieneTalla) {
         sumar('playera', 'CAMISA / PLAYERA GRADUACION', tallaCam, 1, 'CAMISA / PLAYERA GRADUACION');
       }
 
+      // E) Regalías especiales por alumno
       const eleccion = String(cta.eleccionEspecial || '').trim();
       const tallaAnillo = String(cta.tallaAnillo || '').trim();
 
@@ -1874,6 +1907,19 @@ app.post('/api/ordenes-compra/preview-grupos', requireAuth, async (req, res) => 
       } else if (eleccion !== 'Sin regalía' && tallaAnillo !== '' && tallaAnillo !== '-') {
         sumar('anillo', 'ANILLO DE PLATA 925', tallaAnillo, 1, 'ANILLO DE PLATA 925');
       }
+    }
+
+    // F) Gastos fijos por generación
+    if (hayAfterEnGrupo) {
+      sumar('otro', 'AFTER', 'GENERACION', 1, 'AFTER');
+    }
+    if (hayCalendaEnGrupo) {
+      sumar('otro', 'CALENDA DE GRADUACION', 'GENERACION', 1, 'CALENDA DE GRADUACION');
+      sumar('otro', 'FIANZA MUNICIPIO', 'GENERACION', 1, 'FIANZA MUNICIPIO');
+      sumar('otro', 'RECOLECCION DE BASURA', 'GENERACION', 1, 'RECOLECCION DE BASURA');
+      sumar('otro', 'POLICIA VIAL', 'GENERACION', 1, 'POLICIA VIAL');
+      sumar('otro', 'AMBULANCIA', 'GENERACION', 1, 'AMBULANCIA');
+      sumar('otro', 'BARRICA', 'GENERACION', 1, 'BARRICA');
     }
 
     const filtroOrdenesPrevias = { estatus: { $ne: 'cancelado' } };
