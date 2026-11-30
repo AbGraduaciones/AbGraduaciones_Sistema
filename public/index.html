@@ -1,6 +1,30 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
+<script id="early-auth-capture">
+  (function () {
+    window.__abAuthHeaders = window.__abAuthHeaders || {};
+    var _fetch = window.fetch;
+    window.fetch = function (res, cfg) {
+      var u = typeof res === "string" ? res : (res && res.url) || "";
+      if (u.includes("/api/") && cfg && cfg.headers) {
+        try {
+          if (typeof cfg.headers.forEach === "function") {
+            cfg.headers.forEach(function (v, k) { if (v) window.__abAuthHeaders[k] = v; });
+          } else {
+            Object.keys(cfg.headers).forEach(function (k) { if (cfg.headers[k]) window.__abAuthHeaders[k] = cfg.headers[k]; });
+          }
+        } catch (e) {}
+      }
+      return _fetch.apply(this, arguments);
+    };
+    var _setH = XMLHttpRequest.prototype.setRequestHeader;
+    XMLHttpRequest.prototype.setRequestHeader = function (k, v) {
+      if (k && v) window.__abAuthHeaders[k] = v;
+      return _setH.apply(this, arguments);
+    };
+  })();
+</script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Ab Graduaciones - Sistema Integral y Portal de Alumnos</title>
@@ -7147,12 +7171,18 @@
     }
 
     function obtenerHeadersAuth() {
-      var h = Object.assign({}, ultimosHeadersApi || {});
+      var h = Object.assign({}, window.__abAuthHeaders || {}, ultimosHeadersApi || {});
       if (!h.Authorization && !h.authorization) {
         try {
           for (var i = 0; i < localStorage.length; i++) {
             var k = localStorage.key(i);
             var val = localStorage.getItem(k) || "";
+            if (val.startsWith("{")) {
+              try {
+                var obj = JSON.parse(val);
+                if (obj && obj.token) val = String(obj.token);
+              } catch (eJson) {}
+            }
             if (val.startsWith("eyJ") || k.toLowerCase().includes("token")) {
               h["Authorization"] = val.startsWith("Bearer ") ? val : ("Bearer " + val);
               break;
@@ -7482,13 +7512,15 @@
           headers: obtenerHeadersAuth(),
           credentials: "same-origin"
         });
-        if (res.ok) {
-          var data = await res.json();
-          if (data && data.ok) {
-            window.datosRentabilidadCache = data;
-            window.renderizarEgresosProveedoresGrupo();
-            window.actualizarDescuentoCortePorFecha();
-          }
+        var data = await res.json().catch(function () { return null; });
+        if (res.ok && data && data.ok) {
+          window.datosRentabilidadCache = data;
+          window.renderizarEgresosProveedoresGrupo();
+          window.actualizarDescuentoCortePorFecha();
+        } else {
+          var msgErr = (data && data.error) ? data.error : ("HTTP " + res.status);
+          var tb = document.getElementById("tbody-egresos-proveedores");
+          if (tb) tb.innerHTML = '<tr><td colspan="6" class="py-4 text-center text-rose-600 font-bold">No se pudo cargar el desglose (' + escHtml(msgErr) + '). Presiona Actualizar.</td></tr>';
         }
       } catch (e) {
       } finally {

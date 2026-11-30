@@ -2398,25 +2398,62 @@ app.get('/api/rentabilidad-grupos', requireAuth, async (req, res) => {
       }
     };
 
-    const [gruposBD, cuentasBD, ordenesRawBD, egresosBD, proveedoresBD, datosDocFallback] = await Promise.all([
-      Grupo.find({ activo: true }).sort({ createdAt: 1 }).lean(),
-      Cuenta.find().lean(),
-      OrdenCompra.find({ estatus: { $ne: 'cancelado' } }).populate('proveedorId', 'nombre categoria').lean(),
-      Egreso.find().lean(),
-      Proveedor.find({ activo: true }).sort({ nombre: 1 }).lean(),
-      Datos.findOne().lean()
-    ]);
-    let ordenesBD = Array.isArray(ordenesRawBD) ? ordenesRawBD : [];
-    if (!ordenesBD.length && datosDocFallback) {
-      const altOrd = Array.isArray(datosDocFallback.ordenes) ? datosDocFallback.ordenes : (Array.isArray(datosDocFallback.compras) ? datosDocFallback.compras : []);
-      ordenesBD = altOrd.filter((o) => String(o.estatus || "").toLowerCase() !== "cancelado");
-    }
+    const buscarModelo = (nombres, camposClave) => {
+      for (const n of nombres) {
+        if (mongoose.models[n]) return mongoose.models[n];
+      }
+      const todos = Object.values(mongoose.models);
+      for (const m of todos) {
+        if (m && m.schema && camposClave.every((c) => Boolean(m.schema.path(c)))) return m;
+      }
+      return null;
+    };
 
-    const listaProveedores = proveedoresBD.map((p) => ({
-      id: String(p._id),
-      nombre: p.nombre || 'Proveedor',
-      categoria: p.categoria || 'general'
-    }));
+    const M_Grupo = buscarModelo(['Grupo'], ['nombre', 'carrera']);
+    const M_Cuenta = buscarModelo(['Cuenta'], ['alumno', 'paquete', 'pagos']);
+    const M_Orden = buscarModelo(['OrdenCompra', 'Orden'], ['totalOrden', 'proveedorId']);
+    const M_Egreso = buscarModelo(['Egreso', 'Gasto'], ['concepto', 'monto']);
+    const M_Proveedor = buscarModelo(['Proveedor'], ['nombre', 'categoria']);
+    const M_Datos = buscarModelo(['Datos', 'Dato'], ['saldos']);
+
+    const qGrupos = M_Grupo ? M_Grupo.find({}).sort({ createdAt: 1 }).lean().catch(() => []) : Promise.resolve([]);
+    const qCuentas = M_Cuenta ? M_Cuenta.find({}).lean().catch(() => []) : Promise.resolve([]);
+    const qOrdenes = M_Orden
+      ? (M_Orden.schema.path('proveedorId')
+          ? M_Orden.find({ estatus: { $ne: 'cancelado' } }).populate('proveedorId', 'nombre categoria').lean().catch(() => M_Orden.find({}).lean().catch(() => []))
+          : M_Orden.find({ estatus: { $ne: 'cancelado' } }).lean().catch(() => []))
+      : Promise.resolve([]);
+    const qEgresos = M_Egreso ? M_Egreso.find({}).lean().catch(() => []) : Promise.resolve([]);
+    const qProveedores = M_Proveedor ? M_Proveedor.find({}).sort({ nombre: 1 }).lean().catch(() => []) : Promise.resolve([]);
+    const qDatos = M_Datos ? M_Datos.findOne({}).lean().catch(() => null) : Promise.resolve(null);
+
+    const [gruposRaw, cuentasRaw, ordenesRaw, egresosRaw, proveedoresRaw, datosDoc] = await Promise.all([
+      qGrupos, qCuentas, qOrdenes, qEgresos, qProveedores, qDatos
+    ]);
+
+    const gruposBD = (Array.isArray(gruposRaw) && gruposRaw.length)
+      ? gruposRaw.filter((g) => g.activo !== false)
+      : (datosDoc && Array.isArray(datosDoc.grupos) ? datosDoc.grupos : []);
+
+    const cuentasBD = (Array.isArray(cuentasRaw) && cuentasRaw.length)
+      ? cuentasRaw
+      : (datosDoc && Array.isArray(datosDoc.saldos) ? datosDoc.saldos : []);
+
+    const ordenesBD = (Array.isArray(ordenesRaw) && ordenesRaw.length)
+      ? ordenesRaw.filter((o) => String(o.estatus || '').toLowerCase() !== 'cancelado')
+      : (datosDoc && Array.isArray(datosDoc.ordenes) ? datosDoc.ordenes.filter((o) => String(o.estatus || '').toLowerCase() !== 'cancelado') : []);
+
+    const egresosBD = (Array.isArray(egresosRaw) && egresosRaw.length)
+      ? egresosRaw
+      : (datosDoc && Array.isArray(datosDoc.egresos) ? datosDoc.egresos : []);
+
+    const listaProveedores = (Array.isArray(proveedoresRaw) ? proveedoresRaw : [])
+      .filter((p) => p.activo !== false)
+      .map((p) => ({
+        id: String(p._id || p.id || ('NOM_' + normClave(p.nombre))),
+        nombre: p.nombre || 'Proveedor',
+        categoria: p.categoria || 'general'
+      }));
 
     const mapaGrupos = new Map();
     const asegurarGrupo = (key, nombre, meta = {}) => {
@@ -2448,7 +2485,10 @@ app.get('/api/rentabilidad-grupos', requireAuth, async (req, res) => {
     };
 
     for (const g of gruposBD) {
-      asegurarGrupo(String(g._id), g.nombre, {
+      const nomG = typeof g === 'string' ? g : (g.nombre || '');
+      if (!nomG) continue;
+      const idG = (g && (g._id || g.id)) ? String(g._id || g.id) : ('NOM_' + normClave(nomG));
+      asegurarGrupo(idG, nomG, {
         institucion: g.institucion || '',
         carrera: g.carrera || ''
       });
@@ -2459,12 +2499,13 @@ app.get('/api/rentabilidad-grupos', requireAuth, async (req, res) => {
         const gid = String(cta.grupoId);
         if (mapaGrupos.has(gid)) return mapaGrupos.get(gid);
       }
-      const gNorm = normClave(cta.grupoNombre);
+      const gRaw = cta.grupoNombre || cta.grupo || '';
+      const gNorm = normClave(gRaw);
       if (gNorm) {
         for (const item of mapaGrupos.values()) {
           if (!item.esGeneral && normClave(item.nombre) === gNorm) return item;
         }
-        return asegurarGrupo('NOM_' + gNorm, cta.grupoNombre.trim());
+        return asegurarGrupo('NOM_' + gNorm, String(gRaw).trim());
       }
       return asegurarGrupo('SIN_GRUPO', 'Sin grupo asignado', { esGeneral: true });
     };
@@ -2482,7 +2523,8 @@ app.get('/api/rentabilidad-grupos', requireAuth, async (req, res) => {
     }
 
     const clasificarOrden = (ord) => {
-      const provNorm = normClave(ord.proveedorId && ord.proveedorId.nombre ? ord.proveedorId.nombre : '');
+      const provNom = (ord.proveedorId && ord.proveedorId.nombre) || ord.proveedorNombre || '';
+      const provNorm = normClave(provNom);
       const totalOrd = Number(ord.totalOrden) || 0;
 
       if (provNorm.includes('calenda') || provNorm.includes('cena') || provNorm.includes('after') || provNorm.includes('evento')) {
@@ -2500,13 +2542,9 @@ app.get('/api/rentabilidad-grupos', requireAuth, async (req, res) => {
         const sub = Number(it.subtotal) || 0;
         const cat = normClave(it.categoria);
         const nom = normClave(it.nombreInterno);
-        if (cat === 'marco' || cat === 'diploma') {
-          m += sub;
-        } else if (/calenda|after|cena|charola|barrica|banda|fianza|basura|policia|ambulancia/.test(nom)) {
-          ev += sub;
-        } else {
-          ins += sub;
-        }
+        if (cat === 'marco' || cat === 'diploma') m += sub;
+        else if (/calenda|after|cena|charola|barrica|banda|fianza|basura|policia|ambulancia/.test(nom)) ev += sub;
+        else ins += sub;
       }
       return { marcos: m, insumos: ins, evento: ev };
     };
@@ -2516,14 +2554,18 @@ app.get('/api/rentabilidad-grupos', requireAuth, async (req, res) => {
     for (const ord of ordenesBD) {
       const desglose = clasificarOrden(ord);
       const provNomStr = (ord.proveedorId && ord.proveedorId.nombre) || ord.proveedorNombre || 'Proveedor';
-      const provIdStr = ord.proveedorId && ord.proveedorId._id ? String(ord.proveedorId._id) : ('NOM_' + normClave(provNomStr));
+      const provIdStr = (ord.proveedorId && ord.proveedorId._id)
+        ? String(ord.proveedorId._id)
+        : (ord.proveedorId && typeof ord.proveedorId === 'string' ? ord.proveedorId : ('NOM_' + normClave(provNomStr)));
       const totalOrd = Number(ord.totalOrden) || 0;
       const pagadoOrd = Number(ord.montoPagado) || 0;
       const fechaOrd = fmtFechaMX(ord.fechaOrden || ord.fecha || ord.createdAt || ord.updatedAt);
 
-      if (!listaProveedores.some((p) => p.id === provIdStr)) {
+      if (!listaProveedores.some((p) => p.id === provIdStr || normClave(p.nombre) === normClave(provNomStr))) {
         listaProveedores.push({ id: provIdStr, nombre: provNomStr, categoria: 'general' });
       }
+      const provMatch = listaProveedores.find((p) => p.id === provIdStr || normClave(p.nombre) === normClave(provNomStr));
+      const keyProvFinal = provMatch ? provMatch.id : provIdStr;
 
       const incluidos = Array.isArray(ord.gruposIncluidos) ? ord.gruposIncluidos : [];
       const destinos = [];
@@ -2549,10 +2591,10 @@ app.get('/api/rentabilidad-grupos', requireAuth, async (req, res) => {
       }
 
       ordenesResumen.push({
-        id: String(ord._id),
+        id: String(ord._id || ord.id || ''),
         folio: ord.folio || '',
         fecha: fechaOrd,
-        proveedorId: provIdStr,
+        proveedorId: keyProvFinal,
         proveedorNombre: provNomStr,
         grupos: destinos.map((d) => d.nombre),
         totalOrden: totalOrd,
@@ -2566,8 +2608,8 @@ app.get('/api/rentabilidad-grupos', requireAuth, async (req, res) => {
         g.insumos += desglose.insumos * factor;
         g.evento += desglose.evento * factor;
         g.pagadoProveedores += pagadoOrd * factor;
-        g.proveedoresTotal[provIdStr] = (g.proveedoresTotal[provIdStr] || 0) + (totalOrd * factor);
-        g.proveedoresPagado[provIdStr] = (g.proveedoresPagado[provIdStr] || 0) + (pagadoOrd * factor);
+        g.proveedoresTotal[keyProvFinal] = (g.proveedoresTotal[keyProvFinal] || 0) + (totalOrd * factor);
+        g.proveedoresPagado[keyProvFinal] = (g.proveedoresPagado[keyProvFinal] || 0) + (pagadoOrd * factor);
       };
 
       if (destinos.length === 0) {
@@ -2593,8 +2635,8 @@ app.get('/api/rentabilidad-grupos', requireAuth, async (req, res) => {
       let grpDest = null;
       if (eg.grupoId && mapaGrupos.has(String(eg.grupoId))) {
         grpDest = mapaGrupos.get(String(eg.grupoId));
-      } else if (eg.grupoNombre) {
-        const egNorm = normClave(eg.grupoNombre);
+      } else if (eg.grupoNombre || eg.grupo) {
+        const egNorm = normClave(eg.grupoNombre || eg.grupo);
         for (const item of mapaGrupos.values()) {
           if (!item.esGeneral && normClave(item.nombre) === egNorm) {
             grpDest = item;
@@ -2662,7 +2704,7 @@ app.get('/api/rentabilidad-grupos', requireAuth, async (req, res) => {
     res.json({ ok: true, grupos, totales, proveedores: listaProveedores, ordenes: ordenesResumen });
   } catch (err) {
     console.error('Error en /api/rentabilidad-grupos:', err.message);
-    res.status(500).json({ ok: false, error: 'Error al calcular rentabilidad y egresos por grupo' });
+    res.status(500).json({ ok: false, error: err.message || 'Error al calcular rentabilidad y egresos por grupo' });
   }
 });
 
