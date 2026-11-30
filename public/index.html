@@ -410,6 +410,35 @@
           </table>
         </div>
       </div>
+<div id="card-egresos-proveedores-grupo" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 mt-6">
+  <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+    <div>
+      <span class="inline-block text-[11px] font-extrabold uppercase tracking-wider text-rose-700 bg-rose-50 border border-rose-200 px-2.5 py-0.5 rounded-full">Control de Compras y Proveedores</span>
+      <h3 class="text-lg font-extrabold text-slate-900 mt-1">💸 Totales de Egresos por Grupo (Proveedores y Compras)</h3>
+      <p class="text-xs text-slate-500">Desglose de órdenes de compra por proveedor y egresos operativos directos descontados por generación.</p>
+    </div>
+    <div class="flex items-center gap-2 flex-wrap">
+      <select id="sel-modo-egresos-prov" onchange="window.renderizarEgresosProveedoresGrupo()" class="px-3 py-2 text-xs font-bold text-slate-700 bg-slate-50 border border-slate-200 rounded-xl">
+        <option value="total">Ver Total Órdenes Comprometidas</option>
+        <option value="pagado">Ver Solo Abonado / Pagado</option>
+      </select>
+      <button type="button" onclick="cargarRentabilidadGrupos()" class="px-3 py-2 text-xs font-bold text-slate-800 bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded-xl transition-all">
+        🔄 Actualizar
+      </button>
+    </div>
+  </div>
+  <div id="pills-resumen-proveedores" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 mb-4"></div>
+  <div class="overflow-x-auto border border-slate-200 rounded-xl">
+    <table class="w-full text-left border-collapse text-xs">
+      <thead id="thead-egresos-proveedores"></thead>
+      <tbody id="tbody-egresos-proveedores" class="divide-y divide-slate-100">
+        <tr><td class="py-6 text-center text-slate-400">Cargando egresos por proveedor y grupo...</td></tr>
+      </tbody>
+      <tfoot id="tfoot-egresos-proveedores" class="bg-slate-900 text-white font-extrabold"></tfoot>
+    </table>
+  </div>
+</div>
+<!-- FIN CARD EGRESOS PROVEEDORES GRUPO -->
 </div>
 
       <!-- TAB 3: CATÁLOGO MAESTRO Y STOCK FÍSICO -->
@@ -7118,6 +7147,307 @@
       }
       return response;
     };
+  })();
+</script>
+<script id="script-dashboard-egresos-corte">
+  (function () {
+    var cacheDatosApp = { saldos: [], egresos: [] };
+    var origFetch = window.fetch;
+
+    function fmtMX(val) {
+      var n = Number(val) || 0;
+      var signo = n < 0 ? "-" : "";
+      return signo + "$" + Math.abs(Math.round(n)).toLocaleString("es-MX");
+    }
+
+    function escHtml(s) {
+      return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    window.renderizarEgresosProveedoresGrupo = function () {
+      var datos = window.datosRentabilidadCache || { grupos: [], totales: null, proveedores: [], ordenes: [] };
+      var thead = document.getElementById("thead-egresos-proveedores");
+      var tbody = document.getElementById("tbody-egresos-proveedores");
+      var tfoot = document.getElementById("tfoot-egresos-proveedores");
+      var pills = document.getElementById("pills-resumen-proveedores");
+      if (!thead || !tbody || !tfoot) return;
+
+      var modo = document.getElementById("sel-modo-egresos-prov")?.value || "total";
+      var provs = Array.isArray(datos.proveedores) ? datos.proveedores : [];
+      var totales = datos.totales || { proveedoresTotal: {}, proveedoresPagado: {}, egresosDirectos: 0, costoTotal: 0, cobrado: 0, utilidadNeta: 0 };
+      var mapaTotProv = modo === "pagado" ? (totales.proveedoresPagado || {}) : (totales.proveedoresTotal || {});
+
+      // 1. Pills superiores por proveedor
+      if (pills) {
+        var cardsHtml = provs.map(function (p) {
+          var valP = Number(mapaTotProv[p.id]) || 0;
+          var pagP = Number((totales.proveedoresPagado || {})[p.id]) || 0;
+          return '<div class="p-3 rounded-xl bg-slate-50 border border-slate-200">' +
+            '<div class="text-[10px] font-extrabold uppercase text-slate-500 truncate" title="' + escHtml(p.nombre) + '">' + escHtml(p.nombre) + '</div>' +
+            '<div class="text-base font-black text-slate-900 mt-0.5">' + fmtMX(valP) + '</div>' +
+            '<div class="text-[10px] text-emerald-700 font-semibold mt-0.5">Pagado: ' + fmtMX(pagP) + '</div>' +
+          '</div>';
+        });
+        cardsHtml.push(
+          '<div class="p-3 rounded-xl bg-amber-50 border border-amber-200">' +
+            '<div class="text-[10px] font-extrabold uppercase text-amber-800">Egresos Directos</div>' +
+            '<div class="text-base font-black text-amber-950 mt-0.5">' + fmtMX(totales.egresosDirectos) + '</div>' +
+            '<div class="text-[10px] text-amber-700 font-semibold mt-0.5">Operativos / Extras</div>' +
+          '</div>'
+        );
+        pills.innerHTML = cardsHtml.join("");
+      }
+
+      // 2. Encabezado dinámico de columnas por proveedor
+      var thCols = ['<th class="py-3 px-3 sticky left-0 bg-slate-50">Grupo / Generación</th>'];
+      provs.forEach(function (p) {
+        thCols.push('<th class="py-3 px-3 text-right whitespace-nowrap">' + escHtml(p.nombre) + '</th>');
+      });
+      thCols.push('<th class="py-3 px-3 text-right whitespace-nowrap">Egresos Directos</th>');
+      thCols.push('<th class="py-3 px-3 text-right whitespace-nowrap bg-rose-50 text-rose-900">Total Egresos</th>');
+      thCols.push('<th class="py-3 px-3 text-right whitespace-nowrap bg-emerald-50 text-emerald-900">Utilidad (Cobrado - Egresos)</th>');
+      thead.innerHTML = '<tr class="bg-slate-50 border-b border-slate-200 text-[10px] font-extrabold uppercase text-slate-600">' + thCols.join("") + '</tr>';
+
+      // 3. Filas por grupo
+      var soloActivos = document.getElementById("chk-rentabilidad-activos")?.checked;
+      var listaGrupos = Array.isArray(datos.grupos) ? datos.grupos : [];
+      if (soloActivos) {
+        listaGrupos = listaGrupos.filter(function (g) { return g.alumnos > 0 || g.cobrado > 0 || g.costoTotal > 0; });
+      }
+
+      if (!listaGrupos.length) {
+        tbody.innerHTML = '<tr><td colspan="' + (provs.length + 4) + '" class="py-6 text-center text-slate-400">No hay egresos ni grupos activos registrados todavía.</td></tr>';
+        tfoot.innerHTML = "";
+        return;
+      }
+
+      var sumColsProv = {};
+      var sumDirectos = 0;
+      var sumTotalEgresos = 0;
+      var sumUtilidad = 0;
+
+      tbody.innerHTML = listaGrupos.map(function (g) {
+        var mapaG = modo === "pagado" ? (g.proveedoresPagado || {}) : (g.proveedoresTotal || {});
+        var totalEgresoFila = Number(g.egresosDirectos) || 0;
+        var tds = [
+          '<td class="py-3 px-3 sticky left-0 bg-white">' +
+            '<div class="font-extrabold text-slate-900">' + escHtml(g.nombre) + '</div>' +
+            '<div class="text-[10px] text-slate-500">' + g.alumnos + ' alumno(s) · Cobrado: ' + fmtMX(g.cobrado) + '</div>' +
+          '</td>'
+        ];
+
+        provs.forEach(function (p) {
+          var val = Number(mapaG[p.id]) || 0;
+          totalEgresoFila += val;
+          sumColsProv[p.id] = (sumColsProv[p.id] || 0) + val;
+          tds.push('<td class="py-3 px-3 text-right font-semibold ' + (val > 0 ? "text-slate-800" : "text-slate-300") + '">' + fmtMX(val) + '</td>');
+        });
+
+        var dir = Number(g.egresosDirectos) || 0;
+        var utilFila = (Number(g.cobrado) || 0) - totalEgresoFila;
+        sumDirectos += dir;
+        sumTotalEgresos += totalEgresoFila;
+        sumUtilidad += utilFila;
+
+        tds.push('<td class="py-3 px-3 text-right font-semibold ' + (dir > 0 ? "text-amber-800" : "text-slate-300") + '">' + fmtMX(dir) + '</td>');
+        tds.push('<td class="py-3 px-3 text-right font-black text-rose-700 bg-rose-50/40">' + fmtMX(totalEgresoFila) + '</td>');
+        tds.push('<td class="py-3 px-3 text-right font-black ' + (utilFila >= 0 ? "text-emerald-700 bg-emerald-50/40" : "text-rose-700 bg-rose-50/40") + '">' + fmtMX(utilFila) + '</td>');
+
+        return '<tr class="hover:bg-slate-50/80 transition-colors">' + tds.join("") + '</tr>';
+      }).join("");
+
+      // 4. Fila de totales consolidados
+      var tfootCols = ['<td class="py-3 px-3 sticky left-0 bg-slate-900">TOTAL CONSOLIDADO</td>'];
+      provs.forEach(function (p) {
+        tfootCols.push('<td class="py-3 px-3 text-right">' + fmtMX(sumColsProv[p.id] || 0) + '</td>');
+      });
+      tfootCols.push('<td class="py-3 px-3 text-right text-amber-300">' + fmtMX(sumDirectos) + '</td>');
+      tfootCols.push('<td class="py-3 px-3 text-right text-rose-300">' + fmtMX(sumTotalEgresos) + '</td>');
+      tfootCols.push('<td class="py-3 px-3 text-right ' + (sumUtilidad >= 0 ? "text-emerald-300" : "text-rose-300") + '">' + fmtMX(sumUtilidad) + '</td>');
+      tfoot.innerHTML = '<tr>' + tfootCols.join("") + '</tr>';
+    };
+
+    // =========================================================
+    // INTEGRACIÓN CON "CORTE Y SUBTOTALES POR FECHA"
+    // =========================================================
+    function localizarContenedorCorte() {
+      var nodos = Array.from(document.querySelectorAll("h1, h2, h3, h4, div, span, p"));
+      var titulo = nodos.find(function (el) {
+        if (el.children.length > 2) return false;
+        var t = (el.textContent || "").toLowerCase();
+        return t.includes("corte") && (t.includes("subtotal") || t.includes("fecha"));
+      });
+      if (!titulo) return null;
+      return titulo.closest(".bg-white, .rounded-2xl, .rounded-xl, .card, section") || titulo.parentElement;
+    }
+
+    window.actualizarDescuentoCortePorFecha = function () {
+      var contCorte = localizarContenedorCorte();
+      if (!contCorte) return;
+
+      var datos = window.datosRentabilidadCache || { ordenes: [] };
+      var ordenes = Array.isArray(datos.ordenes) ? datos.ordenes : [];
+
+      // Detectar filtros de fecha activos dentro del contenedor de Corte (inputs type="date")
+      var dateInputs = Array.from(contCorte.querySelectorAll("input[type='date']"));
+      var fInicio = dateInputs[0] ? String(dateInputs[0].value || "").trim() : "";
+      var fFin = dateInputs[1] ? String(dateInputs[1].value || "").trim() : "";
+
+      var dentroDeRango = function (fechaStr) {
+        var f = String(fechaStr || "").slice(0, 10);
+        if (!f) return !fInicio && !fFin;
+        if (fInicio && f < fInicio) return false;
+        if (fFin && f > fFin) return false;
+        return true;
+      };
+
+      // 1. Sumar ingresos de alumnos en el rango del corte
+      var totalIngresosCorte = 0;
+      (cacheDatosApp.saldos || []).forEach(function (s) {
+        var pagos = Array.isArray(s.pagos) ? s.pagos : [];
+        var fechas = Array.isArray(s.fechasPagos) ? s.fechasPagos : (Array.isArray(s.fechas) ? s.fechas : []);
+        pagos.forEach(function (montoP, idx) {
+          var val = Number(montoP) || 0;
+          if (val <= 0) return;
+          var fPago = fechas[idx] || s.fecha || "";
+          if (dentroDeRango(fPago)) totalIngresosCorte += val;
+        });
+      });
+
+      // 2. Sumar egresos operativos directos en el rango (sin duplicar pagos de órdenes)
+      var totalEgresosDirectosCorte = 0;
+      (cacheDatosApp.egresos || []).forEach(function (eg) {
+        var cat = String(eg.categoria || "").toLowerCase();
+        var con = String(eg.concepto || "").toLowerCase();
+        if (cat === "proveedores" || con.startsWith("pago orden ") || con.startsWith("abono orden ")) return;
+        if (dentroDeRango(eg.fecha || "")) {
+          totalEgresosDirectosCorte += Number(eg.monto) || 0;
+        }
+      });
+
+      // 3. Sumar compras / proveedores en el rango del corte y agrupar por fecha
+      var totalComprasCorte = 0;
+      var porFechaCompras = {};
+      ordenes.forEach(function (ord) {
+        if (!dentroDeRango(ord.fecha)) return;
+        var montoOrd = Number(ord.totalOrden) || 0;
+        totalComprasCorte += montoOrd;
+        var keyF = ord.fecha || "Sin fecha";
+        if (!porFechaCompras[keyF]) porFechaCompras[keyF] = { total: 0, detalle: [] };
+        porFechaCompras[keyF].total += montoOrd;
+        porFechaCompras[keyF].detalle.push(ord.proveedorNombre + " (" + fmtMX(montoOrd) + ")");
+      });
+
+      var totalEgresosConCompras = totalEgresosDirectosCorte + totalComprasCorte;
+      var netoDescontado = totalIngresosCorte - totalEgresosConCompras;
+
+      var boxCorte = document.getElementById("bloque-descuento-proveedores-corte");
+      if (!boxCorte) {
+        boxCorte = document.createElement("div");
+        boxCorte.id = "bloque-descuento-proveedores-corte";
+        boxCorte.className = "mt-4 p-4 rounded-xl bg-slate-900 text-white border border-slate-800";
+        contCorte.appendChild(boxCorte);
+      }
+
+      var fechasOrdenadas = Object.keys(porFechaCompras).sort().reverse();
+      var filasFechasHtml = fechasOrdenadas.length
+        ? fechasOrdenadas.map(function (f) {
+            var item = porFechaCompras[f];
+            return '<div class="flex flex-wrap items-center justify-between gap-2 py-1.5 border-b border-slate-800/80 text-xs">' +
+              '<div><span class="font-bold text-slate-200">' + escHtml(f) + '</span> <span class="text-slate-400">· ' + escHtml(item.detalle.join(", ")) + '</span></div>' +
+              '<div class="font-extrabold text-rose-300">- ' + fmtMX(item.total) + '</div>' +
+            '</div>';
+          }).join("")
+        : '<div class="text-xs text-slate-400 py-1">Sin órdenes de compra a proveedores en las fechas seleccionadas.</div>';
+
+      boxCorte.innerHTML = [
+        '<div class="flex flex-wrap items-center justify-between gap-2 mb-3">',
+        '  <div>',
+        '    <div class="text-[10px] font-extrabold uppercase tracking-wider text-rose-300">Descuento de Proveedores y Compras en Corte</div>',
+        '    <div class="text-sm font-extrabold text-white">Balance Neto del Periodo (Ingresos - Egresos - Proveedores)</div>',
+        '  </div>',
+        '  <span class="text-[11px] font-semibold text-slate-400">' + (fInicio || fFin ? ("Rango: " + (fInicio || "Inicio") + " a " + (fFin || "Hoy")) : "Todas las fechas") + '</span>',
+        '</div>',
+        '<div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 mb-3">',
+        '  <div class="p-2.5 rounded-lg bg-slate-800/90 border border-slate-700">',
+        '    <div class="text-[10px] uppercase font-bold text-emerald-300">Ingresos Corte</div>',
+        '    <div class="text-base font-black text-emerald-400">' + fmtMX(totalIngresosCorte) + '</div>',
+        '  </div>',
+        '  <div class="p-2.5 rounded-lg bg-slate-800/90 border border-slate-700">',
+        '    <div class="text-[10px] uppercase font-bold text-amber-300">Egresos Directos</div>',
+        '    <div class="text-base font-black text-amber-400">- ' + fmtMX(totalEgresosDirectosCorte) + '</div>',
+        '  </div>',
+        '  <div class="p-2.5 rounded-lg bg-slate-800/90 border border-rose-800/70">',
+        '    <div class="text-[10px] uppercase font-bold text-rose-300">Proveedores y Compras</div>',
+        '    <div class="text-base font-black text-rose-400">- ' + fmtMX(totalComprasCorte) + '</div>',
+        '  </div>',
+        '  <div class="p-2.5 rounded-lg ' + (netoDescontado >= 0 ? "bg-emerald-900/80 border border-emerald-600" : "bg-rose-900/80 border border-rose-600") + '">',
+        '    <div class="text-[10px] uppercase font-bold text-slate-200">Total Neto Descontado</div>',
+        '    <div class="text-base font-black text-white">' + fmtMX(netoDescontado) + '</div>',
+        '  </div>',
+        '</div>',
+        '<div class="mt-2 pt-2 border-t border-slate-800">',
+        '  <div class="text-[10px] font-bold uppercase text-slate-400 mb-1">Subtotales de Proveedores y Compras por Fecha</div>',
+        filasFechasHtml,
+        '</div>'
+      ].join("");
+    };
+
+    // Enganchar renderizado automático al cargar rentabilidad o datos
+    var origRenderRent = window.renderizarRentabilidadGrupos;
+    window.renderizarRentabilidadGrupos = function () {
+      if (typeof origRenderRent === "function") origRenderRent();
+      window.renderizarEgresosProveedoresGrupo();
+      window.actualizarDescuentoCortePorFecha();
+    };
+
+    document.addEventListener("change", function (e) {
+      if (e.target && (e.target.type === "date" || e.target.id === "chk-rentabilidad-activos")) {
+        setTimeout(window.actualizarDescuentoCortePorFecha, 60);
+      }
+    });
+
+    document.addEventListener("click", function (e) {
+      var btn = e.target && e.target.closest("button");
+      if (btn) {
+        setTimeout(window.actualizarDescuentoCortePorFecha, 120);
+      }
+    });
+
+    window.fetch = async function (resource, config) {
+      var response = await origFetch.apply(this, arguments);
+      var url = typeof resource === "string" ? resource : (resource && resource.url) || "";
+      try {
+        if (url.includes("/api/datos")) {
+          var clone1 = response.clone();
+          var d1 = await clone1.json();
+          if (d1) {
+            if (Array.isArray(d1.saldos)) cacheDatosApp.saldos = d1.saldos;
+            if (Array.isArray(d1.egresos)) cacheDatosApp.egresos = d1.egresos;
+            setTimeout(window.actualizarDescuentoCortePorFecha, 100);
+          }
+        }
+        if (url.includes("/api/rentabilidad-grupos")) {
+          var clone2 = response.clone();
+          var d2 = await clone2.json();
+          if (d2 && d2.ok) {
+            window.datosRentabilidadCache = d2;
+            setTimeout(function () {
+              window.renderizarEgresosProveedoresGrupo();
+              window.actualizarDescuentoCortePorFecha();
+            }, 80);
+          }
+        }
+      } catch (err) {}
+      return response;
+    };
+
+    document.addEventListener("DOMContentLoaded", function () {
+      setTimeout(function () {
+        if (typeof cargarRentabilidadGrupos === "function") cargarRentabilidadGrupos();
+        window.actualizarDescuentoCortePorFecha();
+      }, 400);
+    });
   })();
 </script>
 </body>

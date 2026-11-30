@@ -2371,7 +2371,7 @@ app.delete('/api/ordenes-compra/:id', requireAuth, requireAdmin, async (req, res
 // ==========================================
 
 // ==========================================
-// RESUMEN DE RENTABILIDAD POR GRUPO (DASHBOARD)
+// RESUMEN DE RENTABILIDAD Y EGRESOS POR GRUPO / PROVEEDOR (DASHBOARD)
 // ==========================================
 app.get('/api/rentabilidad-grupos', requireAuth, async (req, res) => {
   try {
@@ -2382,12 +2382,35 @@ app.get('/api/rentabilidad-grupos', requireAuth, async (req, res) => {
       .trim()
       .toLowerCase();
 
-    const [gruposBD, cuentasBD, ordenesBD, egresosBD] = await Promise.all([
+    const fmtFechaMX = (d) => {
+      if (!d) return '';
+      try {
+        const dt = new Date(d);
+        if (isNaN(dt.getTime())) return String(d).slice(0, 10);
+        return new Intl.DateTimeFormat('en-CA', {
+          timeZone: 'America/Mexico_City',
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit'
+        }).format(dt);
+      } catch (e) {
+        return String(d).slice(0, 10);
+      }
+    };
+
+    const [gruposBD, cuentasBD, ordenesBD, egresosBD, proveedoresBD] = await Promise.all([
       Grupo.find({ activo: true }).sort({ createdAt: 1 }).lean(),
       Cuenta.find().lean(),
       OrdenCompra.find({ estatus: { $ne: 'cancelado' } }).populate('proveedorId', 'nombre categoria').lean(),
-      Egreso.find().lean()
+      Egreso.find().lean(),
+      Proveedor.find({ activo: true }).sort({ nombre: 1 }).lean()
     ]);
+
+    const listaProveedores = proveedoresBD.map((p) => ({
+      id: String(p._id),
+      nombre: p.nombre || 'Proveedor',
+      categoria: p.categoria || 'general'
+    }));
 
     const mapaGrupos = new Map();
     const asegurarGrupo = (key, nombre, meta = {}) => {
@@ -2404,10 +2427,14 @@ app.get('/api/rentabilidad-grupos', requireAuth, async (req, res) => {
           marcos: 0,
           insumos: 0,
           evento: 0,
+          egresosDirectos: 0,
           costoTotal: 0,
+          pagadoProveedores: 0,
           utilidadNeta: 0,
           utilidadProyectada: 0,
           margenPct: 0,
+          proveedoresTotal: {},
+          proveedoresPagado: {},
           esGeneral: Boolean(meta.esGeneral)
         });
       }
@@ -2431,12 +2458,11 @@ app.get('/api/rentabilidad-grupos', requireAuth, async (req, res) => {
         for (const item of mapaGrupos.values()) {
           if (!item.esGeneral && normClave(item.nombre) === gNorm) return item;
         }
-        return asegurarGrupo(`NOM_${gNorm}`, cta.grupoNombre.trim());
+        return asegurarGrupo('NOM_' + gNorm, cta.grupoNombre.trim());
       }
       return asegurarGrupo('SIN_GRUPO', 'Sin grupo asignado', { esGeneral: true });
     };
 
-    // 1. Sumar ingresos contratados y cobrados por alumno en cada grupo
     for (const cta of cuentasBD) {
       const grp = resolverGrupoCuenta(cta);
       const monto = Number(cta.monto) || 0;
@@ -2449,9 +2475,8 @@ app.get('/api/rentabilidad-grupos', requireAuth, async (req, res) => {
       grp.porCobrar += Math.max(0, monto - pagado);
     }
 
-    // 2. Clasificar y sumar Órdenes de Compra (Marcos, Insumos y Evento)
     const clasificarOrden = (ord) => {
-      const provNorm = normClave(ord.proveedorId?.nombre || '');
+      const provNorm = normClave(ord.proveedorId && ord.proveedorId.nombre ? ord.proveedorId.nombre : '');
       const totalOrd = Number(ord.totalOrden) || 0;
 
       if (provNorm.includes('calenda') || provNorm.includes('cena') || provNorm.includes('after') || provNorm.includes('evento')) {
@@ -2464,7 +2489,6 @@ app.get('/api/rentabilidad-grupos', requireAuth, async (req, res) => {
         return { marcos: totalOrd, insumos: 0, evento: 0 };
       }
 
-      // Si es un proveedor personalizado, clasificar renglón por renglón
       let m = 0, ins = 0, ev = 0;
       for (const it of (ord.items || [])) {
         const sub = Number(it.subtotal) || 0;
@@ -2481,8 +2505,20 @@ app.get('/api/rentabilidad-grupos', requireAuth, async (req, res) => {
       return { marcos: m, insumos: ins, evento: ev };
     };
 
+    const ordenesResumen = [];
+
     for (const ord of ordenesBD) {
       const desglose = clasificarOrden(ord);
+      const provIdStr = ord.proveedorId && ord.proveedorId._id ? String(ord.proveedorId._id) : 'SIN_PROV';
+      const provNomStr = ord.proveedorId && ord.proveedorId.nombre ? ord.proveedorId.nombre : 'Proveedor';
+      const totalOrd = Number(ord.totalOrden) || 0;
+      const pagadoOrd = Number(ord.montoPagado) || 0;
+      const fechaOrd = fmtFechaMX(ord.fechaOrden || ord.createdAt);
+
+      if (!listaProveedores.some((p) => p.id === provIdStr) && provIdStr !== 'SIN_PROV') {
+        listaProveedores.push({ id: provIdStr, nombre: provNomStr, categoria: 'general' });
+      }
+
       const incluidos = Array.isArray(ord.gruposIncluidos) ? ord.gruposIncluidos : [];
       const destinos = [];
 
@@ -2501,37 +2537,51 @@ app.get('/api/rentabilidad-grupos', requireAuth, async (req, res) => {
           }
         }
         if (!encontrado) {
-          encontrado = asegurarGrupo(`NOM_${refNorm}`, refStr);
+          encontrado = asegurarGrupo('NOM_' + refNorm, refStr);
         }
         if (!destinos.includes(encontrado)) destinos.push(encontrado);
       }
 
+      ordenesResumen.push({
+        id: String(ord._id),
+        folio: ord.folio || '',
+        fecha: fechaOrd,
+        proveedorId: provIdStr,
+        proveedorNombre: provNomStr,
+        grupos: destinos.map((d) => d.nombre),
+        totalOrden: totalOrd,
+        montoPagado: pagadoOrd,
+        saldoPendiente: Math.max(0, totalOrd - pagadoOrd),
+        estatus: ord.estatus || 'pendiente'
+      });
+
+      const aplicarA = (g, factor) => {
+        g.marcos += desglose.marcos * factor;
+        g.insumos += desglose.insumos * factor;
+        g.evento += desglose.evento * factor;
+        g.pagadoProveedores += pagadoOrd * factor;
+        g.proveedoresTotal[provIdStr] = (g.proveedoresTotal[provIdStr] || 0) + (totalOrd * factor);
+        g.proveedoresPagado[provIdStr] = (g.proveedoresPagado[provIdStr] || 0) + (pagadoOrd * factor);
+      };
+
       if (destinos.length === 0) {
         const gen = asegurarGrupo('GENERALES', 'Generales / Todos los grupos', { esGeneral: true });
-        gen.marcos += desglose.marcos;
-        gen.insumos += desglose.insumos;
-        gen.evento += desglose.evento;
+        aplicarA(gen, 1);
       } else if (destinos.length === 1) {
-        destinos[0].marcos += desglose.marcos;
-        destinos[0].insumos += desglose.insumos;
-        destinos[0].evento += desglose.evento;
+        aplicarA(destinos[0], 1);
       } else {
-        // Prorratear proporcionalmente por alumnos si la orden abarcó varios grupos
         const totalAluDest = destinos.reduce((acc, g) => acc + g.alumnos, 0);
         for (const g of destinos) {
           const factor = totalAluDest > 0 ? (g.alumnos / totalAluDest) : (1 / destinos.length);
-          g.marcos += desglose.marcos * factor;
-          g.insumos += desglose.insumos * factor;
-          g.evento += desglose.evento * factor;
+          aplicarA(g, factor);
         }
       }
     }
 
-    // 3. Sumar egresos operativos directos de evento por grupo (sin duplicar abonos de órdenes de compra)
     for (const eg of egresosBD) {
       const catNorm = normClave(eg.categoria);
       const conNorm = normClave(eg.concepto);
-      if (catNorm === 'proveedores' || conNorm.startsWith('pago orden ')) continue;
+      if (catNorm === 'proveedores' || conNorm.startsWith('pago orden ') || conNorm.startsWith('abono orden ')) continue;
 
       const montoEg = Number(eg.monto) || 0;
       let grpDest = null;
@@ -2550,17 +2600,25 @@ app.get('/api/rentabilidad-grupos', requireAuth, async (req, res) => {
         grpDest = asegurarGrupo('GENERALES', 'Generales / Todos los grupos', { esGeneral: true });
       }
       grpDest.evento += montoEg;
+      grpDest.egresosDirectos += montoEg;
     }
 
-    // 4. Calcular totales y márgenes por grupo y consolidado
-    const grupos = Array.from(mapaGrupos.values()).map(g => {
+    const grupos = Array.from(mapaGrupos.values()).map((g) => {
       g.marcos = Number(g.marcos.toFixed(2));
       g.insumos = Number(g.insumos.toFixed(2));
       g.evento = Number(g.evento.toFixed(2));
+      g.egresosDirectos = Number(g.egresosDirectos.toFixed(2));
+      g.pagadoProveedores = Number(g.pagadoProveedores.toFixed(2));
       g.costoTotal = Number((g.marcos + g.insumos + g.evento).toFixed(2));
       g.utilidadNeta = Number((g.cobrado - g.costoTotal).toFixed(2));
       g.utilidadProyectada = Number((g.contratado - g.costoTotal).toFixed(2));
       g.margenPct = g.cobrado > 0 ? Number(((g.utilidadNeta / g.cobrado) * 100).toFixed(1)) : 0;
+      Object.keys(g.proveedoresTotal).forEach((pid) => {
+        g.proveedoresTotal[pid] = Number(g.proveedoresTotal[pid].toFixed(2));
+      });
+      Object.keys(g.proveedoresPagado).forEach((pid) => {
+        g.proveedoresPagado[pid] = Number(g.proveedoresPagado[pid].toFixed(2));
+      });
       return g;
     });
 
@@ -2572,28 +2630,36 @@ app.get('/api/rentabilidad-grupos', requireAuth, async (req, res) => {
       acc.marcos += g.marcos;
       acc.insumos += g.insumos;
       acc.evento += g.evento;
+      acc.egresosDirectos += g.egresosDirectos;
+      acc.pagadoProveedores += g.pagadoProveedores;
       acc.costoTotal += g.costoTotal;
       acc.utilidadNeta += g.utilidadNeta;
       acc.utilidadProyectada += g.utilidadProyectada;
+      Object.keys(g.proveedoresTotal).forEach((pid) => {
+        acc.proveedoresTotal[pid] = (acc.proveedoresTotal[pid] || 0) + g.proveedoresTotal[pid];
+      });
+      Object.keys(g.proveedoresPagado).forEach((pid) => {
+        acc.proveedoresPagado[pid] = (acc.proveedoresPagado[pid] || 0) + g.proveedoresPagado[pid];
+      });
       return acc;
     }, {
       alumnos: 0, contratado: 0, cobrado: 0, porCobrar: 0,
-      marcos: 0, insumos: 0, evento: 0, costoTotal: 0,
-      utilidadNeta: 0, utilidadProyectada: 0, margenPct: 0
+      marcos: 0, insumos: 0, evento: 0, egresosDirectos: 0, pagadoProveedores: 0,
+      costoTotal: 0, utilidadNeta: 0, utilidadProyectada: 0, margenPct: 0,
+      proveedoresTotal: {}, proveedoresPagado: {}
     });
 
     totales.margenPct = totales.cobrado > 0
       ? Number(((totales.utilidadNeta / totales.cobrado) * 100).toFixed(1))
       : 0;
 
-    res.json({ ok: true, grupos, totales });
+    res.json({ ok: true, grupos, totales, proveedores: listaProveedores, ordenes: ordenesResumen });
   } catch (err) {
     console.error('Error en /api/rentabilidad-grupos:', err.message);
-    res.status(500).json({ ok: false, error: 'Error al calcular rentabilidad por grupo' });
+    res.status(500).json({ ok: false, error: 'Error al calcular rentabilidad y egresos por grupo' });
   }
 });
 
-// ==========================================
 // ACTUALIZAR PRENDAS Y CASCO POR ALUMNO (EDITAR ALUMNO / SALDO)
 // ==========================================
 app.patch('/api/alumnos/prendas', requireAuth, async (req, res) => {
