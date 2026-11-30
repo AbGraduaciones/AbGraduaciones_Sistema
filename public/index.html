@@ -7397,6 +7397,69 @@
       tfoot.innerHTML = '<tr>' + tfootCols.join("") + '</tr>';
     };
 
+    function actualizarKpisGlobalesYNeto(netoCorteDescontado, totalEgresosCorte) {
+      var datos = window.datosRentabilidadCache;
+      if (!datos || !datos.totales) return;
+      var tot = datos.totales;
+      var cobradoGlobal = Number(tot.cobrado) || 0;
+      var egresosGlobalTotal = Number(tot.costoTotal) || ((Number(tot.egresosDirectos) || 0) + (Number(tot.marcos) || 0) + (Number(tot.insumos) || 0) + (Number(tot.evento) || 0));
+      var utilidadRealGlobal = cobradoGlobal - egresosGlobalTotal;
+
+      // 1. Sincronizar tarjetas de MÉTRICAS GLOBALES Y BALANCE
+      var todos = Array.from(document.querySelectorAll("div, p, span, h3, h4"));
+      todos.forEach(function (el) {
+        if (el.children.length > 0) return;
+        var t = (el.textContent || "").replace(/\s+/g, " ").trim().toUpperCase();
+        if (t === "TOTAL EGRESOS / GASTOS" || t === "TOTAL EGRESOS (GASTOS + PROVEEDORES)") {
+          el.textContent = "TOTAL EGRESOS (GASTOS + PROVEEDORES)";
+          var card = el.parentElement;
+          if (card) {
+            var valEl = Array.from(card.querySelectorAll("div, p, span, h2, h3")).find(function (c) {
+              return c !== el && c.children.length === 0 && /\$/.test(c.textContent || "");
+            });
+            if (valEl) valEl.textContent = "-" + fmtMX(egresosGlobalTotal).replace("-", "");
+          }
+        }
+        if (t === "UTILIDAD NETA (COBRADO - GASTOS)" || t === "UTILIDAD NETA (COBRADO - EGRESOS)") {
+          el.textContent = "UTILIDAD NETA (COBRADO - EGRESOS)";
+          var cardU = el.parentElement;
+          if (cardU) {
+            var valU = Array.from(cardU.querySelectorAll("div, p, span, h2, h3")).find(function (c) {
+              return c !== el && c.children.length === 0 && /\$/.test(c.textContent || "");
+            });
+            if (valU) {
+              valU.textContent = fmtMX(utilidadRealGlobal);
+              valU.style.color = utilidadRealGlobal < 0 ? "#f87171" : "#34d399";
+            }
+          }
+        }
+      });
+
+      // 2. Sincronizar KPIs superiores de CORTE Y SUBTOTALES POR FECHA
+      var tarjetaCorte = localizarTarjetaCorte();
+      if (tarjetaCorte) {
+        var nodosCorte = Array.from(tarjetaCorte.querySelectorAll("div, p, span, h3, h4"));
+        nodosCorte.forEach(function (el) {
+          if (el.children.length > 0) return;
+          var tc = (el.textContent || "").replace(/\s+/g, " ").trim().toUpperCase();
+          if (tc === "GASTOS DEL PERIODO" || tc === "EGRESOS DEL PERIODO") {
+            el.textContent = "EGRESOS DEL PERIODO";
+            var cBox = el.parentElement;
+            var vBox = cBox ? Array.from(cBox.querySelectorAll("div, p, span, h2, h3")).find(function (c) { return c !== el && c.children.length === 0 && /\$/.test(c.textContent || ""); }) : null;
+            if (vBox) vBox.textContent = "-" + fmtMX(totalEgresosCorte).replace("-", "");
+          }
+          if (tc === "NETO DEL PERIODO") {
+            var nBox = el.parentElement;
+            var vnBox = nBox ? Array.from(nBox.querySelectorAll("div, p, span, h2, h3")).find(function (c) { return c !== el && c.children.length === 0 && /\$/.test(c.textContent || ""); }) : null;
+            if (vnBox) {
+              vnBox.textContent = fmtMX(netoCorteDescontado);
+              vnBox.style.color = netoCorteDescontado < 0 ? "#dc2626" : "#059669";
+            }
+          }
+        });
+      }
+    }
+
     window.actualizarDescuentoCortePorFecha = function () {
       var tarjetaCorte = localizarTarjetaCorte();
       if (!tarjetaCorte) return;
@@ -7485,6 +7548,8 @@
             '</tr>';
           }).join("")
         : '<tr><td colspan="4" class="py-3 px-3 text-center text-slate-400">Sin compras a proveedores en las fechas seleccionadas.</td></tr>';
+
+      actualizarKpisGlobalesYNeto(netoRealDescontado, totalEgresosPeriodo);
 
       boxCorte.innerHTML = [
         '<div class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-3">',
