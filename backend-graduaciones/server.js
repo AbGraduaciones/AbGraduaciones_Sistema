@@ -2447,13 +2447,28 @@ app.get('/api/rentabilidad-grupos', requireAuth, async (req, res) => {
       ? egresosRaw
       : (datosDoc && Array.isArray(datosDoc.egresos) ? datosDoc.egresos : []);
 
+    const ORDEN_PROVEEDORES = [
+      'd luxe',
+      'aluram',
+      'tomas',
+      'zacarias',
+      'insumos para armado de marcos',
+      'gastos por calendas'
+    ];
+    const pesoProveedor = (nom) => {
+      const n = normClave(nom);
+      const idx = ORDEN_PROVEEDORES.findIndex((k) => n.includes(k));
+      return idx === -1 ? 99 : idx;
+    };
     const listaProveedores = (Array.isArray(proveedoresRaw) ? proveedoresRaw : [])
       .filter((p) => p.activo !== false)
+      .filter((p) => !normClave(p.nombre).includes('accesorios y personalizados'))
       .map((p) => ({
         id: String(p._id || p.id || ('NOM_' + normClave(p.nombre))),
         nombre: p.nombre || 'Proveedor',
         categoria: p.categoria || 'general'
-      }));
+      }))
+      .sort((a, b) => pesoProveedor(a.nombre) - pesoProveedor(b.nombre));
 
     const mapaGrupos = new Map();
     const asegurarGrupo = (key, nombre, meta = {}) => {
