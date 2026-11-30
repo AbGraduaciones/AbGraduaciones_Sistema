@@ -343,7 +343,74 @@
             </table>
           </div>
         </div>
+      
+      <!-- RESUMEN DE RENTABILIDAD POR GRUPO -->
+      <div id="card-rentabilidad-grupos" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 mt-6">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <span class="inline-block text-[11px] font-extrabold uppercase tracking-wider text-blue-700 bg-blue-50 border border-blue-200 px-2.5 py-0.5 rounded-full">Análisis Financiero</span>
+            <h3 class="text-lg font-extrabold text-slate-900 mt-1">📊 Rentabilidad Neta por Grupo</h3>
+            <p class="text-xs text-slate-500">Cobrado a alumnos menos órdenes de marcos, insumos de armado y gastos de calenda/cena/after.</p>
+          </div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 bg-slate-50 border border-slate-200 px-3 py-2 rounded-xl cursor-pointer">
+              <input type="checkbox" id="chk-rentabilidad-activos" checked onchange="renderizarRentabilidadGrupos()">
+              <span>Solo grupos con movimientos</span>
+            </label>
+            <button type="button" onclick="cargarRentabilidadGrupos()" class="px-3 py-2 text-xs font-bold text-blue-800 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-xl transition-all">
+              🔄 Actualizar
+            </button>
+          </div>
+        </div>
+
+        <!-- KPIs Consolidados -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
+          <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200">
+            <div class="text-[11px] font-bold uppercase text-emerald-700">Cobrado a Alumnos</div>
+            <div id="rent-kpi-cobrado" class="text-xl font-black text-emerald-900 mt-0.5">$0</div>
+            <div id="rent-kpi-contratado" class="text-[11px] text-emerald-700 mt-0.5">Contratado: $0</div>
+          </div>
+          <div class="p-3.5 rounded-xl bg-blue-50 border border-blue-200">
+            <div class="text-[11px] font-bold uppercase text-blue-700">Marcos + Insumos</div>
+            <div id="rent-kpi-produccion" class="text-xl font-black text-blue-900 mt-0.5">$0</div>
+            <div id="rent-kpi-desglose-prod" class="text-[11px] text-blue-700 mt-0.5">Marcos: $0 · Insumos: $0</div>
+          </div>
+          <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200">
+            <div class="text-[11px] font-bold uppercase text-amber-700">Gastos de Evento</div>
+            <div id="rent-kpi-evento" class="text-xl font-black text-amber-900 mt-0.5">$0</div>
+            <div id="rent-kpi-evento-sub" class="text-[11px] text-amber-700 mt-0.5">Calenda, cena, after y egresos</div>
+          </div>
+          <div id="rent-kpi-utilidad-box" class="p-3.5 rounded-xl bg-slate-900 text-white">
+            <div class="text-[11px] font-bold uppercase text-slate-300">Utilidad Neta Real</div>
+            <div id="rent-kpi-utilidad" class="text-xl font-black mt-0.5">$0</div>
+            <div id="rent-kpi-margen" class="text-[11px] text-slate-300 mt-0.5">Margen: 0.0%</div>
+          </div>
+        </div>
+
+        <!-- Tabla por Grupo -->
+        <div class="overflow-x-auto border border-slate-200 rounded-xl">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-extrabold uppercase text-slate-600">
+                <th class="py-3 px-3">Grupo / Generación</th>
+                <th class="py-3 px-3 text-right">Cobrado Alumnos</th>
+                <th class="py-3 px-3 text-right">Marcos</th>
+                <th class="py-3 px-3 text-right">Insumos</th>
+                <th class="py-3 px-3 text-right">Gastos Evento</th>
+                <th class="py-3 px-3 text-right">Costo Total</th>
+                <th class="py-3 px-3 text-right">Utilidad Neta</th>
+                <th class="py-3 px-3 text-right">Margen</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-rentabilidad-grupos" class="divide-y divide-slate-100">
+              <tr>
+                <td colspan="8" class="py-6 text-center text-slate-400">Cargando resumen financiero por grupo...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </div>
+</div>
 
       <!-- TAB 3: CATÁLOGO MAESTRO Y STOCK FÍSICO -->
       <div id="mc-panel-catalogo" style="display:none;">
@@ -6610,6 +6677,120 @@
         return origFetch.apply(this, arguments);
       };
     })();
+  </script>
+
+  <script id="script-rentabilidad-grupos">
+    let datosRentabilidadCache = { grupos: [], totales: null };
+
+    function fmtMonedaRent(val) {
+      const n = Number(val) || 0;
+      const signo = n < 0 ? '-' : '';
+      return signo + '
+</html> + Math.abs(Math.round(n)).toLocaleString('es-MX');
+    }
+
+    async function cargarRentabilidadGrupos() {
+      try {
+        const res = await fetch('/api/rentabilidad-grupos');
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!data.ok) return;
+        datosRentabilidadCache = data;
+        renderizarRentabilidadGrupos();
+      } catch (e) {
+        console.warn('No se pudo actualizar rentabilidad por grupo:', e);
+      }
+    }
+
+    function renderizarRentabilidadGrupos() {
+      const tbody = document.getElementById('tbody-rentabilidad-grupos');
+      if (!tbody) return;
+
+      const t = datosRentabilidadCache.totales || {
+        contratado: 0, cobrado: 0, marcos: 0, insumos: 0,
+        evento: 0, costoTotal: 0, utilidadNeta: 0, margenPct: 0
+      };
+
+      const elCob = document.getElementById('rent-kpi-cobrado');
+      const elCon = document.getElementById('rent-kpi-contratado');
+      const elProd = document.getElementById('rent-kpi-produccion');
+      const elDesg = document.getElementById('rent-kpi-desglose-prod');
+      const elEv = document.getElementById('rent-kpi-evento');
+      const elUt = document.getElementById('rent-kpi-utilidad');
+      const elUtBox = document.getElementById('rent-kpi-utilidad-box');
+      const elMar = document.getElementById('rent-kpi-margen');
+
+      if (elCob) elCob.textContent = fmtMonedaRent(t.cobrado);
+      if (elCon) elCon.textContent = 'Contratado: ' + fmtMonedaRent(t.contratado);
+      if (elProd) elProd.textContent = fmtMonedaRent((t.marcos || 0) + (t.insumos || 0));
+      if (elDesg) elDesg.textContent = `Marcos: ${fmtMonedaRent(t.marcos)} · Insumos: ${fmtMonedaRent(t.insumos)}`;
+      if (elEv) elEv.textContent = fmtMonedaRent(t.evento);
+      if (elUt) elUt.textContent = fmtMonedaRent(t.utilidadNeta);
+      if (elMar) elMar.textContent = `Margen cobrado: ${Number(t.margenPct || 0).toFixed(1)}%`;
+      if (elUtBox) {
+        elUtBox.className = t.utilidadNeta >= 0
+          ? 'p-3.5 rounded-xl bg-emerald-900 text-white'
+          : 'p-3.5 rounded-xl bg-rose-900 text-white';
+      }
+
+      const soloActivos = document.getElementById('chk-rentabilidad-activos')?.checked;
+      let lista = datosRentabilidadCache.grupos || [];
+      if (soloActivos) {
+        lista = lista.filter(g => g.alumnos > 0 || g.cobrado > 0 || g.costoTotal > 0);
+      }
+
+      if (!lista.length) {
+        tbody.innerHTML = '<tr><td colspan="8" class="py-6 text-center text-slate-400">No hay movimientos registrados para mostrar todavía.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = lista.map(g => {
+        const pos = g.utilidadNeta >= 0;
+        const badgeColor = pos
+          ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+          : 'bg-rose-50 text-rose-800 border-rose-200';
+        const subMeta = [g.institucion, g.carrera].filter(Boolean).join(' · ');
+
+        return `
+          <tr class="hover:bg-slate-50/80 transition-colors">
+            <td class="py-3 px-3">
+              <div class="font-extrabold text-slate-900">${String(g.nombre || '').replace(/</g, '&lt;')}</div>
+              <div class="text-[11px] text-slate-500">${g.alumnos} alumno(s)${subMeta ? ' · ' + String(subMeta).replace(/</g, '&lt;') : ''}</div>
+            </td>
+            <td class="py-3 px-3 text-right">
+              <div class="font-bold text-emerald-700">${fmtMonedaRent(g.cobrado)}</div>
+              <div class="text-[10px] text-slate-400">de ${fmtMonedaRent(g.contratado)}</div>
+            </td>
+            <td class="py-3 px-3 text-right font-semibold text-slate-700">${fmtMonedaRent(g.marcos)}</td>
+            <td class="py-3 px-3 text-right font-semibold text-slate-700">${fmtMonedaRent(g.insumos)}</td>
+            <td class="py-3 px-3 text-right font-semibold text-amber-800">${fmtMonedaRent(g.evento)}</td>
+            <td class="py-3 px-3 text-right font-bold text-slate-900">${fmtMonedaRent(g.costoTotal)}</td>
+            <td class="py-3 px-3 text-right">
+              <div class="font-black ${pos ? 'text-emerald-700' : 'text-rose-700'}">${fmtMonedaRent(g.utilidadNeta)}</div>
+              <div class="text-[10px] text-slate-400">Al liquidar: ${fmtMonedaRent(g.utilidadProyectada)}</div>
+            </td>
+            <td class="py-3 px-3 text-right">
+              <span class="inline-block px-2 py-0.5 rounded-full border font-extrabold text-[11px] ${badgeColor}">
+                ${Number(g.margenPct || 0).toFixed(1)}%
+              </span>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+      cargarRentabilidadGrupos();
+    });
+
+    document.addEventListener('click', function (e) {
+      const btn = e.target.closest('button, a');
+      if (!btn) return;
+      const txt = (btn.textContent || '').toLowerCase();
+      if (txt.includes('dashboard') || txt.includes('inicio') || txt.includes('resumen')) {
+        setTimeout(cargarRentabilidadGrupos, 150);
+      }
+    });
   </script>
 </body>
 </html>

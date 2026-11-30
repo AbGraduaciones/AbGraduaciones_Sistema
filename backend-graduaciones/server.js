@@ -2321,6 +2321,229 @@ app.delete('/api/ordenes-compra/:id', requireAuth, requireAdmin, async (req, res
 
 // ==========================================
 
+// ==========================================
+// RESUMEN DE RENTABILIDAD POR GRUPO (DASHBOARD)
+// ==========================================
+app.get('/api/rentabilidad-grupos', requireAuth, async (req, res) => {
+  try {
+    const normClave = (txt) => String(txt || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .toLowerCase();
+
+    const [gruposBD, cuentasBD, ordenesBD, egresosBD] = await Promise.all([
+      Grupo.find({ activo: true }).sort({ createdAt: 1 }).lean(),
+      Cuenta.find().lean(),
+      OrdenCompra.find({ estatus: { $ne: 'cancelado' } }).populate('proveedorId', 'nombre categoria').lean(),
+      Egreso.find().lean()
+    ]);
+
+    const mapaGrupos = new Map();
+    const asegurarGrupo = (key, nombre, meta = {}) => {
+      if (!mapaGrupos.has(key)) {
+        mapaGrupos.set(key, {
+          id: key,
+          nombre,
+          institucion: meta.institucion || '',
+          carrera: meta.carrera || '',
+          alumnos: 0,
+          contratado: 0,
+          cobrado: 0,
+          porCobrar: 0,
+          marcos: 0,
+          insumos: 0,
+          evento: 0,
+          costoTotal: 0,
+          utilidadNeta: 0,
+          utilidadProyectada: 0,
+          margenPct: 0,
+          esGeneral: Boolean(meta.esGeneral)
+        });
+      }
+      return mapaGrupos.get(key);
+    };
+
+    for (const g of gruposBD) {
+      asegurarGrupo(String(g._id), g.nombre, {
+        institucion: g.institucion || '',
+        carrera: g.carrera || ''
+      });
+    }
+
+    const resolverGrupoCuenta = (cta) => {
+      if (cta.grupoId) {
+        const gid = String(cta.grupoId);
+        if (mapaGrupos.has(gid)) return mapaGrupos.get(gid);
+      }
+      const gNorm = normClave(cta.grupoNombre);
+      if (gNorm) {
+        for (const item of mapaGrupos.values()) {
+          if (!item.esGeneral && normClave(item.nombre) === gNorm) return item;
+        }
+        return asegurarGrupo(`NOM_${gNorm}`, cta.grupoNombre.trim());
+      }
+      return asegurarGrupo('SIN_GRUPO', 'Sin grupo asignado', { esGeneral: true });
+    };
+
+    // 1. Sumar ingresos contratados y cobrados por alumno en cada grupo
+    for (const cta of cuentasBD) {
+      const grp = resolverGrupoCuenta(cta);
+      const monto = Number(cta.monto) || 0;
+      const pagosArr = Array.isArray(cta.pagos) ? cta.pagos : [];
+      const pagado = pagosArr.reduce((acc, v) => acc + (Number(v) || 0), 0);
+
+      grp.alumnos += 1;
+      grp.contratado += monto;
+      grp.cobrado += pagado;
+      grp.porCobrar += Math.max(0, monto - pagado);
+    }
+
+    // 2. Clasificar y sumar Órdenes de Compra (Marcos, Insumos y Evento)
+    const clasificarOrden = (ord) => {
+      const provNorm = normClave(ord.proveedorId?.nombre || '');
+      const totalOrd = Number(ord.totalOrden) || 0;
+
+      if (provNorm.includes('calenda') || provNorm.includes('cena') || provNorm.includes('after') || provNorm.includes('evento')) {
+        return { marcos: 0, insumos: 0, evento: totalOrd };
+      }
+      if (provNorm.includes('insumo') || provNorm.includes('accesorio') || provNorm.includes('personalizado')) {
+        return { marcos: 0, insumos: totalOrd, evento: 0 };
+      }
+      if (provNorm.includes('luxe') || provNorm.includes('aluram') || provNorm.includes('tomas') || provNorm.includes('zacarias')) {
+        return { marcos: totalOrd, insumos: 0, evento: 0 };
+      }
+
+      // Si es un proveedor personalizado, clasificar renglón por renglón
+      let m = 0, ins = 0, ev = 0;
+      for (const it of (ord.items || [])) {
+        const sub = Number(it.subtotal) || 0;
+        const cat = normClave(it.categoria);
+        const nom = normClave(it.nombreInterno);
+        if (cat === 'marco' || cat === 'diploma') {
+          m += sub;
+        } else if (/calenda|after|cena|charola|barrica|banda|fianza|basura|policia|ambulancia/.test(nom)) {
+          ev += sub;
+        } else {
+          ins += sub;
+        }
+      }
+      return { marcos: m, insumos: ins, evento: ev };
+    };
+
+    for (const ord of ordenesBD) {
+      const desglose = clasificarOrden(ord);
+      const incluidos = Array.isArray(ord.gruposIncluidos) ? ord.gruposIncluidos : [];
+      const destinos = [];
+
+      for (const ref of incluidos) {
+        const refStr = String(ref || '').trim();
+        const refNorm = normClave(refStr);
+        if (!refNorm || refNorm === 'todos los grupos') continue;
+
+        let encontrado = mapaGrupos.has(refStr) ? mapaGrupos.get(refStr) : null;
+        if (!encontrado) {
+          for (const item of mapaGrupos.values()) {
+            if (!item.esGeneral && normClave(item.nombre) === refNorm) {
+              encontrado = item;
+              break;
+            }
+          }
+        }
+        if (!encontrado) {
+          encontrado = asegurarGrupo(`NOM_${refNorm}`, refStr);
+        }
+        if (!destinos.includes(encontrado)) destinos.push(encontrado);
+      }
+
+      if (destinos.length === 0) {
+        const gen = asegurarGrupo('GENERALES', 'Generales / Todos los grupos', { esGeneral: true });
+        gen.marcos += desglose.marcos;
+        gen.insumos += desglose.insumos;
+        gen.evento += desglose.evento;
+      } else if (destinos.length === 1) {
+        destinos[0].marcos += desglose.marcos;
+        destinos[0].insumos += desglose.insumos;
+        destinos[0].evento += desglose.evento;
+      } else {
+        // Prorratear proporcionalmente por alumnos si la orden abarcó varios grupos
+        const totalAluDest = destinos.reduce((acc, g) => acc + g.alumnos, 0);
+        for (const g of destinos) {
+          const factor = totalAluDest > 0 ? (g.alumnos / totalAluDest) : (1 / destinos.length);
+          g.marcos += desglose.marcos * factor;
+          g.insumos += desglose.insumos * factor;
+          g.evento += desglose.evento * factor;
+        }
+      }
+    }
+
+    // 3. Sumar egresos operativos directos de evento por grupo (sin duplicar abonos de órdenes de compra)
+    for (const eg of egresosBD) {
+      const catNorm = normClave(eg.categoria);
+      const conNorm = normClave(eg.concepto);
+      if (catNorm === 'proveedores' || conNorm.startsWith('pago orden ')) continue;
+
+      const montoEg = Number(eg.monto) || 0;
+      let grpDest = null;
+      if (eg.grupoId && mapaGrupos.has(String(eg.grupoId))) {
+        grpDest = mapaGrupos.get(String(eg.grupoId));
+      } else if (eg.grupoNombre) {
+        const egNorm = normClave(eg.grupoNombre);
+        for (const item of mapaGrupos.values()) {
+          if (!item.esGeneral && normClave(item.nombre) === egNorm) {
+            grpDest = item;
+            break;
+          }
+        }
+      }
+      if (!grpDest) {
+        grpDest = asegurarGrupo('GENERALES', 'Generales / Todos los grupos', { esGeneral: true });
+      }
+      grpDest.evento += montoEg;
+    }
+
+    // 4. Calcular totales y márgenes por grupo y consolidado
+    const grupos = Array.from(mapaGrupos.values()).map(g => {
+      g.marcos = Number(g.marcos.toFixed(2));
+      g.insumos = Number(g.insumos.toFixed(2));
+      g.evento = Number(g.evento.toFixed(2));
+      g.costoTotal = Number((g.marcos + g.insumos + g.evento).toFixed(2));
+      g.utilidadNeta = Number((g.cobrado - g.costoTotal).toFixed(2));
+      g.utilidadProyectada = Number((g.contratado - g.costoTotal).toFixed(2));
+      g.margenPct = g.cobrado > 0 ? Number(((g.utilidadNeta / g.cobrado) * 100).toFixed(1)) : 0;
+      return g;
+    });
+
+    const totales = grupos.reduce((acc, g) => {
+      acc.alumnos += g.alumnos;
+      acc.contratado += g.contratado;
+      acc.cobrado += g.cobrado;
+      acc.porCobrar += g.porCobrar;
+      acc.marcos += g.marcos;
+      acc.insumos += g.insumos;
+      acc.evento += g.evento;
+      acc.costoTotal += g.costoTotal;
+      acc.utilidadNeta += g.utilidadNeta;
+      acc.utilidadProyectada += g.utilidadProyectada;
+      return acc;
+    }, {
+      alumnos: 0, contratado: 0, cobrado: 0, porCobrar: 0,
+      marcos: 0, insumos: 0, evento: 0, costoTotal: 0,
+      utilidadNeta: 0, utilidadProyectada: 0, margenPct: 0
+    });
+
+    totales.margenPct = totales.cobrado > 0
+      ? Number(((totales.utilidadNeta / totales.cobrado) * 100).toFixed(1))
+      : 0;
+
+    res.json({ ok: true, grupos, totales });
+  } catch (err) {
+    console.error('Error en /api/rentabilidad-grupos:', err.message);
+    res.status(500).json({ ok: false, error: 'Error al calcular rentabilidad por grupo' });
+  }
+});
+
 app.get('/logo.png', (req, res) => {
   const posiblesRutasLogo = [
     path.join(process.cwd(), 'public', 'logo.png'),
