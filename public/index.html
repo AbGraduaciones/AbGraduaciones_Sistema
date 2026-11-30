@@ -7297,7 +7297,19 @@
       if (!thead || !tbody || !tfoot) return;
 
       var modo = document.getElementById("sel-modo-egresos-prov")?.value || "total";
-      var provs = Array.isArray(datos.proveedores) ? datos.proveedores : [];
+      var ORDEN_6 = ["d luxe", "aluram", "tomas", "zacarias", "insumos para armado de marcos", "gastos por calendas"];
+      var provs = (Array.isArray(datos.proveedores) ? datos.proveedores : [])
+        .filter(function (p) {
+          var n = String(p.nombre || "").toLowerCase();
+          return !n.includes("accesorios y personalizados") && ORDEN_6.some(function (k) { return n.includes(k); });
+        })
+        .sort(function (a, b) {
+          var na = String(a.nombre || "").toLowerCase();
+          var nb = String(b.nombre || "").toLowerCase();
+          var ia = ORDEN_6.findIndex(function (k) { return na.includes(k); });
+          var ib = ORDEN_6.findIndex(function (k) { return nb.includes(k); });
+          return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+        });
       var totales = datos.totales || { proveedoresTotal: {}, proveedoresPagado: {}, egresosDirectos: 0, costoTotal: 0, cobrado: 0, utilidadNeta: 0 };
       var mapaTotProv = modo === "pagado" ? (totales.proveedoresPagado || {}) : (totales.proveedoresTotal || {});
 

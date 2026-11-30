@@ -2716,7 +2716,29 @@ app.get('/api/rentabilidad-grupos', requireAuth, async (req, res) => {
       ? Number(((totales.utilidadNeta / totales.cobrado) * 100).toFixed(1))
       : 0;
 
-    res.json({ ok: true, grupos, totales, proveedores: listaProveedores, ordenes: ordenesResumen });
+        const ORDEN_OFICIAL_6 = [
+      'd luxe',
+      'aluram',
+      'tomas',
+      'zacarias',
+      'insumos para armado de marcos',
+      'gastos por calendas'
+    ];
+    const esOficial6 = (nom) => {
+      const n = normClave(nom);
+      if (!n || n.includes('accesorios y personalizados')) return false;
+      return ORDEN_OFICIAL_6.some((k) => n.includes(k));
+    };
+    const pesoOficial6 = (nom) => {
+      const n = normClave(nom);
+      const idx = ORDEN_OFICIAL_6.findIndex((k) => n.includes(k));
+      return idx === -1 ? 99 : idx;
+    };
+    const proveedoresFiltrados6 = (Array.isArray(listaProveedores) ? listaProveedores : [])
+      .filter((p) => esOficial6(p.nombre))
+      .sort((a, b) => pesoOficial6(a.nombre) - pesoOficial6(b.nombre));
+
+    res.json({ ok: true, grupos, totales, proveedores: proveedoresFiltrados6, ordenes: ordenesResumen });
   } catch (err) {
     console.error('Error en /api/rentabilidad-grupos:', err.message);
     res.status(500).json({ ok: false, error: err.message || 'Error al calcular rentabilidad y egresos por grupo' });
