@@ -3700,37 +3700,77 @@
                     </select>
                   </div>
                 </div>
-              <div id="bloquePrendasLineasNuevoAlumno" style="display:none;" class="mt-3 pt-3 border-t border-slate-200 space-y-2">
-                <div class="text-[11px] font-extrabold uppercase tracking-wider text-blue-800">👕 Prenda y Opcionales (Líneas Deluxe / Prime / Elite)</div>
-                <div>
-                  <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Tipo de Prenda Principal</label>
-                  <select id="fTipoPrendaNuevoAlumno" class="w-full p-2.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-700">
-                    <option value="Camisa Personalizada">Camisa Personalizada ($400)</option>
-                    <option value="Bata Personalizada">Bata Personalizada ($450)</option>
-                    <option value="Sin prenda">Sin camisa / bata</option>
-                  </select>
+              <div id="panel-prendas-prendas_0" style="display:none;" class="mt-3 p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-2.5">
+                <div class="text-[11px] font-extrabold uppercase tracking-wider text-blue-900">👕 Prendas y Casco Opcionales (Deluxe / Prime / Elite)</div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <!-- 1. CAMISA PERSONALIZADA ($400) -->
+                  <div class="p-2 bg-white border border-slate-200 rounded-lg">
+                    <label class="flex items-center gap-2 text-xs font-bold text-slate-800 cursor-pointer">
+                      <input type="checkbox" id="chkCamisa_prendas_0" class="w-4 h-4 accent-blue-600" onchange="document.getElementById('selTallaCamisa_prendas_0').disabled = !this.checked">
+                      <span>👔 Camisa ($400)</span>
+                    </label>
+                    <select id="selTallaCamisa_prendas_0" disabled class="w-full mt-1.5 p-1.5 bg-slate-50 border border-slate-200 rounded text-xs font-semibold text-slate-700 disabled:opacity-50">
+                      <option value="">Talla camisa...</option>
+                      <option value="XS">XS (Extra Chica)</option>
+                      <option value="CH">CH (Chica)</option>
+                      <option value="M">M (Mediana)</option>
+                      <option value="G">G (Grande)</option>
+                      <option value="XG">XG (Extra Grande)</option>
+                      <option value="XXL">XXL</option>
+                    </select>
+                  </div>
+
+                  <!-- 2. BATA PERSONALIZADA ($450) -->
+                  <div class="p-2 bg-indigo-50/70 border border-indigo-200 rounded-lg">
+                    <label class="flex items-center gap-2 text-xs font-bold text-indigo-900 cursor-pointer">
+                      <input type="checkbox" id="chkBata_prendas_0" class="w-4 h-4 accent-indigo-600" onchange="document.getElementById('selTallaBata_prendas_0').disabled = !this.checked">
+                      <span>🥼 Bata ($450)</span>
+                    </label>
+                    <select id="selTallaBata_prendas_0" disabled class="w-full mt-1.5 p-1.5 bg-white border border-indigo-200 rounded text-xs font-semibold text-slate-700 disabled:opacity-50">
+                      <option value="">Talla bata...</option>
+                      <option value="XS">XS (Extra Chica)</option>
+                      <option value="CH">CH (Chica)</option>
+                      <option value="M">M (Mediana)</option>
+                      <option value="G">G (Grande)</option>
+                      <option value="XG">XG (Extra Grande)</option>
+                      <option value="XXL">XXL</option>
+                    </select>
+                  </div>
+
+                  <!-- 3. PLAYERA PERSONALIZADA ($140) -->
+                  <div class="p-2 bg-sky-50/70 border border-sky-200 rounded-lg">
+                    <label class="flex items-center gap-2 text-xs font-bold text-sky-900 cursor-pointer">
+                      <input type="checkbox" id="chkPlayera_prendas_0" class="w-4 h-4 accent-sky-600" onchange="document.getElementById('selTallaPlayera_prendas_0').disabled = !this.checked">
+                      <span>👕 Playera ($140)</span>
+                    </label>
+                    <select id="selTallaPlayera_prendas_0" disabled class="w-full mt-1.5 p-1.5 bg-white border border-sky-200 rounded text-xs font-semibold text-slate-700 disabled:opacity-50">
+                      <option value="">Talla playera...</option>
+                      <option value="XS">XS (Extra Chica)</option>
+                      <option value="CH">CH (Chica)</option>
+                      <option value="M">M (Mediana)</option>
+                      <option value="G">G (Grande)</option>
+                      <option value="XG">XG (Extra Grande)</option>
+                      <option value="XXL">XXL</option>
+                    </select>
+                  </div>
+
+                  <!-- 4. CASCO PERSONALIZADO ($120) -->
+                  <div class="p-2 bg-amber-50/70 border border-amber-200 rounded-lg">
+                    <label class="flex items-center gap-2 text-xs font-bold text-amber-900 cursor-pointer">
+                      <input type="checkbox" id="chkCasco_prendas_0" class="w-4 h-4 accent-amber-600" onchange="document.getElementById('selTallaCasco_prendas_0').disabled = !this.checked">
+                      <span>⛑️ Casco ($120)</span>
+                    </label>
+                    <select id="selTallaCasco_prendas_0" disabled class="w-full mt-1.5 p-1.5 bg-white border border-amber-200 rounded text-xs font-semibold text-slate-700 disabled:opacity-50">
+                      <option value="ESTANDAR">Talla Estándar</option>
+                      <option value="CH">CH (Chica)</option>
+                      <option value="M">M (Mediana)</option>
+                      <option value="G">G (Grande)</option>
+                      <option value="XG">XG (Extra Grande)</option>
+                    </select>
+                  </div>
                 </div>
-                <div class="p-2.5 bg-sky-50 border border-sky-200 rounded-xl">
-                  <label class="flex items-center gap-2 text-xs font-bold text-sky-900 cursor-pointer">
-                    <input type="checkbox" id="fIncluyePlayeraNuevoAlumno" class="w-4 h-4 accent-sky-600" onchange="document.getElementById('fTallaPlayeraNuevoAlumno').disabled = !this.checked">
-                    <span>👕 Agregar Playera Personalizada opcional ($140)</span>
-                  </label>
-                  <select id="fTallaPlayeraNuevoAlumno" disabled class="w-full mt-1.5 p-2 bg-white border border-sky-200 rounded-lg text-xs font-semibold text-slate-700 disabled:opacity-50">
-                    <option value="">Selecciona talla de playera...</option>
-                    <option value="XS">XS (Extra Chica)</option>
-                    <option value="CH">CH (Chica)</option>
-                    <option value="M">M (Mediana)</option>
-                    <option value="G">G (Grande)</option>
-                    <option value="XG">XG (Extra Grande)</option>
-                    <option value="XXL">XXL</option>
-                  </select>
-                </div>
-                <label class="flex items-center gap-2 px-2.5 py-2 bg-amber-50 border border-amber-200 rounded-xl text-xs font-bold text-amber-900 cursor-pointer">
-                  <input type="checkbox" id="fIncluyeCascoNuevoAlumno" class="w-4 h-4 accent-amber-600">
-                  <span>⛑️ Incluye Casco Personalizado ($120)</span>
-                </label>
               </div>
-              <!-- FIN BLOQUE PRENDAS NUEVO ALUMNO -->
+              <!-- FIN PANEL PRENDAS prendas_0 -->
               </div>
         ` : '';
 
@@ -6602,83 +6642,6 @@
     }
   </script>
 
-  <script id="scriptPrendasNuevoAlumno">
-    (function () {
-      function actualizarVisibilidadPrendasNuevoAlumno() {
-        const bloque = document.getElementById('bloquePrendasLineasNuevoAlumno');
-        if (!bloque) return;
-
-        const modal = bloque.closest('.fixed') || bloque.parentElement;
-        let lineaVal = '';
-        if (modal) {
-          const selects = Array.from(modal.querySelectorAll('select'));
-          const selLinea = selects.find(s =>
-            (s.id && s.id.toLowerCase().includes('linea')) ||
-            Array.from(s.options).some(o => /línea\s*(basic|deluxe|prime|elite)/i.test(o.textContent || ''))
-          );
-          if (selLinea) lineaVal = String(selLinea.value || selLinea.selectedOptions[0]?.textContent || '').toLowerCase();
-        }
-
-        const esLineaConPrenda = /deluxe|prime|elite/.test(lineaVal) && !lineaVal.includes('basic');
-        bloque.style.display = esLineaConPrenda ? 'block' : 'none';
-
-        if (!esLineaConPrenda) {
-          const chkP = document.getElementById('fIncluyePlayeraNuevoAlumno');
-          const selTP = document.getElementById('fTallaPlayeraNuevoAlumno');
-          const chkC = document.getElementById('fIncluyeCascoNuevoAlumno');
-          if (chkP) chkP.checked = false;
-          if (selTP) { selTP.value = ''; selTP.disabled = true; }
-          if (chkC) chkC.checked = false;
-        }
-      }
-
-      document.addEventListener('change', function (e) {
-        if (e.target && e.target.tagName === 'SELECT') {
-          actualizarVisibilidadPrendasNuevoAlumno();
-        }
-      });
-
-      document.addEventListener('click', function () {
-        setTimeout(actualizarVisibilidadPrendasNuevoAlumno, 60);
-      });
-
-      const origFetch = window.fetch;
-      window.fetch = async function (resource, config) {
-        try {
-          const url = typeof resource === 'string' ? resource : (resource && resource.url) || '';
-          if (url.includes('/api/datos') && config && config.method && config.method.toUpperCase() === 'POST' && config.body) {
-            const bloque = document.getElementById('bloquePrendasLineasNuevoAlumno');
-            if (bloque && bloque.offsetParent !== null) {
-              const bodyObj = JSON.parse(config.body);
-              if (Array.isArray(bodyObj.saldos) && bodyObj.saldos.length > 0) {
-                const modal = bloque.closest('.fixed') || bloque.parentElement;
-                const inputNom = modal ? modal.querySelector('input[type="text"]') : null;
-                const nomBuscado = inputNom ? inputNom.value.trim().toLowerCase() : '';
-
-                const targetSaldo = (nomBuscado && bodyObj.saldos.find(s => String(s.alumno || '').trim().toLowerCase() === nomBuscado))
-                  || bodyObj.saldos[bodyObj.saldos.length - 1];
-
-                const tipoPrenda = document.getElementById('fTipoPrendaNuevoAlumno')?.value || 'Camisa Personalizada';
-                const incluyePlayera = Boolean(document.getElementById('fIncluyePlayeraNuevoAlumno')?.checked);
-                const tallaPlayera = incluyePlayera ? (document.getElementById('fTallaPlayeraNuevoAlumno')?.value || '') : '';
-                const incluyeCasco = Boolean(document.getElementById('fIncluyeCascoNuevoAlumno')?.checked);
-
-                targetSaldo.tipoPrenda = tipoPrenda;
-                targetSaldo.incluyePlayera = incluyePlayera;
-                targetSaldo.tallaPlayera = tallaPlayera;
-                targetSaldo.incluyeCasco = incluyeCasco;
-                config.body = JSON.stringify(bodyObj);
-              }
-            }
-          }
-        } catch (errHook) {
-          console.warn('Aviso hook prendas nuevo alumno:', errHook);
-        }
-        return origFetch.apply(this, arguments);
-      };
-    })();
-  </script>
-
   <script id="script-rentabilidad-grupos">
     let datosRentabilidadCache = { grupos: [], totales: null };
 
@@ -6791,6 +6754,229 @@
         setTimeout(cargarRentabilidadGrupos, 150);
       }
     });
+  </script>
+
+  <script id="script-cuatro-prendas">
+    (function () {
+      var PANEL_PREFIXES = ["prendas_0"];
+      var cacheSaldosPorId = {};
+
+      function obtenerModal(panel) {
+        return panel ? (panel.closest('.fixed') || panel.parentElement) : null;
+      }
+
+      function obtenerLineaModal(panel) {
+        var modal = obtenerModal(panel);
+        if (!modal) return '';
+        var selects = Array.from(modal.querySelectorAll('select'));
+        var selLinea = selects.find(function (s) {
+          if (s.id && s.id.toLowerCase().includes('linea')) return true;
+          return Array.from(s.options).some(function (o) {
+            return /línea\s*(basic|deluxe|prime|elite)/i.test(o.textContent || '');
+          });
+        });
+        if (!selLinea) return '';
+        var optTxt = selLinea.selectedOptions && selLinea.selectedOptions[0] ? selLinea.selectedOptions[0].textContent : '';
+        return String(selLinea.value || optTxt || '').toLowerCase();
+      }
+
+      function encontrarSelectCamisaLegacy(panel) {
+        var modal = obtenerModal(panel);
+        if (!modal) return null;
+        var labels = Array.from(modal.querySelectorAll('label, span, div'));
+        for (var i = 0; i < labels.length; i++) {
+          var el = labels[i];
+          if (el.children.length === 0 && /talla\s+camisa/i.test(el.textContent || '')) {
+            var cont = el.parentElement;
+            var sel = cont ? cont.querySelector('select') : null;
+            if (sel && !sel.id.startsWith('selTallaCamisa_')) return sel;
+          }
+        }
+        return null;
+      }
+
+      function setEstadoPrenda(prefix, tipo, activo, talla) {
+        var chk = document.getElementById('chk' + tipo + '_' + prefix);
+        var sel = document.getElementById('selTalla' + tipo + '_' + prefix);
+        if (!chk || !sel) return;
+        chk.checked = Boolean(activo);
+        sel.disabled = !chk.checked;
+        if (talla) sel.value = talla;
+        else if (!chk.checked) sel.value = tipo === 'Casco' ? 'ESTANDAR' : '';
+      }
+
+      function actualizarVisibilidadPanel(prefix) {
+        var panel = document.getElementById('panel-prendas-' + prefix);
+        if (!panel) return;
+        var linea = obtenerLineaModal(panel);
+        var aplica = /deluxe|prime|elite/.test(linea) && !linea.includes('basic');
+        panel.style.display = aplica ? 'block' : 'none';
+
+        if (!aplica) {
+          setEstadoPrenda(prefix, 'Camisa', false, '');
+          setEstadoPrenda(prefix, 'Bata', false, '');
+          setEstadoPrenda(prefix, 'Playera', false, '');
+          setEstadoPrenda(prefix, 'Casco', false, 'ESTANDAR');
+        }
+      }
+
+      function leerPrendasPanel(prefix) {
+        var incCamisa = Boolean(document.getElementById('chkCamisa_' + prefix)?.checked);
+        var tallaCamisa = incCamisa ? (document.getElementById('selTallaCamisa_' + prefix)?.value || '') : '';
+
+        var incBata = Boolean(document.getElementById('chkBata_' + prefix)?.checked);
+        var tallaBata = incBata ? (document.getElementById('selTallaBata_' + prefix)?.value || '') : '';
+
+        var incPlayera = Boolean(document.getElementById('chkPlayera_' + prefix)?.checked);
+        var tallaPlayera = incPlayera ? (document.getElementById('selTallaPlayera_' + prefix)?.value || '') : '';
+
+        var incCasco = Boolean(document.getElementById('chkCasco_' + prefix)?.checked);
+        var tallaCasco = incCasco ? (document.getElementById('selTallaCasco_' + prefix)?.value || 'ESTANDAR') : '';
+
+        return {
+          tipoPrenda: incCamisa ? 'Camisa Personalizada' : 'Sin camisa',
+          incluyeCamisa: incCamisa,
+          tallaCamisa: tallaCamisa,
+          incluyeBata: incBata,
+          tallaBata: tallaBata,
+          incluyePlayera: incPlayera,
+          tallaPlayera: tallaPlayera,
+          incluyeCasco: incCasco,
+          tallaCasco: tallaCasco
+        };
+      }
+
+      function hidratarPanelVisible(prefix) {
+        var panel = document.getElementById('panel-prendas-' + prefix);
+        if (!panel || panel.offsetParent === null) return;
+        var modal = obtenerModal(panel);
+        if (!modal) return;
+
+        var selLegacy = encontrarSelectCamisaLegacy(panel);
+        var tallaLegacy = selLegacy ? String(selLegacy.value || '').trim() : '';
+
+        var inputs = Array.from(modal.querySelectorAll('input'));
+        var reg = null;
+        for (var i = 0; i < inputs.length; i++) {
+          var v = String(inputs[i].value || '').trim();
+          if (v && cacheSaldosPorId[v]) { reg = cacheSaldosPorId[v]; break; }
+          if (v && cacheSaldosPorId['NOM:' + v.toLowerCase()]) { reg = cacheSaldosPorId['NOM:' + v.toLowerCase()]; break; }
+        }
+
+        if (reg) {
+          var tieneCam = reg.incluyeCamisa !== undefined
+            ? Boolean(reg.incluyeCamisa)
+            : Boolean((reg.tallaCamisa || tallaLegacy) && (reg.tallaCamisa || tallaLegacy) !== '-');
+          setEstadoPrenda(prefix, 'Camisa', tieneCam, reg.tallaCamisa || tallaLegacy);
+          setEstadoPrenda(prefix, 'Bata', Boolean(reg.incluyeBata || reg.tallaBata), reg.tallaBata || '');
+          setEstadoPrenda(prefix, 'Playera', Boolean(reg.incluyePlayera || reg.tallaPlayera), reg.tallaPlayera || '');
+          setEstadoPrenda(prefix, 'Casco', Boolean(reg.incluyeCasco || reg.tallaCasco), reg.tallaCasco || 'ESTANDAR');
+        } else if (tallaLegacy && tallaLegacy !== '-') {
+          setEstadoPrenda(prefix, 'Camisa', true, tallaLegacy);
+        }
+      }
+
+      document.addEventListener('change', function (e) {
+        if (!e.target) return;
+        if (e.target.tagName === 'SELECT') {
+          PANEL_PREFIXES.forEach(actualizarVisibilidadPanel);
+        }
+        // Sincronizar talla de camisa con el select legacy del modal si existe
+        PANEL_PREFIXES.forEach(function (prefix) {
+          if (e.target.id === 'chkCamisa_' + prefix || e.target.id === 'selTallaCamisa_' + prefix) {
+            var panel = document.getElementById('panel-prendas-' + prefix);
+            var selLegacy = encontrarSelectCamisaLegacy(panel);
+            var chkC = document.getElementById('chkCamisa_' + prefix);
+            var selC = document.getElementById('selTallaCamisa_' + prefix);
+            if (selLegacy && chkC && selC) {
+              selLegacy.value = chkC.checked ? (selC.value || '') : '';
+            }
+          }
+          if (e.target.tagName === 'SELECT') {
+            var panel = document.getElementById('panel-prendas-' + prefix);
+            var selLegacy = encontrarSelectCamisaLegacy(panel);
+            if (selLegacy && e.target === selLegacy && selLegacy.value) {
+              setEstadoPrenda(prefix, 'Camisa', true, selLegacy.value);
+            }
+          }
+        });
+      });
+
+      document.addEventListener('click', function (e) {
+        setTimeout(function () {
+          PANEL_PREFIXES.forEach(function (prefix) {
+            actualizarVisibilidadPanel(prefix);
+            if (e.target && e.target.closest('button, a')) {
+              hidratarPanelVisible(prefix);
+            }
+          });
+        }, 70);
+      });
+
+      // Interceptar GET y POST de /api/datos para leer y guardar los 4 ítems independientes
+      var origFetch = window.fetch;
+      window.fetch = async function (resource, config) {
+        var url = typeof resource === 'string' ? resource : (resource && resource.url) || '';
+        var method = (config && config.method ? config.method : 'GET').toUpperCase();
+
+        if (url.includes('/api/datos') && method === 'POST' && config && config.body) {
+          try {
+            var bodyObj = JSON.parse(config.body);
+            if (Array.isArray(bodyObj.saldos) && bodyObj.saldos.length > 0) {
+              var prefixActivo = PANEL_PREFIXES.find(function (p) {
+                var el = document.getElementById('panel-prendas-' + p);
+                return el && el.offsetParent !== null;
+              });
+
+              if (prefixActivo) {
+                var panelAct = document.getElementById('panel-prendas-' + prefixActivo);
+                var modalAct = obtenerModal(panelAct);
+                var inputs = modalAct ? Array.from(modalAct.querySelectorAll('input')) : [];
+                var targetSaldo = null;
+
+                for (var i = 0; i < inputs.length; i++) {
+                  var val = String(inputs[i].value || '').trim();
+                  if (!val) continue;
+                  targetSaldo = bodyObj.saldos.find(function (s) {
+                    return String(s.id || '') === val || String(s.alumno || '').trim().toLowerCase() === val.toLowerCase();
+                  });
+                  if (targetSaldo) break;
+                }
+
+                if (!targetSaldo) {
+                  targetSaldo = bodyObj.saldos[bodyObj.saldos.length - 1];
+                }
+
+                if (targetSaldo) {
+                  Object.assign(targetSaldo, leerPrendasPanel(prefixActivo));
+                  config.body = JSON.stringify(bodyObj);
+                }
+              }
+            }
+          } catch (errPost) {
+            console.warn('Hook prendas POST:', errPost);
+          }
+        }
+
+        var response = await origFetch.apply(this, arguments);
+
+        if (url.includes('/api/datos') && method === 'GET') {
+          try {
+            var clone = response.clone();
+            var data = await clone.json();
+            if (data && Array.isArray(data.saldos)) {
+              cacheSaldosPorId = {};
+              data.saldos.forEach(function (s) {
+                if (s.id) cacheSaldosPorId[String(s.id)] = s;
+                if (s.alumno) cacheSaldosPorId['NOM:' + String(s.alumno).trim().toLowerCase()] = s;
+              });
+            }
+          } catch (errGet) {}
+        }
+
+        return response;
+      };
+    })();
   </script>
 </body>
 </html>

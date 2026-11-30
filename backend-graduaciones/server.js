@@ -77,7 +77,14 @@ const Cuenta = cargarModelo(['./models/Cuenta', './models/cuenta', './models/Cue
   incluyePlayera: { type: Boolean, default: false },
   tallaPlayera: { type: String, default: '' },
   incluyeCasco: { type: Boolean, default: false },
+  incluyeCamisa: { type: Boolean, default: false },
   tallaCamisa: { type: String, default: '' },
+  incluyeBata: { type: Boolean, default: false },
+  tallaBata: { type: String, default: '' },
+  incluyePlayera: { type: Boolean, default: false },
+  tallaPlayera: { type: String, default: '' },
+  incluyeCasco: { type: Boolean, default: false },
+  tallaCasco: { type: String, default: '' },
   tallaAnillo: { type: String, default: '' },
   esContadoEfectivo: Boolean,
   pagada: Boolean,
@@ -421,7 +428,14 @@ async function sincronizarMemoriaDesdeBD() {
         incluyePlayera: Boolean(cta.incluyePlayera),
         tallaPlayera: cta.tallaPlayera || '',
         incluyeCasco: Boolean(cta.incluyeCasco),
+        incluyeCamisa: cta.incluyeCamisa !== undefined ? Boolean(cta.incluyeCamisa) : Boolean(cta.tallaCamisa && cta.tallaCamisa !== '-'),
         tallaCamisa: cta.tallaCamisa || '',
+        incluyeBata: Boolean(cta.incluyeBata),
+        tallaBata: cta.tallaBata || '',
+        incluyePlayera: Boolean(cta.incluyePlayera),
+        tallaPlayera: cta.tallaPlayera || '',
+        incluyeCasco: Boolean(cta.incluyeCasco),
+        tallaCasco: cta.tallaCasco || '',
         tallaAnillo: cta.tallaAnillo || '',
         esContadoEfectivo: Boolean(cta.esContadoEfectivo),
         grupoId: cta.grupoId ? String(cta.grupoId) : null,
@@ -586,7 +600,14 @@ app.post('/api/datos', async (req, res) => {
               incluyePlayera: s.incluyePlayera !== undefined ? Boolean(s.incluyePlayera) : Boolean(cuentaExistente && cuentaExistente.incluyePlayera),
               tallaPlayera: s.tallaPlayera !== undefined ? s.tallaPlayera : (cuentaExistente ? (cuentaExistente.tallaPlayera || '') : ''),
               incluyeCasco: s.incluyeCasco !== undefined ? Boolean(s.incluyeCasco) : Boolean(cuentaExistente && cuentaExistente.incluyeCasco),
+              incluyeCamisa: s.incluyeCamisa !== undefined ? Boolean(s.incluyeCamisa) : (cuentaExistente ? Boolean(cuentaExistente.incluyeCamisa) : Boolean(s.tallaCamisa)),
               tallaCamisa: s.tallaCamisa !== undefined ? s.tallaCamisa : (cuentaExistente ? cuentaExistente.tallaCamisa : ''),
+              incluyeBata: s.incluyeBata !== undefined ? Boolean(s.incluyeBata) : Boolean(cuentaExistente && cuentaExistente.incluyeBata),
+              tallaBata: s.tallaBata !== undefined ? s.tallaBata : (cuentaExistente ? (cuentaExistente.tallaBata || '') : ''),
+              incluyePlayera: s.incluyePlayera !== undefined ? Boolean(s.incluyePlayera) : Boolean(cuentaExistente && cuentaExistente.incluyePlayera),
+              tallaPlayera: s.tallaPlayera !== undefined ? s.tallaPlayera : (cuentaExistente ? (cuentaExistente.tallaPlayera || '') : ''),
+              incluyeCasco: s.incluyeCasco !== undefined ? Boolean(s.incluyeCasco) : Boolean(cuentaExistente && cuentaExistente.incluyeCasco),
+              tallaCasco: s.tallaCasco !== undefined ? s.tallaCasco : (cuentaExistente ? (cuentaExistente.tallaCasco || '') : ''),
               tallaAnillo: s.tallaAnillo !== undefined ? s.tallaAnillo : (cuentaExistente ? cuentaExistente.tallaAnillo : ''),
               esContadoEfectivo: Boolean(s.esContadoEfectivo),
               pagada: saldoFinal <= 0,
@@ -1887,29 +1908,36 @@ app.post('/api/ordenes-compra/preview-grupos', requireAuth, async (req, res) => 
         if (paqNorm.includes('after')) hayAfterEnGrupo = true;
       }
 
-      // D) Prendas y Casco por alumno (solo aplica en líneas Deluxe, Prime y Elite; se excluye Línea Basic)
+      // D) Prendas y Casco independientes por alumno (aplica en todas las líneas excepto Línea Basic)
       const esBasicCta = paqNorm.includes('linea basic');
       if (!esBasicCta) {
-        const prendaNorm = normClave(cta.tipoPrenda || 'Camisa Personalizada');
-        const tallaCam = String(cta.tallaCamisa || '').trim();
-        const tieneTalla = tallaCam && tallaCam.toLowerCase() !== 'n/a' && tallaCam !== '-';
+        const limpiarTalla = (t) => {
+          const v = String(t || '').trim();
+          return (v && v.toLowerCase() !== 'n/a' && v !== '-') ? v : '';
+        };
 
-        if (prendaNorm.includes('bata') && tieneTalla) {
-          sumar('otro', 'BATA PERSONALIZADA', tallaCam, 1, 'BATA PERSONALIZADA');
-        } else if (prendaNorm !== 'sin prenda' && !prendaNorm.includes('casco') && !prendaNorm.includes('playera') && tieneTalla) {
-          sumar('playera', 'CAMISA PERSONALIZADA', tallaCam, 1, 'CAMISA PERSONALIZADA');
+        // 1. Camisa Personalizada ($400)
+        const tallaCam = limpiarTalla(cta.tallaCamisa);
+        if (cta.incluyeCamisa === true || (cta.incluyeCamisa !== false && tallaCam)) {
+          sumar('playera', 'CAMISA PERSONALIZADA', tallaCam || 'ESTANDAR', 1, 'CAMISA PERSONALIZADA');
         }
 
-        // Playera Personalizada opcional ($140) con su propia talla
-        const tallaPla = String(cta.tallaPlayera || '').trim();
-        const tieneTallaPla = tallaPla && tallaPla.toLowerCase() !== 'n/a' && tallaPla !== '-';
-        if (cta.incluyePlayera === true || prendaNorm.includes('playera') || tieneTallaPla) {
-          sumar('playera', 'PLAYERA PERSONALIZADA', tieneTallaPla ? tallaPla : (tieneTalla ? tallaCam : 'ESTANDAR'), 1, 'PLAYERA PERSONALIZADA');
+        // 2. Bata Personalizada ($450)
+        const tallaBat = limpiarTalla(cta.tallaBata);
+        if (cta.incluyeBata === true || tallaBat) {
+          sumar('otro', 'BATA PERSONALIZADA', tallaBat || 'ESTANDAR', 1, 'BATA PERSONALIZADA');
         }
 
-        // Casco Personalizado ($120) independiente por alumno
-        if (cta.incluyeCasco === true || prendaNorm.includes('casco')) {
-          sumar('otro', 'CASCO PERSONALIZADO', 'ESTANDAR', 1, 'CASCO PERSONALIZADO');
+        // 3. Playera Personalizada ($140)
+        const tallaPla = limpiarTalla(cta.tallaPlayera);
+        if (cta.incluyePlayera === true || tallaPla) {
+          sumar('playera', 'PLAYERA PERSONALIZADA', tallaPla || 'ESTANDAR', 1, 'PLAYERA PERSONALIZADA');
+        }
+
+        // 4. Casco Personalizado ($120)
+        const tallaCas = limpiarTalla(cta.tallaCasco);
+        if (cta.incluyeCasco === true || tallaCas) {
+          sumar('otro', 'CASCO PERSONALIZADO', tallaCas || 'ESTANDAR', 1, 'CASCO PERSONALIZADO');
         }
       }
 
