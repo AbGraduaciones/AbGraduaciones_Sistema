@@ -1958,7 +1958,8 @@ app.post('/api/ordenes-compra/preview-grupos', requireAuth, async (req, res) => 
         sumar('otro', 'FOTO DE AGRADECIMIENTO CON MARCO', 'ESTANDAR', 1, 'FOTO DE AGRADECIMIENTO CON MARCO');
       }
       if (cta.extraDiplomaMarco === true) {
-        sumar('otro', 'DIPLOMA CON MARCO EXTRA', 'ESTANDAR', 1, 'DIPLOMA CON MARCO EXTRA');
+        // Diploma con marco extra -> sumar al proveedor de marcos del alumno
+        sumar('diploma', modeloBase, 'DIPLOMA', 2, modeloBase, colorMarco);
       }
 
       // E) Regalías especiales por alumno
