@@ -2200,6 +2200,32 @@ app.post('/api/ordenes-compra', requireAuth, async (req, res) => {
       itemsLimpios.push(item);
     }
 
+    // Evitar duplicados al recalcular orden del mismo proveedor y grupo(s)
+    if (!req.body?.forzarNueva && req.body?.proveedorId) {
+      const grpsNormNuevos = (Array.isArray(req.body.gruposIncluidos) ? req.body.gruposIncluidos : [])
+        .map((g) => String(g || '').trim().toLowerCase())
+        .filter(Boolean)
+        .sort()
+        .join('|');
+      const prevActivas = await OrdenCompra.find({ proveedorId: req.body.proveedorId, estatus: { $ne: 'cancelado' } });
+      let abonoPrevio = 0;
+      for (const prev of prevActivas) {
+        const grpsPrev = (Array.isArray(prev.gruposIncluidos) ? prev.gruposIncluidos : [])
+          .map((g) => String(g || '').trim().toLowerCase())
+          .filter(Boolean)
+          .sort()
+          .join('|');
+        if (grpsPrev === grpsNormNuevos) {
+          abonoPrevio += Number(prev.montoPagado) || 0;
+          prev.estatus = 'cancelado';
+          prev.notas = ((prev.notas || '') + ' [Reemplazada por recálculo]').trim();
+          await prev.save();
+        }
+      }
+      if (abonoPrevio > 0) {
+        req.body.montoPagado = (Number(req.body.montoPagado) || 0) + abonoPrevio;
+      }
+    }
     const nuevaOrden = new OrdenCompra({
       folio,
       proveedorId,
