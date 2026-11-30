@@ -7126,7 +7126,15 @@
     var ultimosHeadersApi = {};
     var filtroFechaManual = false;
     var cargandoRent = false;
+    var ultimoFetchTs = 0;
     var origFetch = window.fetch;
+
+    // Capturar también cualquier header enviado por XMLHttpRequest si existiera
+    var origSetHeader = XMLHttpRequest.prototype.setRequestHeader;
+    XMLHttpRequest.prototype.setRequestHeader = function (k, v) {
+      if (k && v) ultimosHeadersApi[k] = v;
+      return origSetHeader.apply(this, arguments);
+    };
 
     function fmtMX(val) {
       var n = Number(val) || 0;
@@ -7142,15 +7150,21 @@
       var h = Object.assign({}, ultimosHeadersApi || {});
       if (!h.Authorization && !h.authorization) {
         try {
-          var tk = localStorage.getItem("token") || localStorage.getItem("authToken") || localStorage.getItem("ab_token") || sessionStorage.getItem("token") || "";
-          if (tk) h["Authorization"] = tk.startsWith("Bearer ") ? tk : ("Bearer " + tk);
+          for (var i = 0; i < localStorage.length; i++) {
+            var k = localStorage.key(i);
+            var val = localStorage.getItem(k) || "";
+            if (val.startsWith("eyJ") || k.toLowerCase().includes("token")) {
+              h["Authorization"] = val.startsWith("Bearer ") ? val : ("Bearer " + val);
+              break;
+            }
+          }
         } catch (e) {}
       }
       return h;
     }
 
     function localizarTarjetaCorte() {
-      var todos = Array.from(document.querySelectorAll("*"));
+      var todos = Array.from(document.querySelectorAll("div, section, h1, h2, h3, h4, p, span"));
       var nodoTitulo = todos.find(function (el) {
         if (el.children.length > 3) return false;
         var t = (el.textContent || "").replace(/\s+/g, " ").trim().toLowerCase();
@@ -7164,7 +7178,7 @@
         if (tCard.includes("métricas globales") || tCard.includes("metricas globales")) {
           return nodoTitulo.closest("div.bg-white, div.rounded-2xl, div.rounded-xl, section") || nodoTitulo.parentElement;
         }
-        if (tCard.includes("corte y subtotales por fecha") && tCard.includes("ingresos del periodo") && tCard.includes("subtotal neto")) {
+        if (tCard.includes("corte y subtotales por fecha") && (tCard.includes("ingresos del periodo") || tCard.includes("subtotal neto"))) {
           return card;
         }
         card = card.parentElement;
@@ -7173,7 +7187,7 @@
     }
 
     function localizarContenedorMetricasGlobales() {
-      var todos = Array.from(document.querySelectorAll("*"));
+      var todos = Array.from(document.querySelectorAll("div, section, h1, h2, h3, h4, p, span"));
       var nodoMet = todos.find(function (el) {
         if (el.children.length > 2) return false;
         var t = (el.textContent || "").replace(/\s+/g, " ").trim().toLowerCase();
@@ -7183,7 +7197,7 @@
       var sec = nodoMet.parentElement;
       while (sec && sec !== document.body) {
         var txt = (sec.textContent || "").toLowerCase();
-        if (txt.includes("utilidad neta (cobrado - gastos)") && !txt.includes("corte y subtotales por fecha")) {
+        if (txt.includes("utilidad neta") && !txt.includes("corte y subtotales por fecha")) {
           return sec;
         }
         sec = sec.parentElement;
@@ -7193,7 +7207,7 @@
 
     function asegurarTarjetaEgresosProveedores() {
       var existente = document.getElementById("card-egresos-proveedores-grupo");
-      if (existente) return existente;
+      if (existente && document.body.contains(existente)) return existente;
 
       var secMetricas = localizarContenedorMetricasGlobales();
       var tarjetaCorte = localizarTarjetaCorte();
@@ -7215,7 +7229,7 @@
         '      <option value="total">Total Órdenes Comprometidas</option>',
         '      <option value="pagado">Solo Abonado / Pagado</option>',
         '    </select>',
-        '    <button type="button" onclick="window.refrescarDashboardCompleto()" class="px-3 py-2 text-xs font-bold text-slate-800 bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded-xl transition-all">',
+        '    <button type="button" onclick="window.refrescarDashboardCompleto(true)" class="px-3 py-2 text-xs font-bold text-slate-800 bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded-xl transition-all">',
         '      🔄 Actualizar',
         '    </button>',
         '  </div>',
@@ -7225,7 +7239,7 @@
         '  <table class="w-full text-left border-collapse text-xs">',
         '    <thead id="thead-egresos-proveedores"></thead>',
         '    <tbody id="tbody-egresos-proveedores" class="divide-y divide-slate-100">',
-        '      <tr><td class="py-6 text-center text-slate-400">Cargando egresos por proveedor y grupo...</td></tr>',
+        '      <tr><td class="py-6 text-center text-slate-400">Calculando totales de proveedores y grupos...</td></tr>',
         '    </tbody>',
         '    <tfoot id="tfoot-egresos-proveedores" class="bg-slate-900 text-white font-extrabold"></tfoot>',
         '  </table>',
@@ -7242,7 +7256,7 @@
 
       var datos = window.datosRentabilidadCache;
       if (!datos) {
-        window.refrescarDashboardCompleto();
+        window.refrescarDashboardCompleto(false);
         return;
       }
 
@@ -7345,9 +7359,19 @@
       var tarjetaCorte = localizarTarjetaCorte();
       if (!tarjetaCorte) return;
 
+      var boxCorte = document.getElementById("bloque-descuento-proveedores-corte");
+      if (!boxCorte || !tarjetaCorte.contains(boxCorte)) {
+        if (boxCorte) boxCorte.remove();
+        boxCorte = document.createElement("div");
+        boxCorte.id = "bloque-descuento-proveedores-corte";
+        boxCorte.className = "w-full mt-4 pt-4 border-t border-slate-200";
+        tarjetaCorte.appendChild(boxCorte);
+      }
+
       var datos = window.datosRentabilidadCache;
       if (!datos) {
-        window.refrescarDashboardCompleto();
+        boxCorte.innerHTML = '<div class="text-xs text-slate-400 py-2">Calculando descuento de proveedores y compras...</div>';
+        window.refrescarDashboardCompleto(false);
         return;
       }
 
@@ -7369,7 +7393,6 @@
         return true;
       };
 
-      // 1. Ingresos del periodo
       var totalIngresosCorte = 0;
       (cacheDatosApp.saldos || []).forEach(function (s) {
         var pagos = Array.isArray(s.pagos) ? s.pagos : [];
@@ -7385,7 +7408,6 @@
         totalIngresosCorte = Number(datos.totales.cobrado) || 0;
       }
 
-      // 2. Egresos operativos directos en el rango
       var totalEgresosDirectosCorte = 0;
       (cacheDatosApp.egresos || []).forEach(function (eg) {
         var cat = String(eg.categoria || "").toLowerCase();
@@ -7396,7 +7418,6 @@
         }
       });
 
-      // 3. Órdenes de compra / proveedores en el rango
       var totalComprasCorte = 0;
       var ordenesFiltradas = [];
       ordenes.forEach(function (ord) {
@@ -7407,14 +7428,6 @@
 
       var totalEgresosPeriodo = totalEgresosDirectosCorte + totalComprasCorte;
       var netoRealDescontado = totalIngresosCorte - totalEgresosPeriodo;
-
-      var boxCorte = document.getElementById("bloque-descuento-proveedores-corte");
-      if (!boxCorte) {
-        boxCorte = document.createElement("div");
-        boxCorte.id = "bloque-descuento-proveedores-corte";
-        boxCorte.className = "w-full mt-4 pt-4 border-t border-slate-200";
-        tarjetaCorte.appendChild(boxCorte);
-      }
 
       var filasOrdenesHtml = ordenesFiltradas.length
         ? ordenesFiltradas.map(function (o) {
@@ -7459,11 +7472,16 @@
       ].join("");
     };
 
-    window.refrescarDashboardCompleto = async function () {
-      if (cargandoRent) return;
+    window.refrescarDashboardCompleto = async function (forzar) {
+      var ahora = Date.now();
+      if (cargandoRent && !forzar && (ahora - ultimoFetchTs) < 4000) return;
       cargandoRent = true;
+      ultimoFetchTs = ahora;
       try {
-        var res = await origFetch("/api/rentabilidad-grupos", { headers: obtenerHeadersAuth() });
+        var res = await origFetch("/api/rentabilidad-grupos", {
+          headers: obtenerHeadersAuth(),
+          credentials: "same-origin"
+        });
         if (res.ok) {
           var data = await res.json();
           if (data && data.ok) {
@@ -7477,6 +7495,22 @@
         cargandoRent = false;
       }
     };
+
+    // Observador persistente: si la app vuelve a pintar el Dashboard, reinyecta los bloques al instante
+    var timerMut = null;
+    var obs = new MutationObserver(function () {
+      if (timerMut) return;
+      timerMut = setTimeout(function () {
+        timerMut = null;
+        var faltaCorte = localizarTarjetaCorte() && !document.getElementById("bloque-descuento-proveedores-corte");
+        var faltaCard = localizarContenedorMetricasGlobales() && !document.getElementById("card-egresos-proveedores-grupo");
+        if (faltaCorte || faltaCard) {
+          window.renderizarEgresosProveedoresGrupo();
+          window.actualizarDescuentoCortePorFecha();
+        }
+      }, 90);
+    });
+    obs.observe(document.body, { childList: true, subtree: true });
 
     document.addEventListener("change", function (e) {
       if (e.target && e.target.type === "date") {
@@ -7492,7 +7526,7 @@
         if (t === "todo") filtroFechaManual = false;
         if (t === "hoy" || t.includes("7 días") || t.includes("este mes")) filtroFechaManual = true;
         if (t.includes("dashboard")) {
-          setTimeout(window.refrescarDashboardCompleto, 120);
+          setTimeout(function () { window.refrescarDashboardCompleto(true); }, 120);
         } else {
           setTimeout(window.actualizarDescuentoCortePorFecha, 120);
         }
@@ -7519,18 +7553,21 @@
           if (d1) {
             if (Array.isArray(d1.saldos)) cacheDatosApp.saldos = d1.saldos;
             if (Array.isArray(d1.egresos)) cacheDatosApp.egresos = d1.egresos;
-            setTimeout(window.refrescarDashboardCompleto, 80);
+            setTimeout(function () { window.refrescarDashboardCompleto(true); }, 100);
           }
         }
         if (url.includes("/api/ordenes") || url.includes("/api/compras") || url.includes("/api/egresos")) {
-          setTimeout(window.refrescarDashboardCompleto, 200);
+          setTimeout(function () { window.refrescarDashboardCompleto(true); }, 200);
         }
       } catch (err) {}
       return response;
     };
 
-    setTimeout(window.refrescarDashboardCompleto, 500);
-    setTimeout(window.refrescarDashboardCompleto, 1800);
+    setTimeout(function () {
+      window.renderizarEgresosProveedoresGrupo();
+      window.actualizarDescuentoCortePorFecha();
+      window.refrescarDashboardCompleto(true);
+    }, 300);
   })();
 </script>
 </body>
