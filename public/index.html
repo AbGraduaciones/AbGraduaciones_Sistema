@@ -3748,6 +3748,34 @@
   </div>
 </div>
 <!-- FIN PANEL PRENDAS prendas_0 -->
+<div id="panel-extras-prendas_0" class="mt-2.5 p-3 bg-emerald-50/70 border border-emerald-200 rounded-xl space-y-2">
+  <div class="flex items-center justify-between flex-wrap gap-1">
+    <span class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-900">➕ Extras Adicionales (Con costo extra al alumno)</span>
+    <span class="text-[10px] font-semibold text-emerald-700">Se suma al total del alumno</span>
+  </div>
+  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+    <div class="p-2 bg-white border border-emerald-200 rounded-lg">
+      <label class="flex items-center gap-2 text-xs font-bold text-slate-800 cursor-pointer">
+        <input type="checkbox" id="chkExtraFoto_prendas_0" class="w-4 h-4 accent-emerald-600" onchange="window.onCambioExtraMarco('prendas_0')">
+        <span>🖼️ Foto de agradecimiento con marco</span>
+      </label>
+      <div class="relative mt-1.5">
+        <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">$</span>
+        <input type="number" min="0" step="10" id="precioExtraFoto_prendas_0" disabled placeholder="Precio $" oninput="window.onCambioExtraMarco('prendas_0')" class="w-full pl-6 pr-2 py-1.5 bg-slate-50 border border-slate-200 rounded text-xs font-bold text-slate-800 disabled:opacity-50">
+      </div>
+    </div>
+    <div class="p-2 bg-white border border-emerald-200 rounded-lg">
+      <label class="flex items-center gap-2 text-xs font-bold text-slate-800 cursor-pointer">
+        <input type="checkbox" id="chkExtraDiploma_prendas_0" class="w-4 h-4 accent-emerald-600" onchange="window.onCambioExtraMarco('prendas_0')">
+        <span>📜 Diploma con marco</span>
+      </label>
+      <div class="relative mt-1.5">
+        <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">$</span>
+        <input type="number" min="0" step="10" id="precioExtraDiploma_prendas_0" disabled placeholder="Precio $" oninput="window.onCambioExtraMarco('prendas_0')" class="w-full pl-6 pr-2 py-1.5 bg-slate-50 border border-slate-200 rounded text-xs font-bold text-slate-800 disabled:opacity-50">
+      </div>
+    </div>
+  </div>
+</div>
               </div>
         ` : '';
 
@@ -4242,7 +4270,7 @@
             <span class="bg-blue-50 px-2 py-1 rounded-md border border-blue-200">${nombreGrupoLabel}</span>
           </td>
           <td class="p-3 text-slate-600 font-medium">
-            <div>${item.paquete}</div>${item.colorMarco ? `<span class="inline-block text-[10px] bg-slate-100 text-slate-700 border border-slate-300 px-2 py-0.5 rounded font-bold mt-0.5">🎨 ${item.colorMarco}</span>` : ''}${item.tipoPrenda && item.tipoPrenda !== 'Camisa' && item.tipoPrenda !== 'Camisa Personalizada' ? ` <span class="inline-block text-[10px] bg-blue-50 text-blue-800 border border-blue-200 px-2 py-0.5 rounded font-bold mt-0.5">👕 ${item.tipoPrenda}</span>` : ''}${item.incluyePlayera ? ` <span class="inline-block text-[10px] bg-sky-50 text-sky-800 border border-sky-300 px-2 py-0.5 rounded font-bold mt-0.5">👕 Playera${item.tallaPlayera ? ' (' + item.tallaPlayera + ')' : ''}</span>` : ''}${item.incluyeCasco ? ` <span class="inline-block text-[10px] bg-amber-50 text-amber-800 border border-amber-300 px-2 py-0.5 rounded font-bold mt-0.5">⛑️ Casco</span>` : ''}
+            <div>${item.paquete}</div>${item.colorMarco ? `<span class="inline-block text-[10px] bg-slate-100 text-slate-700 border border-slate-300 px-2 py-0.5 rounded font-bold mt-0.5">🎨 ${item.colorMarco}</span>` : ''}${item.tipoPrenda && item.tipoPrenda !== 'Camisa' && item.tipoPrenda !== 'Camisa Personalizada' ? ` <span class="inline-block text-[10px] bg-blue-50 text-blue-800 border border-blue-200 px-2 py-0.5 rounded font-bold mt-0.5">👕 ${item.tipoPrenda}</span>` : ''}${item.incluyePlayera ? ` <span class="inline-block text-[10px] bg-sky-50 text-sky-800 border border-sky-300 px-2 py-0.5 rounded font-bold mt-0.5">👕 Playera${item.tallaPlayera ? ' (' + item.tallaPlayera + ')' : ''}</span>` : ''}${item.extraFotoAgradecimiento ? ` <span class="inline-block text-[10px] bg-emerald-50 text-emerald-800 border border-emerald-300 px-2 py-0.5 rounded font-bold mt-0.5">🖼️ Foto Agrad. (+$${Number(item.precioFotoAgradecimiento || 0)})</span>` : ""}${item.extraDiplomaMarco ? ` <span class="inline-block text-[10px] bg-teal-50 text-teal-800 border border-teal-300 px-2 py-0.5 rounded font-bold mt-0.5">📜 Diploma Marco (+$${Number(item.precioDiplomaMarco || 0)})</span>` : ""}${item.incluyeCasco ? ` <span class="inline-block text-[10px] bg-amber-50 text-amber-800 border border-amber-300 px-2 py-0.5 rounded font-bold mt-0.5">⛑️ Casco</span>` : ''}
             ${item.observaciones ? `<div class="text-[11px] text-amber-700 font-semibold mt-0.5 max-w-[200px] truncate" title="${item.observaciones}">📝 ${item.observaciones}</div>` : ''}
           </td>
           <td class="p-3 font-extrabold text-slate-900">$${parseFloat(item.monto).toLocaleString()}</td>`;
@@ -6792,6 +6820,34 @@
   </div>
 </div>
 <!-- FIN PANEL PRENDAS rapido -->
+<div id="panel-extras-rapido" class="mt-2.5 p-3 bg-emerald-50/70 border border-emerald-200 rounded-xl space-y-2">
+  <div class="flex items-center justify-between flex-wrap gap-1">
+    <span class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-900">➕ Extras Adicionales (Con costo extra al alumno)</span>
+    <span class="text-[10px] font-semibold text-emerald-700">Se suma al total del alumno</span>
+  </div>
+  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+    <div class="p-2 bg-white border border-emerald-200 rounded-lg">
+      <label class="flex items-center gap-2 text-xs font-bold text-slate-800 cursor-pointer">
+        <input type="checkbox" id="chkExtraFoto_rapido" class="w-4 h-4 accent-emerald-600" onchange="window.onCambioExtraMarco('rapido')">
+        <span>🖼️ Foto de agradecimiento con marco</span>
+      </label>
+      <div class="relative mt-1.5">
+        <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">$</span>
+        <input type="number" min="0" step="10" id="precioExtraFoto_rapido" disabled placeholder="Precio $" oninput="window.onCambioExtraMarco('rapido')" class="w-full pl-6 pr-2 py-1.5 bg-slate-50 border border-slate-200 rounded text-xs font-bold text-slate-800 disabled:opacity-50">
+      </div>
+    </div>
+    <div class="p-2 bg-white border border-emerald-200 rounded-lg">
+      <label class="flex items-center gap-2 text-xs font-bold text-slate-800 cursor-pointer">
+        <input type="checkbox" id="chkExtraDiploma_rapido" class="w-4 h-4 accent-emerald-600" onchange="window.onCambioExtraMarco('rapido')">
+        <span>📜 Diploma con marco</span>
+      </label>
+      <div class="relative mt-1.5">
+        <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">$</span>
+        <input type="number" min="0" step="10" id="precioExtraDiploma_rapido" disabled placeholder="Precio $" oninput="window.onCambioExtraMarco('rapido')" class="w-full pl-6 pr-2 py-1.5 bg-slate-50 border border-slate-200 rounded text-xs font-bold text-slate-800 disabled:opacity-50">
+      </div>
+    </div>
+  </div>
+</div>
     <div class="flex justify-end gap-2 mt-4 pt-3 border-t border-slate-100">
       <button type="button" onclick="cerrarModalPrendasRapido()" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50">Cancelar</button>
       <button type="button" id="btn-guardar-prendas-rapido" onclick="guardarModalPrendasRapido()" class="px-5 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-xs font-extrabold text-white shadow">💾 Guardar Prendas</button>
@@ -6824,6 +6880,27 @@
       setEstadoPrenda(prefix, "Bata", Boolean(reg.incluyeBata || reg.tallaBata), reg.tallaBata || "");
       setEstadoPrenda(prefix, "Playera", Boolean(reg.incluyePlayera || reg.tallaPlayera), reg.tallaPlayera || "");
       setEstadoPrenda(prefix, "Casco", Boolean(reg.incluyeCasco || reg.tallaCasco), reg.tallaCasco || "ESTANDAR");
+      var chkEF = document.getElementById("chkExtraFoto_" + prefix);
+      var inpEF = document.getElementById("precioExtraFoto_" + prefix);
+      if (chkEF && inpEF) {
+        chkEF.checked = Boolean(reg.extraFotoAgradecimiento);
+        inpEF.disabled = !chkEF.checked;
+        inpEF.value = chkEF.checked && Number(reg.precioFotoAgradecimiento) > 0 ? Number(reg.precioFotoAgradecimiento) : "";
+      }
+      var chkED = document.getElementById("chkExtraDiploma_" + prefix);
+      var inpED = document.getElementById("precioExtraDiploma_" + prefix);
+      if (chkED && inpED) {
+        chkED.checked = Boolean(reg.extraDiplomaMarco);
+        inpED.disabled = !chkED.checked;
+        inpED.value = chkED.checked && Number(reg.precioDiplomaMarco) > 0 ? Number(reg.precioDiplomaMarco) : "";
+      }
+      var panelExt = document.getElementById("panel-extras-" + prefix);
+      var modalExt = panelExt ? (panelExt.closest(".fixed, [role='dialog']") || panelExt.parentElement) : null;
+      var inpMonto = modalExt ? Array.from(modalExt.querySelectorAll("input[type='number']")).find(function (i) { return !i.id.startsWith("precioExtra"); }) : null;
+      if (inpMonto) {
+        var sumaIni = (chkEF && chkEF.checked ? (Number(inpEF.value) || 0) : 0) + (chkED && chkED.checked ? (Number(inpED.value) || 0) : 0);
+        inpMonto.dataset.extrasAplicados = String(sumaIni);
+      }
     }
 
     function leerGrid(prefix) {
@@ -6906,7 +6983,7 @@
           return nom.length >= 3 && txt.includes(nom);
         });
         if (!reg) return;
-        if (String(reg.paquete || "").toLowerCase().includes("linea basic")) return;
+        // Permitir editar extras en todas las líneas (Basic, Deluxe, Prime, Elite)
         var celdas = tr.querySelectorAll("td");
         if (!celdas.length) return;
         var ultimaCelda = celdas[celdas.length - 1];

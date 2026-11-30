@@ -85,6 +85,10 @@ const Cuenta = cargarModelo(['./models/Cuenta', './models/cuenta', './models/Cue
   tallaPlayera: { type: String, default: '' },
   incluyeCasco: { type: Boolean, default: false },
   tallaCasco: { type: String, default: '' },
+  extraFotoAgradecimiento: { type: Boolean, default: false },
+  precioFotoAgradecimiento: { type: Number, default: 0 },
+  extraDiplomaMarco: { type: Boolean, default: false },
+  precioDiplomaMarco: { type: Number, default: 0 },
   tallaAnillo: { type: String, default: '' },
   esContadoEfectivo: Boolean,
   pagada: Boolean,
@@ -436,6 +440,10 @@ async function sincronizarMemoriaDesdeBD() {
         tallaPlayera: cta.tallaPlayera || '',
         incluyeCasco: Boolean(cta.incluyeCasco),
         tallaCasco: cta.tallaCasco || '',
+        extraFotoAgradecimiento: Boolean(cta.extraFotoAgradecimiento),
+        precioFotoAgradecimiento: Number(cta.precioFotoAgradecimiento) || 0,
+        extraDiplomaMarco: Boolean(cta.extraDiplomaMarco),
+        precioDiplomaMarco: Number(cta.precioDiplomaMarco) || 0,
         tallaAnillo: cta.tallaAnillo || '',
         esContadoEfectivo: Boolean(cta.esContadoEfectivo),
         grupoId: cta.grupoId ? String(cta.grupoId) : null,
@@ -608,6 +616,10 @@ app.post('/api/datos', async (req, res) => {
               tallaPlayera: s.tallaPlayera !== undefined ? s.tallaPlayera : (cuentaExistente ? (cuentaExistente.tallaPlayera || '') : ''),
               incluyeCasco: s.incluyeCasco !== undefined ? Boolean(s.incluyeCasco) : Boolean(cuentaExistente && cuentaExistente.incluyeCasco),
               tallaCasco: s.tallaCasco !== undefined ? s.tallaCasco : (cuentaExistente ? (cuentaExistente.tallaCasco || '') : ''),
+              extraFotoAgradecimiento: s.extraFotoAgradecimiento !== undefined ? Boolean(s.extraFotoAgradecimiento) : Boolean(cuentaExistente && cuentaExistente.extraFotoAgradecimiento),
+              precioFotoAgradecimiento: s.precioFotoAgradecimiento !== undefined ? (Number(s.precioFotoAgradecimiento) || 0) : (cuentaExistente ? (Number(cuentaExistente.precioFotoAgradecimiento) || 0) : 0),
+              extraDiplomaMarco: s.extraDiplomaMarco !== undefined ? Boolean(s.extraDiplomaMarco) : Boolean(cuentaExistente && cuentaExistente.extraDiplomaMarco),
+              precioDiplomaMarco: s.precioDiplomaMarco !== undefined ? (Number(s.precioDiplomaMarco) || 0) : (cuentaExistente ? (Number(cuentaExistente.precioDiplomaMarco) || 0) : 0),
               tallaAnillo: s.tallaAnillo !== undefined ? s.tallaAnillo : (cuentaExistente ? cuentaExistente.tallaAnillo : ''),
               esContadoEfectivo: Boolean(s.esContadoEfectivo),
               pagada: saldoFinal <= 0,
@@ -1941,6 +1953,14 @@ app.post('/api/ordenes-compra/preview-grupos', requireAuth, async (req, res) => 
         }
       }
 
+      // D3) Extras adicionales con marco por alumno (aplica en todas las líneas)
+      if (cta.extraFotoAgradecimiento === true) {
+        sumar('otro', 'FOTO DE AGRADECIMIENTO CON MARCO', 'ESTANDAR', 1, 'FOTO DE AGRADECIMIENTO CON MARCO');
+      }
+      if (cta.extraDiplomaMarco === true) {
+        sumar('otro', 'DIPLOMA CON MARCO EXTRA', 'ESTANDAR', 1, 'DIPLOMA CON MARCO EXTRA');
+      }
+
       // E) Regalías especiales por alumno
       const eleccion = String(cta.eleccionEspecial || '').trim();
       const tallaAnillo = String(cta.tallaAnillo || '').trim();
@@ -2589,7 +2609,11 @@ app.patch('/api/alumnos/prendas', requireAuth, async (req, res) => {
       incluyePlayera = false,
       tallaPlayera = '',
       incluyeCasco = false,
-      tallaCasco = ''
+      tallaCasco = '',
+      extraFotoAgradecimiento = false,
+      precioFotoAgradecimiento = 0,
+      extraDiplomaMarco = false,
+      precioDiplomaMarco = 0
     } = req.body || {};
 
     const nomClean = String(alumno || '').trim();
@@ -2607,7 +2631,11 @@ app.patch('/api/alumnos/prendas', requireAuth, async (req, res) => {
       incluyePlayera: Boolean(incluyePlayera),
       tallaPlayera: incluyePlayera ? String(tallaPlayera || '') : '',
       incluyeCasco: Boolean(incluyeCasco),
-      tallaCasco: incluyeCasco ? String(tallaCasco || 'ESTANDAR') : ''
+      tallaCasco: incluyeCasco ? String(tallaCasco || 'ESTANDAR') : '',
+      extraFotoAgradecimiento: Boolean(extraFotoAgradecimiento),
+      precioFotoAgradecimiento: extraFotoAgradecimiento ? (Number(precioFotoAgradecimiento) || 0) : 0,
+      extraDiplomaMarco: Boolean(extraDiplomaMarco),
+      precioDiplomaMarco: extraDiplomaMarco ? (Number(precioDiplomaMarco) || 0) : 0
     };
 
     const todasCuentas = await Cuenta.find({}, { _id: 1, alumno: 1, grupoNombre: 1 }).lean();
@@ -2624,7 +2652,14 @@ app.patch('/api/alumnos/prendas', requireAuth, async (req, res) => {
       .map((c) => c._id);
 
     if (idsActualizar.length > 0) {
-      await Cuenta.updateMany({ _id: { $in: idsActualizar } }, { $set: updateFields });
+      const cuentasPrev = await Cuenta.find({ _id: { $in: idsActualizar } }).lean();
+      for (const cp of cuentasPrev) {
+        const prevExtras = (cp.extraFotoAgradecimiento ? (Number(cp.precioFotoAgradecimiento) || 0) : 0) + (cp.extraDiplomaMarco ? (Number(cp.precioDiplomaMarco) || 0) : 0);
+        const newExtras = updateFields.precioFotoAgradecimiento + updateFields.precioDiplomaMarco;
+        const diffExtras = newExtras - prevExtras;
+        const nuevoMonto = Math.max(0, (Number(cp.monto) || 0) + diffExtras);
+        await Cuenta.updateOne({ _id: cp._id }, { $set: { ...updateFields, monto: nuevoMonto } });
+      }
     }
 
     const datosDoc = await Datos.findOne();
@@ -2635,7 +2670,11 @@ app.patch('/api/alumnos/prendas', requireAuth, async (req, res) => {
         const matchNom = nomClean && String(item.alumno || '').trim().toLowerCase() === nomClean.toLowerCase();
         if (matchId || matchNom) {
           huboCambio = true;
-          return { ...item, ...updateFields };
+          const prevExtrasItem = (item.extraFotoAgradecimiento ? (Number(item.precioFotoAgradecimiento) || 0) : 0) + (item.extraDiplomaMarco ? (Number(item.precioDiplomaMarco) || 0) : 0);
+          const newExtrasItem = updateFields.precioFotoAgradecimiento + updateFields.precioDiplomaMarco;
+          const diffItem = newExtrasItem - prevExtrasItem;
+          const nuevoMontoItem = Math.max(0, (Number(item.monto) || 0) + diffItem);
+          return { ...item, ...updateFields, monto: nuevoMontoItem };
         }
         return item;
       });
