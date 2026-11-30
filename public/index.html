@@ -7463,6 +7463,9 @@
       var totalComprasCorte = 0;
       var ordenesFiltradas = [];
       ordenes.forEach(function (ord) {
+        var pNom = String(ord.proveedorNombre || "").toLowerCase();
+        var ORDEN_6_CORTE = ["d luxe", "aluram", "tomas", "zacarias", "insumos para armado de marcos", "gastos por calendas"];
+        if (pNom.includes("accesorios y personalizados") || !ORDEN_6_CORTE.some(function (k) { return pNom.includes(k); })) return;
         if (!dentroDeRango(ord.fecha)) return;
         totalComprasCorte += Number(ord.totalOrden) || 0;
         ordenesFiltradas.push(ord);

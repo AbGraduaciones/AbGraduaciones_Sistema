@@ -2569,6 +2569,9 @@ app.get('/api/rentabilidad-grupos', requireAuth, async (req, res) => {
     for (const ord of ordenesBD) {
       const desglose = clasificarOrden(ord);
       const provNomStr = (ord.proveedorId && ord.proveedorId.nombre) || ord.proveedorNombre || 'Proveedor';
+      const provNormCheck = normClave(provNomStr);
+      const ES_OFICIAL_ORD = ['d luxe', 'aluram', 'tomas', 'zacarias', 'insumos para armado de marcos', 'gastos por calendas'].some((k) => provNormCheck.includes(k));
+      if (!ES_OFICIAL_ORD || provNormCheck.includes('accesorios y personalizados')) continue;
       const provIdStr = (ord.proveedorId && ord.proveedorId._id)
         ? String(ord.proveedorId._id)
         : (ord.proveedorId && typeof ord.proveedorId === 'string' ? ord.proveedorId : ('NOM_' + normClave(provNomStr)));
