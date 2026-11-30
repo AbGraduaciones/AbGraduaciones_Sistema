@@ -2398,13 +2398,19 @@ app.get('/api/rentabilidad-grupos', requireAuth, async (req, res) => {
       }
     };
 
-    const [gruposBD, cuentasBD, ordenesBD, egresosBD, proveedoresBD] = await Promise.all([
+    const [gruposBD, cuentasBD, ordenesRawBD, egresosBD, proveedoresBD, datosDocFallback] = await Promise.all([
       Grupo.find({ activo: true }).sort({ createdAt: 1 }).lean(),
       Cuenta.find().lean(),
       OrdenCompra.find({ estatus: { $ne: 'cancelado' } }).populate('proveedorId', 'nombre categoria').lean(),
       Egreso.find().lean(),
-      Proveedor.find({ activo: true }).sort({ nombre: 1 }).lean()
+      Proveedor.find({ activo: true }).sort({ nombre: 1 }).lean(),
+      Datos.findOne().lean()
     ]);
+    let ordenesBD = Array.isArray(ordenesRawBD) ? ordenesRawBD : [];
+    if (!ordenesBD.length && datosDocFallback) {
+      const altOrd = Array.isArray(datosDocFallback.ordenes) ? datosDocFallback.ordenes : (Array.isArray(datosDocFallback.compras) ? datosDocFallback.compras : []);
+      ordenesBD = altOrd.filter((o) => String(o.estatus || "").toLowerCase() !== "cancelado");
+    }
 
     const listaProveedores = proveedoresBD.map((p) => ({
       id: String(p._id),
