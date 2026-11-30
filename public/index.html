@@ -3756,25 +3756,26 @@
   <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
     <div class="p-2 bg-white border border-emerald-200 rounded-lg">
       <label class="flex items-center gap-2 text-xs font-bold text-slate-800 cursor-pointer">
-        <input type="checkbox" id="chkExtraFoto_prendas_0" class="w-4 h-4 accent-emerald-600" onchange="window.onCambioExtraMarco('prendas_0')">
+        <input type="checkbox" id="chkExtraFoto_prendas_0" class="w-4 h-4 accent-emerald-600" onchange="window.onToggleExtraMarco('prendas_0', 'Foto')">
         <span>🖼️ Foto de agradecimiento con marco</span>
       </label>
       <div class="relative mt-1.5">
-        <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">$</span>
-        <input type="number" min="0" step="10" id="precioExtraFoto_prendas_0" disabled placeholder="Precio $" oninput="window.onCambioExtraMarco('prendas_0')" class="w-full pl-6 pr-2 py-1.5 bg-slate-50 border border-slate-200 rounded text-xs font-bold text-slate-800 disabled:opacity-50">
+        <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500">$</span>
+        <input type="number" min="0" step="10" id="precioExtraFoto_prendas_0" placeholder="Precio extra ($)" oninput="window.onInputPrecioExtraMarco('prendas_0', 'Foto')" class="w-full pl-6 pr-2 py-1.5 bg-white border border-emerald-300 rounded text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500">
       </div>
     </div>
     <div class="p-2 bg-white border border-emerald-200 rounded-lg">
       <label class="flex items-center gap-2 text-xs font-bold text-slate-800 cursor-pointer">
-        <input type="checkbox" id="chkExtraDiploma_prendas_0" class="w-4 h-4 accent-emerald-600" onchange="window.onCambioExtraMarco('prendas_0')">
+        <input type="checkbox" id="chkExtraDiploma_prendas_0" class="w-4 h-4 accent-emerald-600" onchange="window.onToggleExtraMarco('prendas_0', 'Diploma')">
         <span>📜 Diploma con marco</span>
       </label>
       <div class="relative mt-1.5">
-        <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">$</span>
-        <input type="number" min="0" step="10" id="precioExtraDiploma_prendas_0" disabled placeholder="Precio $" oninput="window.onCambioExtraMarco('prendas_0')" class="w-full pl-6 pr-2 py-1.5 bg-slate-50 border border-slate-200 rounded text-xs font-bold text-slate-800 disabled:opacity-50">
+        <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500">$</span>
+        <input type="number" min="0" step="10" id="precioExtraDiploma_prendas_0" placeholder="Precio extra ($)" oninput="window.onInputPrecioExtraMarco('prendas_0', 'Diploma')" class="w-full pl-6 pr-2 py-1.5 bg-white border border-emerald-300 rounded text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500">
       </div>
     </div>
   </div>
+</div>
 </div>
               </div>
         ` : '';
@@ -6828,25 +6829,26 @@
   <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
     <div class="p-2 bg-white border border-emerald-200 rounded-lg">
       <label class="flex items-center gap-2 text-xs font-bold text-slate-800 cursor-pointer">
-        <input type="checkbox" id="chkExtraFoto_rapido" class="w-4 h-4 accent-emerald-600" onchange="window.onCambioExtraMarco('rapido')">
+        <input type="checkbox" id="chkExtraFoto_rapido" class="w-4 h-4 accent-emerald-600" onchange="window.onToggleExtraMarco('rapido', 'Foto')">
         <span>🖼️ Foto de agradecimiento con marco</span>
       </label>
       <div class="relative mt-1.5">
-        <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">$</span>
-        <input type="number" min="0" step="10" id="precioExtraFoto_rapido" disabled placeholder="Precio $" oninput="window.onCambioExtraMarco('rapido')" class="w-full pl-6 pr-2 py-1.5 bg-slate-50 border border-slate-200 rounded text-xs font-bold text-slate-800 disabled:opacity-50">
+        <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500">$</span>
+        <input type="number" min="0" step="10" id="precioExtraFoto_rapido" placeholder="Precio extra ($)" oninput="window.onInputPrecioExtraMarco('rapido', 'Foto')" class="w-full pl-6 pr-2 py-1.5 bg-white border border-emerald-300 rounded text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500">
       </div>
     </div>
     <div class="p-2 bg-white border border-emerald-200 rounded-lg">
       <label class="flex items-center gap-2 text-xs font-bold text-slate-800 cursor-pointer">
-        <input type="checkbox" id="chkExtraDiploma_rapido" class="w-4 h-4 accent-emerald-600" onchange="window.onCambioExtraMarco('rapido')">
+        <input type="checkbox" id="chkExtraDiploma_rapido" class="w-4 h-4 accent-emerald-600" onchange="window.onToggleExtraMarco('rapido', 'Diploma')">
         <span>📜 Diploma con marco</span>
       </label>
       <div class="relative mt-1.5">
-        <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">$</span>
-        <input type="number" min="0" step="10" id="precioExtraDiploma_rapido" disabled placeholder="Precio $" oninput="window.onCambioExtraMarco('rapido')" class="w-full pl-6 pr-2 py-1.5 bg-slate-50 border border-slate-200 rounded text-xs font-bold text-slate-800 disabled:opacity-50">
+        <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500">$</span>
+        <input type="number" min="0" step="10" id="precioExtraDiploma_rapido" placeholder="Precio extra ($)" oninput="window.onInputPrecioExtraMarco('rapido', 'Diploma')" class="w-full pl-6 pr-2 py-1.5 bg-white border border-emerald-300 rounded text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500">
       </div>
     </div>
   </div>
+</div>
 </div>
     <div class="flex justify-end gap-2 mt-4 pt-3 border-t border-slate-100">
       <button type="button" onclick="cerrarModalPrendasRapido()" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50">Cancelar</button>
@@ -6884,14 +6886,14 @@
       var inpEF = document.getElementById("precioExtraFoto_" + prefix);
       if (chkEF && inpEF) {
         chkEF.checked = Boolean(reg.extraFotoAgradecimiento);
-        inpEF.disabled = !chkEF.checked;
+        inpEF.disabled = false;
         inpEF.value = chkEF.checked && Number(reg.precioFotoAgradecimiento) > 0 ? Number(reg.precioFotoAgradecimiento) : "";
       }
       var chkED = document.getElementById("chkExtraDiploma_" + prefix);
       var inpED = document.getElementById("precioExtraDiploma_" + prefix);
       if (chkED && inpED) {
         chkED.checked = Boolean(reg.extraDiplomaMarco);
-        inpED.disabled = !chkED.checked;
+        inpED.disabled = false;
         inpED.value = chkED.checked && Number(reg.precioDiplomaMarco) > 0 ? Number(reg.precioDiplomaMarco) : "";
       }
       var panelExt = document.getElementById("panel-extras-" + prefix);
@@ -7093,6 +7095,67 @@
     };
 
     setInterval(inyectarBotonesPrendasEnTablas, 1500);
+  })();
+</script>
+<script id="script-fix-precio-extras">
+  (function () {
+    function buscarInputMontoTotal(modal) {
+      if (!modal) return null;
+      var inputs = Array.from(modal.querySelectorAll("input[type='number']")).filter(function (i) {
+        return !i.id.startsWith("precioExtra");
+      });
+      var porId = inputs.find(function (i) {
+        var id = String(i.id || "").toLowerCase();
+        return id.includes("monto") && !id.includes("abono") && !id.includes("pago");
+      });
+      return porId || inputs[0] || null;
+    }
+
+    function recalcularTotalConExtras(prefix) {
+      var chkF = document.getElementById("chkExtraFoto_" + prefix);
+      var inpF = document.getElementById("precioExtraFoto_" + prefix);
+      var chkD = document.getElementById("chkExtraDiploma_" + prefix);
+      var inpD = document.getElementById("precioExtraDiploma_" + prefix);
+      var panel = document.getElementById("panel-extras-" + prefix);
+      var modal = panel ? (panel.closest(".fixed, [role='dialog']") || panel.parentElement) : null;
+      var inpMonto = buscarInputMontoTotal(modal);
+      if (!inpMonto) return;
+
+      var prevExtras = Number(inpMonto.dataset.extrasAplicados || 0);
+      var nuevoExtras = (chkF && chkF.checked ? (Number(inpF && inpF.value) || 0) : 0) +
+                        (chkD && chkD.checked ? (Number(inpD && inpD.value) || 0) : 0);
+      var montoActual = Number(inpMonto.value) || 0;
+      inpMonto.value = Math.max(0, montoActual - prevExtras + nuevoExtras);
+      inpMonto.dataset.extrasAplicados = String(nuevoExtras);
+      inpMonto.dispatchEvent(new Event("input", { bubbles: true }));
+      inpMonto.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+
+    window.onToggleExtraMarco = function (prefix, tipo) {
+      var chk = document.getElementById("chkExtra" + tipo + "_" + prefix);
+      var inp = document.getElementById("precioExtra" + tipo + "_" + prefix);
+      if (inp) inp.disabled = false;
+      if (chk && chk.checked && inp) {
+        inp.focus();
+      } else if (chk && !chk.checked && inp) {
+        inp.value = "";
+      }
+      recalcularTotalConExtras(prefix);
+    };
+
+    window.onInputPrecioExtraMarco = function (prefix, tipo) {
+      var chk = document.getElementById("chkExtra" + tipo + "_" + prefix);
+      var inp = document.getElementById("precioExtra" + tipo + "_" + prefix);
+      if (chk && inp) {
+        var val = Number(inp.value) || 0;
+        chk.checked = val > 0;
+      }
+      recalcularTotalConExtras(prefix);
+    };
+
+    window.onCambioExtraMarco = function (prefix) {
+      recalcularTotalConExtras(prefix);
+    };
   })();
 </script>
 </body>
