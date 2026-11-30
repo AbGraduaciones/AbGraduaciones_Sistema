@@ -3700,81 +3700,7 @@
                     </select>
                   </div>
                 </div>
-<div id="panel-prendas-prendas_0" class="mt-3 p-3 bg-slate-50 border border-blue-200 rounded-xl space-y-2.5">
-  <div class="flex items-center justify-between flex-wrap gap-1">
-    <span class="text-[11px] font-extrabold uppercase tracking-wider text-blue-900">👕 Prendas y Casco (Deluxe / Prime / Elite)</span>
-    <span class="text-[10px] font-semibold text-slate-500">No aplica en Línea Basic</span>
-  </div>
-  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-    <div class="p-2 bg-white border border-slate-200 rounded-lg">
-      <label class="flex items-center gap-2 text-xs font-bold text-slate-800 cursor-pointer">
-        <input type="checkbox" id="chkCamisa_prendas_0" class="w-4 h-4 accent-blue-600" onchange="document.getElementById('selTallaCamisa_prendas_0').disabled = !this.checked">
-        <span>👔 Camisa ($400)</span>
-      </label>
-      <select id="selTallaCamisa_prendas_0" disabled class="w-full mt-1.5 p-1.5 bg-slate-50 border border-slate-200 rounded text-xs font-semibold text-slate-700 disabled:opacity-50">
-        <option value="">Talla camisa...</option>
-        <option value="XS">XS (Extra Chica)</option><option value="CH">CH (Chica)</option><option value="M">M (Mediana)</option><option value="G">G (Grande)</option><option value="XG">XG (Extra Grande)</option><option value="XXL">XXL</option>
-      </select>
-    </div>
-    <div class="p-2 bg-indigo-50/70 border border-indigo-200 rounded-lg">
-      <label class="flex items-center gap-2 text-xs font-bold text-indigo-900 cursor-pointer">
-        <input type="checkbox" id="chkBata_prendas_0" class="w-4 h-4 accent-indigo-600" onchange="document.getElementById('selTallaBata_prendas_0').disabled = !this.checked">
-        <span>🥼 Bata ($450)</span>
-      </label>
-      <select id="selTallaBata_prendas_0" disabled class="w-full mt-1.5 p-1.5 bg-white border border-indigo-200 rounded text-xs font-semibold text-slate-700 disabled:opacity-50">
-        <option value="">Talla bata...</option>
-        <option value="XS">XS (Extra Chica)</option><option value="CH">CH (Chica)</option><option value="M">M (Mediana)</option><option value="G">G (Grande)</option><option value="XG">XG (Extra Grande)</option><option value="XXL">XXL</option>
-      </select>
-    </div>
-    <div class="p-2 bg-sky-50/70 border border-sky-200 rounded-lg">
-      <label class="flex items-center gap-2 text-xs font-bold text-sky-900 cursor-pointer">
-        <input type="checkbox" id="chkPlayera_prendas_0" class="w-4 h-4 accent-sky-600" onchange="document.getElementById('selTallaPlayera_prendas_0').disabled = !this.checked">
-        <span>👕 Playera ($140)</span>
-      </label>
-      <select id="selTallaPlayera_prendas_0" disabled class="w-full mt-1.5 p-1.5 bg-white border border-sky-200 rounded text-xs font-semibold text-slate-700 disabled:opacity-50">
-        <option value="">Talla playera...</option>
-        <option value="XS">XS (Extra Chica)</option><option value="CH">CH (Chica)</option><option value="M">M (Mediana)</option><option value="G">G (Grande)</option><option value="XG">XG (Extra Grande)</option><option value="XXL">XXL</option>
-      </select>
-    </div>
-    <div class="p-2 bg-amber-50/70 border border-amber-200 rounded-lg">
-      <label class="flex items-center gap-2 text-xs font-bold text-amber-900 cursor-pointer">
-        <input type="checkbox" id="chkCasco_prendas_0" class="w-4 h-4 accent-amber-600" onchange="document.getElementById('selTallaCasco_prendas_0').disabled = !this.checked">
-        <span>⛑️ Casco ($120)</span>
-      </label>
-      <select id="selTallaCasco_prendas_0" disabled class="w-full mt-1.5 p-1.5 bg-white border border-amber-200 rounded text-xs font-semibold text-slate-700 disabled:opacity-50">
-        <option value="ESTANDAR">Talla Estándar</option><option value="CH">CH (Chica)</option><option value="M">M (Mediana)</option><option value="G">G (Grande)</option><option value="XG">XG (Extra Grande)</option>
-      </select>
-    </div>
-  </div>
-</div>
-<!-- FIN PANEL PRENDAS prendas_0 -->
-<div id="panel-extras-prendas_0" class="mt-2.5 p-3 bg-emerald-50/70 border border-emerald-200 rounded-xl space-y-2">
-  <div class="flex items-center justify-between flex-wrap gap-1">
-    <span class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-900">➕ Extras Adicionales (Con costo extra al alumno)</span>
-    <span class="text-[10px] font-semibold text-emerald-700">Se suma al total del alumno</span>
-  </div>
-  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-    <div class="p-2 bg-white border border-emerald-200 rounded-lg">
-      <label class="flex items-center gap-2 text-xs font-bold text-slate-800 cursor-pointer">
-        <input type="checkbox" id="chkExtraFoto_prendas_0" class="w-4 h-4 accent-emerald-600" onchange="window.onToggleExtraMarco('prendas_0', 'Foto')">
-        <span>🖼️ Foto de agradecimiento con marco</span>
-      </label>
-      <div class="relative mt-1.5">
-        <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500">$</span>
-        <input type="number" min="0" step="10" id="precioExtraFoto_prendas_0" placeholder="Precio extra ($)" oninput="window.onInputPrecioExtraMarco('prendas_0', 'Foto')" class="w-full pl-6 pr-2 py-1.5 bg-white border border-emerald-300 rounded text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500">
-      </div>
-    </div>
-    <div class="p-2 bg-white border border-emerald-200 rounded-lg">
-      <label class="flex items-center gap-2 text-xs font-bold text-slate-800 cursor-pointer">
-        <input type="checkbox" id="chkExtraDiploma_prendas_0" class="w-4 h-4 accent-emerald-600" onchange="window.onToggleExtraMarco('prendas_0', 'Diploma')">
-        <span>📜 Diploma con marco</span>
-      </label>
-      <div class="relative mt-1.5">
-        <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500">$</span>
-        <input type="number" min="0" step="10" id="precioExtraDiploma_prendas_0" placeholder="Precio extra ($)" oninput="window.onInputPrecioExtraMarco('prendas_0', 'Diploma')" class="w-full pl-6 pr-2 py-1.5 bg-white border border-emerald-300 rounded text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500">
-      </div>
-    </div>
-  </div>
+
 </div>
 </div>
               </div>
@@ -6765,84 +6691,96 @@
   
   <script id="script-cuatro-prendas">
   (function () {
-    var PANEL_PREFIXES = ["prendas_0"];
     var cacheSaldos = [];
+    var cacheAlumnos = [];
     var alumnoEnEdicion = null;
+    var contadorBloques = 0;
     var origFetch = window.fetch;
 
-    function construirHtmlPrendasYExtras(prefix) {
+    function esVisible(el) {
+      if (!el) return false;
+      if (el.classList && el.classList.contains("hidden")) return false;
+      var st = window.getComputedStyle(el);
+      if (st.display === "none" || st.visibility === "hidden" || st.opacity === "0") return false;
+      var r = el.getBoundingClientRect();
+      return r.width > 0 && r.height > 0;
+    }
+
+    function construirHtmlIntegrado(prefix) {
       return [
-        '<div id="panel-prendas-' + prefix + '" class="mt-3 p-3 bg-slate-50 border border-blue-200 rounded-xl space-y-2.5">',
-        '  <div class="flex items-center justify-between flex-wrap gap-1">',
-        '    <span class="text-[11px] font-extrabold uppercase tracking-wider text-blue-900">👕 Prendas y Casco (Deluxe / Prime / Elite)</span>',
-        '    <span class="text-[10px] font-semibold text-slate-500">No aplica en Línea Basic</span>',
-        '  </div>',
-        '  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">',
-        '    <div class="p-2 bg-white border border-slate-200 rounded-lg">',
-        '      <label class="flex items-center gap-2 text-xs font-bold text-slate-800 cursor-pointer">',
-        '        <input type="checkbox" id="chkCamisa_' + prefix + '" class="w-4 h-4 accent-blue-600" onchange="document.getElementById(\'selTallaCamisa_' + prefix + '\').disabled = !this.checked">',
-        '        <span>👔 Camisa ($400)</span>',
-        '      </label>',
-        '      <select id="selTallaCamisa_' + prefix + '" disabled class="w-full mt-1.5 p-1.5 bg-slate-50 border border-slate-200 rounded text-xs font-semibold text-slate-700 disabled:opacity-50">',
-        '        <option value="">Talla camisa...</option>',
-        '        <option value="XS">XS (Extra Chica)</option><option value="CH">CH (Chica)</option><option value="M">M (Mediana)</option><option value="G">G (Grande)</option><option value="XG">XG (Extra Grande)</option><option value="XXL">XXL</option>',
-        '      </select>',
+        '<div id="bloque-integrado-' + prefix + '" class="mt-3 space-y-2.5">',
+        '  <div id="panel-prendas-' + prefix + '" class="p-3 bg-slate-50 border border-blue-200 rounded-xl space-y-2.5">',
+        '    <div class="flex items-center justify-between flex-wrap gap-1">',
+        '      <span class="text-[11px] font-extrabold uppercase tracking-wider text-blue-900">👕 Prendas y Casco (Deluxe / Prime / Elite)</span>',
+        '      <span class="text-[10px] font-semibold text-slate-500">No aplica en Línea Basic</span>',
         '    </div>',
-        '    <div class="p-2 bg-indigo-50/70 border border-indigo-200 rounded-lg">',
-        '      <label class="flex items-center gap-2 text-xs font-bold text-indigo-900 cursor-pointer">',
-        '        <input type="checkbox" id="chkBata_' + prefix + '" class="w-4 h-4 accent-indigo-600" onchange="document.getElementById(\'selTallaBata_' + prefix + '\').disabled = !this.checked">',
-        '        <span>🥼 Bata ($450)</span>',
-        '      </label>',
-        '      <select id="selTallaBata_' + prefix + '" disabled class="w-full mt-1.5 p-1.5 bg-white border border-indigo-200 rounded text-xs font-semibold text-slate-700 disabled:opacity-50">',
-        '        <option value="">Talla bata...</option>',
-        '        <option value="XS">XS (Extra Chica)</option><option value="CH">CH (Chica)</option><option value="M">M (Mediana)</option><option value="G">G (Grande)</option><option value="XG">XG (Extra Grande)</option><option value="XXL">XXL</option>',
-        '      </select>',
-        '    </div>',
-        '    <div class="p-2 bg-sky-50/70 border border-sky-200 rounded-lg">',
-        '      <label class="flex items-center gap-2 text-xs font-bold text-sky-900 cursor-pointer">',
-        '        <input type="checkbox" id="chkPlayera_' + prefix + '" class="w-4 h-4 accent-sky-600" onchange="document.getElementById(\'selTallaPlayera_' + prefix + '\').disabled = !this.checked">',
-        '        <span>👕 Playera ($140)</span>',
-        '      </label>',
-        '      <select id="selTallaPlayera_' + prefix + '" disabled class="w-full mt-1.5 p-1.5 bg-white border border-sky-200 rounded text-xs font-semibold text-slate-700 disabled:opacity-50">',
-        '        <option value="">Talla playera...</option>',
-        '        <option value="XS">XS (Extra Chica)</option><option value="CH">CH (Chica)</option><option value="M">M (Mediana)</option><option value="G">G (Grande)</option><option value="XG">XG (Extra Grande)</option><option value="XXL">XXL</option>',
-        '      </select>',
-        '    </div>',
-        '    <div class="p-2 bg-amber-50/70 border border-amber-200 rounded-lg">',
-        '      <label class="flex items-center gap-2 text-xs font-bold text-amber-900 cursor-pointer">',
-        '        <input type="checkbox" id="chkCasco_' + prefix + '" class="w-4 h-4 accent-amber-600" onchange="document.getElementById(\'selTallaCasco_' + prefix + '\').disabled = !this.checked">',
-        '        <span>⛑️ Casco ($120)</span>',
-        '      </label>',
-        '      <select id="selTallaCasco_' + prefix + '" disabled class="w-full mt-1.5 p-1.5 bg-white border border-amber-200 rounded text-xs font-semibold text-slate-700 disabled:opacity-50">',
-        '        <option value="ESTANDAR">Talla Estándar</option><option value="CH">CH (Chica)</option><option value="M">M (Mediana)</option><option value="G">G (Grande)</option><option value="XG">XG (Extra Grande)</option>',
-        '      </select>',
-        '    </div>',
-        '  </div>',
-        '</div>',
-        '<div id="panel-extras-' + prefix + '" class="mt-2.5 p-3 bg-emerald-50/70 border border-emerald-200 rounded-xl space-y-2">',
-        '  <div class="flex items-center justify-between flex-wrap gap-1">',
-        '    <span class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-900">➕ Extras Adicionales (Con costo extra al alumno)</span>',
-        '    <span class="text-[10px] font-semibold text-emerald-700">Se suma al total del alumno</span>',
-        '  </div>',
-        '  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">',
-        '    <div class="p-2 bg-white border border-emerald-200 rounded-lg">',
-        '      <label class="flex items-center gap-2 text-xs font-bold text-slate-800 cursor-pointer">',
-        '        <input type="checkbox" id="chkExtraFoto_' + prefix + '" class="w-4 h-4 accent-emerald-600" onchange="window.onToggleExtraMarco(\'' + prefix + '\', \'Foto\')">',
-        '        <span>🖼️ Foto de agradecimiento con marco</span>',
-        '      </label>',
-        '      <div class="relative mt-1.5">',
-        '        <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500">$</span>',
-        '        <input type="number" min="0" step="10" id="precioExtraFoto_' + prefix + '" placeholder="Precio extra ($)" oninput="window.onInputPrecioExtraMarco(\'' + prefix + '\', \'Foto\')" class="w-full pl-6 pr-2 py-1.5 bg-white border border-emerald-300 rounded text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500">',
+        '    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">',
+        '      <div class="p-2 bg-white border border-slate-200 rounded-lg">',
+        '        <label class="flex items-center gap-2 text-xs font-bold text-slate-800 cursor-pointer">',
+        '          <input type="checkbox" id="chkCamisa_' + prefix + '" class="w-4 h-4 accent-blue-600" onchange="document.getElementById(\'selTallaCamisa_' + prefix + '\').disabled = !this.checked">',
+        '          <span>👔 Camisa ($400)</span>',
+        '        </label>',
+        '        <select id="selTallaCamisa_' + prefix + '" disabled class="w-full mt-1.5 p-1.5 bg-slate-50 border border-slate-200 rounded text-xs font-semibold text-slate-700 disabled:opacity-50">',
+        '          <option value="">Talla camisa...</option>',
+        '          <option value="XS">XS (Extra Chica)</option><option value="CH">CH (Chica)</option><option value="M">M (Mediana)</option><option value="G">G (Grande)</option><option value="XG">XG (Extra Grande)</option><option value="XXL">XXL</option>',
+        '        </select>',
+        '      </div>',
+        '      <div class="p-2 bg-indigo-50/70 border border-indigo-200 rounded-lg">',
+        '        <label class="flex items-center gap-2 text-xs font-bold text-indigo-900 cursor-pointer">',
+        '          <input type="checkbox" id="chkBata_' + prefix + '" class="w-4 h-4 accent-indigo-600" onchange="document.getElementById(\'selTallaBata_' + prefix + '\').disabled = !this.checked">',
+        '          <span>🥼 Bata ($450)</span>',
+        '        </label>',
+        '        <select id="selTallaBata_' + prefix + '" disabled class="w-full mt-1.5 p-1.5 bg-white border border-indigo-200 rounded text-xs font-semibold text-slate-700 disabled:opacity-50">',
+        '          <option value="">Talla bata...</option>',
+        '          <option value="XS">XS (Extra Chica)</option><option value="CH">CH (Chica)</option><option value="M">M (Mediana)</option><option value="G">G (Grande)</option><option value="XG">XG (Extra Grande)</option><option value="XXL">XXL</option>',
+        '        </select>',
+        '      </div>',
+        '      <div class="p-2 bg-sky-50/70 border border-sky-200 rounded-lg">',
+        '        <label class="flex items-center gap-2 text-xs font-bold text-sky-900 cursor-pointer">',
+        '          <input type="checkbox" id="chkPlayera_' + prefix + '" class="w-4 h-4 accent-sky-600" onchange="document.getElementById(\'selTallaPlayera_' + prefix + '\').disabled = !this.checked">',
+        '          <span>👕 Playera ($140)</span>',
+        '        </label>',
+        '        <select id="selTallaPlayera_' + prefix + '" disabled class="w-full mt-1.5 p-1.5 bg-white border border-sky-200 rounded text-xs font-semibold text-slate-700 disabled:opacity-50">',
+        '          <option value="">Talla playera...</option>',
+        '          <option value="XS">XS (Extra Chica)</option><option value="CH">CH (Chica)</option><option value="M">M (Mediana)</option><option value="G">G (Grande)</option><option value="XG">XG (Extra Grande)</option><option value="XXL">XXL</option>',
+        '        </select>',
+        '      </div>',
+        '      <div class="p-2 bg-amber-50/70 border border-amber-200 rounded-lg">',
+        '        <label class="flex items-center gap-2 text-xs font-bold text-amber-900 cursor-pointer">',
+        '          <input type="checkbox" id="chkCasco_' + prefix + '" class="w-4 h-4 accent-amber-600" onchange="document.getElementById(\'selTallaCasco_' + prefix + '\').disabled = !this.checked">',
+        '          <span>⛑️ Casco ($120)</span>',
+        '        </label>',
+        '        <select id="selTallaCasco_' + prefix + '" disabled class="w-full mt-1.5 p-1.5 bg-white border border-amber-200 rounded text-xs font-semibold text-slate-700 disabled:opacity-50">',
+        '          <option value="ESTANDAR">Talla Estándar</option><option value="CH">CH (Chica)</option><option value="M">M (Mediana)</option><option value="G">G (Grande)</option><option value="XG">XG (Extra Grande)</option>',
+        '        </select>',
         '      </div>',
         '    </div>',
-        '    <div class="p-2 bg-white border border-emerald-200 rounded-lg">',
-        '      <label class="flex items-center gap-2 text-xs font-bold text-slate-800 cursor-pointer">',
-        '        <input type="checkbox" id="chkExtraDiploma_' + prefix + '" class="w-4 h-4 accent-emerald-600" onchange="window.onToggleExtraMarco(\'' + prefix + '\', \'Diploma\')">',
-        '        <span>📜 Diploma con marco</span>',
-        '      </label>',
-        '      <div class="relative mt-1.5">',
-        '        <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500">$</span>',
-        '        <input type="number" min="0" step="10" id="precioExtraDiploma_' + prefix + '" placeholder="Precio extra ($)" oninput="window.onInputPrecioExtraMarco(\'' + prefix + '\', \'Diploma\')" class="w-full pl-6 pr-2 py-1.5 bg-white border border-emerald-300 rounded text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500">',
+        '  </div>',
+        '  <div id="panel-extras-' + prefix + '" class="p-3 bg-emerald-50/70 border border-emerald-200 rounded-xl space-y-2">',
+        '    <div class="flex items-center justify-between flex-wrap gap-1">',
+        '      <span class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-900">➕ Extras Adicionales (Con costo extra al alumno)</span>',
+        '      <span class="text-[10px] font-semibold text-emerald-700">Se suma al total del alumno</span>',
+        '    </div>',
+        '    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">',
+        '      <div class="p-2 bg-white border border-emerald-200 rounded-lg">',
+        '        <label class="flex items-center gap-2 text-xs font-bold text-slate-800 cursor-pointer">',
+        '          <input type="checkbox" id="chkExtraFoto_' + prefix + '" class="w-4 h-4 accent-emerald-600" onchange="window.onToggleExtraMarco(\'' + prefix + '\', \'Foto\')">',
+        '          <span>🖼️ Foto de agradecimiento con marco</span>',
+        '        </label>',
+        '        <div class="relative mt-1.5">',
+        '          <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500">$</span>',
+        '          <input type="number" min="0" step="10" id="precioExtraFoto_' + prefix + '" placeholder="Precio extra ($)" oninput="window.onInputPrecioExtraMarco(\'' + prefix + '\', \'Foto\')" class="w-full pl-6 pr-2 py-1.5 bg-white border border-emerald-300 rounded text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500">',
+        '        </div>',
+        '      </div>',
+        '      <div class="p-2 bg-white border border-emerald-200 rounded-lg">',
+        '        <label class="flex items-center gap-2 text-xs font-bold text-slate-800 cursor-pointer">',
+        '          <input type="checkbox" id="chkExtraDiploma_' + prefix + '" class="w-4 h-4 accent-emerald-600" onchange="window.onToggleExtraMarco(\'' + prefix + '\', \'Diploma\')">',
+        '          <span>📜 Diploma con marco</span>',
+        '        </label>',
+        '        <div class="relative mt-1.5">',
+        '          <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500">$</span>',
+        '          <input type="number" min="0" step="10" id="precioExtraDiploma_' + prefix + '" placeholder="Precio extra ($)" oninput="window.onInputPrecioExtraMarco(\'' + prefix + '\', \'Diploma\')" class="w-full pl-6 pr-2 py-1.5 bg-white border border-emerald-300 rounded text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500">',
+        '        </div>',
         '      </div>',
         '    </div>',
         '  </div>',
@@ -6867,8 +6805,8 @@
       var inpF = document.getElementById("precioExtraFoto_" + prefix);
       var chkD = document.getElementById("chkExtraDiploma_" + prefix);
       var inpD = document.getElementById("precioExtraDiploma_" + prefix);
-      var panel = document.getElementById("panel-extras-" + prefix);
-      var modal = panel ? (panel.closest(".fixed, [role='dialog']") || panel.parentElement) : null;
+      var bloque = document.getElementById("bloque-integrado-" + prefix);
+      var modal = bloque ? bloque.closest(".fixed, [role='dialog'], .modal") : null;
       var inpMonto = buscarInputMontoTotal(modal);
       if (!inpMonto) return;
 
@@ -6886,24 +6824,15 @@
       var chk = document.getElementById("chkExtra" + tipo + "_" + prefix);
       var inp = document.getElementById("precioExtra" + tipo + "_" + prefix);
       if (inp) inp.disabled = false;
-      if (chk && chk.checked && inp) {
-        inp.focus();
-      } else if (chk && !chk.checked && inp) {
-        inp.value = "";
-      }
+      if (chk && chk.checked && inp) inp.focus();
+      else if (chk && !chk.checked && inp) inp.value = "";
       recalcularTotalConExtras(prefix);
     };
 
     window.onInputPrecioExtraMarco = function (prefix, tipo) {
       var chk = document.getElementById("chkExtra" + tipo + "_" + prefix);
       var inp = document.getElementById("precioExtra" + tipo + "_" + prefix);
-      if (chk && inp) {
-        chk.checked = (Number(inp.value) || 0) > 0;
-      }
-      recalcularTotalConExtras(prefix);
-    };
-
-    window.onCambioExtraMarco = function (prefix) {
+      if (chk && inp) chk.checked = (Number(inp.value) || 0) > 0;
       recalcularTotalConExtras(prefix);
     };
 
@@ -6917,8 +6846,22 @@
       else if (!chk.checked) sel.value = tipo === "Casco" ? "ESTANDAR" : "";
     }
 
-    function hidratarGrid(prefix, reg) {
-      if (!reg) return;
+    function hidratarBloque(prefix, reg) {
+      if (!reg) {
+        setEstadoPrenda(prefix, "Camisa", false, "");
+        setEstadoPrenda(prefix, "Bata", false, "");
+        setEstadoPrenda(prefix, "Playera", false, "");
+        setEstadoPrenda(prefix, "Casco", false, "ESTANDAR");
+        var cF0 = document.getElementById("chkExtraFoto_" + prefix);
+        var pF0 = document.getElementById("precioExtraFoto_" + prefix);
+        var cD0 = document.getElementById("chkExtraDiploma_" + prefix);
+        var pD0 = document.getElementById("precioExtraDiploma_" + prefix);
+        if (cF0) cF0.checked = false;
+        if (pF0) pF0.value = "";
+        if (cD0) cD0.checked = false;
+        if (pD0) pD0.value = "";
+        return;
+      }
       var tallaCam = String(reg.tallaCamisa || "").trim();
       var tieneCam = reg.incluyeCamisa !== undefined ? Boolean(reg.incluyeCamisa) : Boolean(tallaCam && tallaCam !== "-");
       setEstadoPrenda(prefix, "Camisa", tieneCam, tallaCam);
@@ -6941,31 +6884,16 @@
         inpED.value = chkED.checked && Number(reg.precioDiplomaMarco) > 0 ? Number(reg.precioDiplomaMarco) : "";
       }
 
-      var panelExt = document.getElementById("panel-extras-" + prefix);
-      var modalExt = panelExt ? (panelExt.closest(".fixed, [role='dialog']") || panelExt.parentElement) : null;
-      var inpMonto = buscarInputMontoTotal(modalExt);
+      var bloque = document.getElementById("bloque-integrado-" + prefix);
+      var modal = bloque ? bloque.closest(".fixed, [role='dialog'], .modal") : null;
+      var inpMonto = buscarInputMontoTotal(modal);
       if (inpMonto) {
         var sumaIni = (chkEF && chkEF.checked ? (Number(inpEF.value) || 0) : 0) + (chkED && chkED.checked ? (Number(inpED.value) || 0) : 0);
         inpMonto.dataset.extrasAplicados = String(sumaIni);
       }
     }
 
-    function limpiarGrid(prefix) {
-      setEstadoPrenda(prefix, "Camisa", false, "");
-      setEstadoPrenda(prefix, "Bata", false, "");
-      setEstadoPrenda(prefix, "Playera", false, "");
-      setEstadoPrenda(prefix, "Casco", false, "ESTANDAR");
-      var chkEF = document.getElementById("chkExtraFoto_" + prefix);
-      var inpEF = document.getElementById("precioExtraFoto_" + prefix);
-      if (chkEF) chkEF.checked = false;
-      if (inpEF) { inpEF.disabled = false; inpEF.value = ""; }
-      var chkED = document.getElementById("chkExtraDiploma_" + prefix);
-      var inpED = document.getElementById("precioExtraDiploma_" + prefix);
-      if (chkED) chkED.checked = false;
-      if (inpED) { inpED.disabled = false; inpED.value = ""; }
-    }
-
-    function leerGrid(prefix) {
+    function leerBloque(prefix) {
       var incCam = Boolean(document.getElementById("chkCamisa_" + prefix)?.checked);
       var tCam = incCam ? (document.getElementById("selTallaCamisa_" + prefix)?.value || "") : "";
       var incBat = Boolean(document.getElementById("chkBata_" + prefix)?.checked);
@@ -6995,54 +6923,70 @@
       };
     }
 
-    function buscarRegistroEnModal(modal) {
-      if (!modal) return alumnoEnEdicion;
-      var inputs = Array.from(modal.querySelectorAll("input"));
-      for (var i = 0; i < inputs.length; i++) {
-        var v = String(inputs[i].value || "").trim();
-        if (!v) continue;
-        var enc = cacheSaldos.find(function (s) {
-          return String(s.id || "") === v || String(s.alumno || "").trim().toLowerCase() === v.toLowerCase();
-        });
-        if (enc) return enc;
+    function buscarRegistroPorInputsOMemoria(modal) {
+      if (modal) {
+        var inputs = Array.from(modal.querySelectorAll("input"));
+        for (var i = 0; i < inputs.length; i++) {
+          var v = String(inputs[i].value || "").trim();
+          if (!v || v.length < 2) continue;
+          var encS = cacheSaldos.find(function (s) {
+            return String(s.id || "") === v || String(s.alumno || "").trim().toLowerCase() === v.toLowerCase();
+          });
+          if (encS) return encS;
+          var encA = cacheAlumnos.find(function (a) {
+            return String(a.id || "") === v || String(a.nombre || "").trim().toLowerCase() === v.toLowerCase();
+          });
+          if (encA) {
+            var salDeAlu = cacheSaldos.find(function (s) {
+              return String(s.alumno || "").trim().toLowerCase() === String(encA.nombre || "").trim().toLowerCase();
+            });
+            return salDeAlu || Object.assign({ alumno: encA.nombre, grupo: encA.grupo }, encA);
+          }
+        }
       }
       return alumnoEnEdicion;
     }
 
-    function asegurarPanelEnModalEditarAlumno() {
-      var modalesVisibles = Array.from(document.querySelectorAll(".fixed, [role='dialog']")).filter(function (el) {
-        return el.offsetParent !== null;
+    function esModalDeAlumnoOSaldo(modal) {
+      if (!modal) return false;
+      var txt = (modal.textContent || "").toLowerCase();
+      // Excluir modales de proveedores, órdenes de compra, egresos o login
+      if (txt.includes("orden de compra") || txt.includes("proveedor") || txt.includes("registrar egreso") || txt.includes("iniciar sesión")) {
+        return false;
+      }
+      var tieneGuardar = Array.from(modal.querySelectorAll("button")).some(function (b) {
+        return /guardar|actualizar|registrar/i.test(b.textContent || "");
       });
-      modalesVisibles.forEach(function (modal) {
-        if (modal.querySelector("[id^='panel-prendas-']")) return;
-        var txt = (modal.textContent || "").toLowerCase();
-        if (!txt.includes("editar") || (!txt.includes("alumno") && !txt.includes("teléfono") && !txt.includes("telefono") && !txt.includes("grupo"))) {
-          return;
-        }
-        var btnGuardar = Array.from(modal.querySelectorAll("button")).find(function (b) {
-          return /guardar|actualizar/i.test(b.textContent || "");
-        });
-        if (!btnGuardar || !btnGuardar.parentElement) return;
-        btnGuardar.parentElement.insertAdjacentHTML("beforebegin", construirHtmlPrendasYExtras("editar_alu"));
-        if (PANEL_PREFIXES.indexOf("editar_alu") === -1) PANEL_PREFIXES.push("editar_alu");
-      });
+      if (!tieneGuardar) return false;
+      return txt.includes("alumno") || txt.includes("paquete") || txt.includes("abono") || txt.includes("regalía") || txt.includes("regalia") || txt.includes("saldo") || txt.includes("teléfono") || txt.includes("telefono");
     }
 
-    function actualizarPanelesModales(forzarHidratar) {
-      asegurarPanelEnModalEditarAlumno();
-      PANEL_PREFIXES.forEach(function (prefix) {
-        var panel = document.getElementById("panel-prendas-" + prefix);
-        var panelExt = document.getElementById("panel-extras-" + prefix);
-        if (!panel) return;
-        var modal = panel.closest(".fixed, [role='dialog']") || panel.parentElement;
-        if (!modal || modal.offsetParent === null) {
-          delete panel.dataset.hid;
-          return;
-        }
-        var txtModal = (modal.textContent || "").toLowerCase();
-        var esModalNuevo = txtModal.includes("nuevo alumno") || txtModal.includes("registrar alumno");
-        var reg = esModalNuevo ? null : buscarRegistroEnModal(modal);
+    function procesarModalesVisibles() {
+      var candidatos = Array.from(document.querySelectorAll(".fixed, [role='dialog'], .modal")).filter(esVisible);
+      candidatos.forEach(function (modal) {
+        if (!esModalDeAlumnoOSaldo(modal)) return;
 
+        var bloque = modal.querySelector("[id^='bloque-integrado-']");
+        var prefix = bloque ? bloque.id.replace("bloque-integrado-", "") : null;
+
+        if (!bloque) {
+          var btnGuardar = Array.from(modal.querySelectorAll("button")).find(function (b) {
+            return /guardar|actualizar|registrar/i.test(b.textContent || "");
+          });
+          if (!btnGuardar || !btnGuardar.parentElement) return;
+
+          prefix = "mod_" + (++contadorBloques);
+          var footer = btnGuardar.parentElement;
+          // Si el botón está dentro de un contenedor flex de botones, insertar antes de ese contenedor
+          footer.insertAdjacentHTML("beforebegin", construirHtmlIntegrado(prefix));
+          bloque = document.getElementById("bloque-integrado-" + prefix);
+        }
+
+        var txtModal = (modal.textContent || "").toLowerCase();
+        var esNuevo = txtModal.includes("nuevo alumno") || txtModal.includes("registrar alumno");
+        var reg = esNuevo ? null : buscarRegistroPorInputsOMemoria(modal);
+
+        // Detectar línea de paquete para ocultar/mostrar prendas (Basic no lleva prendas, sí extras)
         var selects = Array.from(modal.querySelectorAll("select"));
         var selLinea = selects.find(function (s) {
           return !s.id.startsWith("selTalla") && /línea\s*(basic|deluxe|prime|elite)/i.test((s.value || "") + " " + (s.selectedOptions[0]?.textContent || ""));
@@ -7051,22 +6995,27 @@
           ? String(selLinea.value || selLinea.selectedOptions[0]?.textContent || "").toLowerCase()
           : (reg && reg.paquete ? String(reg.paquete).toLowerCase() : "");
 
-        panel.style.display = lineaVal.includes("basic") ? "none" : "block";
-        if (panelExt) panelExt.style.display = "block";
+        var panelPrendas = document.getElementById("panel-prendas-" + prefix);
+        if (panelPrendas) {
+          panelPrendas.style.display = lineaVal.includes("basic") ? "none" : "block";
+        }
 
-        if (forzarHidratar && !panel.dataset.hid) {
-          if (esModalNuevo) {
-            limpiarGrid(prefix);
-          } else if (reg) {
-            hidratarGrid(prefix, reg);
-          }
-          panel.dataset.hid = "1";
+        var claveHid = esNuevo ? "NUEVO" : (reg ? String(reg.id || reg.alumno) : "SIN_REG");
+        if (bloque && bloque.dataset.hid !== claveHid) {
+          hidratarBloque(prefix, reg);
+          bloque.dataset.hid = claveHid;
         }
       });
     }
 
+    // Observador inmediato de apertura/cierre de cualquier modal en el DOM
+    var observer = new MutationObserver(function () {
+      procesarModalesVisibles();
+    });
+    observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "style"] });
+
     document.addEventListener("change", function (e) {
-      if (e.target && e.target.tagName === "SELECT") actualizarPanelesModales(false);
+      if (e.target && e.target.tagName === "SELECT") procesarModalesVisibles();
     });
 
     document.addEventListener("click", function (e) {
@@ -7082,37 +7031,41 @@
             var nom = String(s.alumno || "").trim().toLowerCase();
             return nom.length >= 3 && txtFila.includes(nom);
           }) || null;
-          document.querySelectorAll("[id^='panel-prendas-']").forEach(function (p) { delete p.dataset.hid; });
+          document.querySelectorAll("[id^='bloque-integrado-']").forEach(function (b) { delete b.dataset.hid; });
         }
         if (txtBtn.includes("nuevo alumno")) {
           alumnoEnEdicion = null;
-          document.querySelectorAll("[id^='panel-prendas-']").forEach(function (p) { delete p.dataset.hid; });
+          document.querySelectorAll("[id^='bloque-integrado-']").forEach(function (b) { delete b.dataset.hid; });
         }
-        // Si guarda desde el modal de Editar Alumno (pestaña Alumnos), persistir vía PATCH
-        if (/guardar|actualizar/i.test(txtBtn)) {
-          var modal = btn.closest(".fixed, [role='dialog']") || btn.parentElement;
-          var panelEditAlu = modal ? modal.querySelector("#panel-prendas-editar_alu") : null;
-          if (panelEditAlu && panelEditAlu.offsetParent !== null) {
-            var regAlu = buscarRegistroEnModal(modal);
-            var inpNomAlu = modal.querySelector("input[type='text']");
-            var nombreFinal = (inpNomAlu && inpNomAlu.value.trim()) || (regAlu && regAlu.alumno) || "";
-            var prendasAlu = leerGrid("editar_alu");
-            origFetch("/api/alumnos/prendas", {
-              method: "PATCH",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify(Object.assign({
-                saldoId: regAlu ? regAlu.id : "",
-                alumno: nombreFinal,
-                grupo: regAlu ? regAlu.grupo : ""
-              }, prendasAlu))
-            }).then(function () {
-              if (regAlu) Object.assign(regAlu, prendasAlu);
-            }).catch(function () {});
+
+        // Al hacer clic en Guardar / Actualizar dentro de cualquier modal con nuestro bloque, persistir vía PATCH
+        if (/guardar|actualizar|registrar/i.test(txtBtn)) {
+          var modal = btn.closest(".fixed, [role='dialog'], .modal");
+          var bloqueAct = modal && esVisible(modal) ? modal.querySelector("[id^='bloque-integrado-']") : null;
+          if (bloqueAct) {
+            var pref = bloqueAct.id.replace("bloque-integrado-", "");
+            var regAlu = buscarRegistroPorInputsOMemoria(modal);
+            var inpNom = modal.querySelector("input[type='text']");
+            var nombreFinal = (inpNom && inpNom.value.trim()) || (regAlu && regAlu.alumno) || "";
+            var datosPrendas = leerBloque(pref);
+            if (nombreFinal || (regAlu && regAlu.id)) {
+              origFetch("/api/alumnos/prendas", {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(Object.assign({
+                  saldoId: regAlu ? (regAlu.id || "") : "",
+                  alumno: nombreFinal,
+                  grupo: regAlu ? (regAlu.grupo || "") : ""
+                }, datosPrendas))
+              }).then(function () {
+                if (regAlu) Object.assign(regAlu, datosPrendas);
+              }).catch(function () {});
+            }
           }
         }
       }
-      setTimeout(function () { actualizarPanelesModales(true); }, 70);
-      setTimeout(function () { actualizarPanelesModales(true); }, 220);
+      setTimeout(procesarModalesVisibles, 40);
+      setTimeout(procesarModalesVisibles, 180);
     }, true);
 
     window.fetch = async function (resource, config) {
@@ -7122,34 +7075,32 @@
       if (url.includes("/api/datos") && method === "POST" && config && config.body) {
         try {
           var bodyObj = JSON.parse(config.body);
-          if (Array.isArray(bodyObj.saldos) && bodyObj.saldos.length > 0) {
-            var prefixVis = PANEL_PREFIXES.find(function (p) {
-              var elP = document.getElementById("panel-prendas-" + p);
-              var elE = document.getElementById("panel-extras-" + p);
-              return (elP && elP.offsetParent !== null) || (elE && elE.offsetParent !== null);
-            });
-            if (prefixVis) {
-              var panelRef = document.getElementById("panel-extras-" + prefixVis) || document.getElementById("panel-prendas-" + prefixVis);
-              var modal = panelRef ? (panelRef.closest(".fixed, [role='dialog']") || panelRef.parentElement) : null;
-              var regRef = buscarRegistroEnModal(modal);
-              var target = null;
-              if (regRef && regRef.id) {
-                target = bodyObj.saldos.find(function (s) { return String(s.id || "") === String(regRef.id); });
+          var modalVis = Array.from(document.querySelectorAll(".fixed, [role='dialog'], .modal")).find(function (m) {
+            return esVisible(m) && m.querySelector("[id^='bloque-integrado-']");
+          });
+          if (modalVis && Array.isArray(bodyObj.saldos) && bodyObj.saldos.length > 0) {
+            var bloqueVis = modalVis.querySelector("[id^='bloque-integrado-']");
+            var prefVis = bloqueVis.id.replace("bloque-integrado-", "");
+            var regVis = buscarRegistroPorInputsOMemoria(modalVis);
+            var target = null;
+            if (regVis && regVis.id) {
+              target = bodyObj.saldos.find(function (s) { return String(s.id || "") === String(regVis.id); });
+            }
+            if (!target) {
+              var inputs = Array.from(modalVis.querySelectorAll("input"));
+              for (var i = 0; i < inputs.length; i++) {
+                var val = String(inputs[i].value || "").trim();
+                if (!val) continue;
+                target = bodyObj.saldos.find(function (s) {
+                  return String(s.id || "") === val || String(s.alumno || "").trim().toLowerCase() === val.toLowerCase();
+                });
+                if (target) break;
               }
-              if (!target && modal) {
-                var inputs = Array.from(modal.querySelectorAll("input"));
-                for (var i = 0; i < inputs.length; i++) {
-                  var val = String(inputs[i].value || "").trim();
-                  if (!val) continue;
-                  target = bodyObj.saldos.find(function (s) { return String(s.id || "") === val || String(s.alumno || "").trim().toLowerCase() === val.toLowerCase(); });
-                  if (target) break;
-                }
-              }
-              if (!target) target = bodyObj.saldos[bodyObj.saldos.length - 1];
-              if (target) {
-                Object.assign(target, leerGrid(prefixVis));
-                config.body = JSON.stringify(bodyObj);
-              }
+            }
+            if (!target) target = bodyObj.saldos[bodyObj.saldos.length - 1];
+            if (target) {
+              Object.assign(target, leerBloque(prefVis));
+              config.body = JSON.stringify(bodyObj);
             }
           }
         } catch (err) {}
@@ -7161,9 +7112,8 @@
         try {
           var clone = response.clone();
           var data = await clone.json();
-          if (data && Array.isArray(data.saldos)) {
-            cacheSaldos = data.saldos;
-          }
+          if (data && Array.isArray(data.saldos)) cacheSaldos = data.saldos;
+          if (data && Array.isArray(data.alumnos)) cacheAlumnos = data.alumnos;
         } catch (err) {}
       }
       return response;
