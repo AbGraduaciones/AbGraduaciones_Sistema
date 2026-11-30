@@ -410,35 +410,6 @@
           </table>
         </div>
       </div>
-<div id="card-egresos-proveedores-grupo" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 mt-6">
-  <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-    <div>
-      <span class="inline-block text-[11px] font-extrabold uppercase tracking-wider text-rose-700 bg-rose-50 border border-rose-200 px-2.5 py-0.5 rounded-full">Control de Compras y Proveedores</span>
-      <h3 class="text-lg font-extrabold text-slate-900 mt-1">💸 Totales de Egresos por Grupo (Proveedores y Compras)</h3>
-      <p class="text-xs text-slate-500">Desglose de órdenes de compra por proveedor y egresos operativos directos descontados por generación.</p>
-    </div>
-    <div class="flex items-center gap-2 flex-wrap">
-      <select id="sel-modo-egresos-prov" onchange="window.renderizarEgresosProveedoresGrupo()" class="px-3 py-2 text-xs font-bold text-slate-700 bg-slate-50 border border-slate-200 rounded-xl">
-        <option value="total">Ver Total Órdenes Comprometidas</option>
-        <option value="pagado">Ver Solo Abonado / Pagado</option>
-      </select>
-      <button type="button" onclick="cargarRentabilidadGrupos()" class="px-3 py-2 text-xs font-bold text-slate-800 bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded-xl transition-all">
-        🔄 Actualizar
-      </button>
-    </div>
-  </div>
-  <div id="pills-resumen-proveedores" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 mb-4"></div>
-  <div class="overflow-x-auto border border-slate-200 rounded-xl">
-    <table class="w-full text-left border-collapse text-xs">
-      <thead id="thead-egresos-proveedores"></thead>
-      <tbody id="tbody-egresos-proveedores" class="divide-y divide-slate-100">
-        <tr><td class="py-6 text-center text-slate-400">Cargando egresos por proveedor y grupo...</td></tr>
-      </tbody>
-      <tfoot id="tfoot-egresos-proveedores" class="bg-slate-900 text-white font-extrabold"></tfoot>
-    </table>
-  </div>
-</div>
-<!-- FIN CARD EGRESOS PROVEEDORES GRUPO -->
 </div>
 
       <!-- TAB 3: CATÁLOGO MAESTRO Y STOCK FÍSICO -->
@@ -7153,6 +7124,7 @@
   (function () {
     var cacheDatosApp = { saldos: [], egresos: [] };
     var filtroFechaManual = false;
+    var cargandoRent = false;
     var origFetch = window.fetch;
 
     function fmtMX(val) {
@@ -7165,69 +7137,98 @@
       return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     }
 
-    // Ubicar exactamente la fila de KPIs dentro de la tarjeta blanca CORTE Y SUBTOTALES POR FECHA
-    // sin tocar nunca el contenedor flex del encabezado del Dashboard
-    function localizarAnclaDentroDeTarjetaCorte() {
-      var nodos = Array.from(document.querySelectorAll("div, p, span, h3, h4"));
-      var kpiNeto = nodos.find(function (el) {
-        return el.children.length === 0 && /neto\s+del\s+periodo/i.test(el.textContent || "");
+    // Encuentra exactamente la tarjeta blanca "CORTE Y SUBTOTALES POR FECHA"
+    function localizarTarjetaCorte() {
+      var todos = Array.from(document.querySelectorAll("*"));
+      var nodoTitulo = todos.find(function (el) {
+        if (el.children.length > 3) return false;
+        var t = (el.textContent || "").replace(/\s+/g, " ").trim().toLowerCase();
+        return t.includes("corte y subtotales por fecha") && t.length < 120;
       });
-      if (!kpiNeto) return null;
+      if (!nodoTitulo) return null;
 
-      // Subir hasta encontrar la fila que contiene INGRESOS DEL PERIODO, GASTOS DEL PERIODO y NETO DEL PERIODO
-      var filaKpis = kpiNeto.parentElement;
-      while (filaKpis && filaKpis !== document.body) {
-        var txt = (filaKpis.textContent || "").toLowerCase();
-        if (txt.includes("ingresos del periodo") && txt.includes("gastos del periodo") && txt.includes("neto del periodo")) {
-          break;
-        }
-        filaKpis = filaKpis.parentElement;
-      }
-
-      // Encontrar también la tarjeta blanca contenedora (sin llegar al contenedor de "Dashboard General")
-      var tarjetaCorte = filaKpis ? filaKpis.parentElement : null;
-      while (tarjetaCorte && tarjetaCorte !== document.body) {
-        var tCard = (tarjetaCorte.textContent || "").toLowerCase();
+      var card = nodoTitulo.parentElement;
+      while (card && card !== document.body) {
+        var tCard = (card.textContent || "").toLowerCase();
         if (tCard.includes("dashboard general")) {
-          tarjetaCorte = null;
-          break;
+          return nodoTitulo.closest("div.bg-white, div.rounded-2xl, div.rounded-xl, section") || nodoTitulo.parentElement;
         }
-        if (tCard.includes("corte y subtotales por fecha") && tCard.includes("ingresos del periodo")) {
-          break;
+        if (tCard.includes("corte y subtotales por fecha") && (tCard.includes("ingresos del periodo") || tCard.includes("todo"))) {
+          return card;
         }
-        tarjetaCorte = tarjetaCorte.parentElement;
+        card = card.parentElement;
       }
-
-      return { filaKpis: filaKpis, tarjetaCorte: tarjetaCorte };
+      return nodoTitulo.parentElement;
     }
 
-    function asegurarOrdenDeTarjetasDashboard() {
-      var ancla = localizarAnclaDentroDeTarjetaCorte();
-      var cardEgresos = document.getElementById("card-egresos-proveedores-grupo");
-      var cardRent = document.getElementById("card-rentabilidad-grupos");
-      if (!ancla || !ancla.tarjetaCorte || !cardEgresos) return;
-
-      // Ubicar el bloque de fila superior donde vive la tarjeta de Corte para insertar debajo a ancho completo
-      var bloqueFilaCorte = ancla.tarjetaCorte;
-      while (bloqueFilaCorte.parentElement && bloqueFilaCorte.parentElement !== document.body) {
-        var parentCls = String(bloqueFilaCorte.parentElement.className || "");
-        if (parentCls.includes("grid") || parentCls.includes("flex-row") || parentCls.includes("lg:grid-cols")) {
-          bloqueFilaCorte = bloqueFilaCorte.parentElement;
-          break;
+    // Encuentra la vista principal del Dashboard donde van las tarjetas a ancho completo
+    function localizarContenedorVistaDashboard(tarjetaCorte) {
+      if (!tarjetaCorte) return null;
+      var curr = tarjetaCorte.parentElement;
+      while (curr && curr !== document.body) {
+        var t = (curr.textContent || "").toLowerCase();
+        if (t.includes("dashboard general")) {
+          return curr;
         }
-        bloqueFilaCorte = bloqueFilaCorte.parentElement;
+        curr = curr.parentElement;
       }
+      return tarjetaCorte.parentElement;
+    }
 
-      if (bloqueFilaCorte && bloqueFilaCorte.parentElement && !bloqueFilaCorte.dataset.cardsReubicadas) {
-        bloqueFilaCorte.insertAdjacentElement("afterend", cardEgresos);
-        if (cardRent) cardEgresos.insertAdjacentElement("afterend", cardRent);
-        bloqueFilaCorte.dataset.cardsReubicadas = "1";
-      }
+    function asegurarTarjetaEgresosProveedores() {
+      var existente = document.getElementById("card-egresos-proveedores-grupo");
+      if (existente) return existente;
+
+      var tarjetaCorte = localizarTarjetaCorte();
+      var vistaDash = localizarContenedorVistaDashboard(tarjetaCorte);
+      if (!vistaDash) return null;
+
+      var card = document.createElement("div");
+      card.id = "card-egresos-proveedores-grupo";
+      card.className = "w-full bg-white rounded-2xl border border-slate-200 shadow-sm p-5 mt-6";
+      card.innerHTML = [
+        '<div class="flex flex-wrap items-center justify-between gap-3 mb-4">',
+        '  <div>',
+        '    <span class="inline-block text-[11px] font-extrabold uppercase tracking-wider text-rose-700 bg-rose-50 border border-rose-200 px-2.5 py-0.5 rounded-full">Control de Compras y Proveedores</span>',
+        '    <h3 class="text-lg font-extrabold text-slate-900 mt-1">💸 Totales de Egresos por Grupo (Proveedores y Compras)</h3>',
+        '    <p class="text-xs text-slate-500">Desglose de órdenes de compra por proveedor y egresos operativos directos descontados por generación.</p>',
+        '  </div>',
+        '  <div class="flex items-center gap-2 flex-wrap">',
+        '    <select id="sel-modo-egresos-prov" onchange="window.renderizarEgresosProveedoresGrupo()" class="px-3 py-2 text-xs font-bold text-slate-700 bg-slate-50 border border-slate-200 rounded-xl">',
+        '      <option value="total">Ver Total Órdenes Comprometidas</option>',
+        '      <option value="pagado">Ver Solo Abonado / Pagado</option>',
+        '    </select>',
+        '    <button type="button" onclick="window.refrescarDashboardCompleto()" class="px-3 py-2 text-xs font-bold text-slate-800 bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded-xl transition-all">',
+        '      🔄 Actualizar',
+        '    </button>',
+        '  </div>',
+        '</div>',
+        '<div id="pills-resumen-proveedores" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 mb-4"></div>',
+        '<div class="overflow-x-auto border border-slate-200 rounded-xl">',
+        '  <table class="w-full text-left border-collapse text-xs">',
+        '    <thead id="thead-egresos-proveedores"></thead>',
+        '    <tbody id="tbody-egresos-proveedores" class="divide-y divide-slate-100">',
+        '      <tr><td class="py-6 text-center text-slate-400">Cargando egresos por proveedor y grupo...</td></tr>',
+        '    </tbody>',
+        '    <tfoot id="tfoot-egresos-proveedores" class="bg-slate-900 text-white font-extrabold"></tfoot>',
+        '  </table>',
+        '</div>'
+      ].join("");
+
+      vistaDash.appendChild(card);
+      return card;
     }
 
     window.renderizarEgresosProveedoresGrupo = function () {
-      asegurarOrdenDeTarjetasDashboard();
-      var datos = window.datosRentabilidadCache || { grupos: [], totales: null, proveedores: [], ordenes: [] };
+      var card = asegurarTarjetaEgresosProveedores();
+      if (!card) return;
+
+      var datos = window.datosRentabilidadCache;
+      if (!datos) {
+        window.refrescarDashboardCompleto();
+        return;
+      }
+
       var thead = document.getElementById("thead-egresos-proveedores");
       var tbody = document.getElementById("tbody-egresos-proveedores");
       var tfoot = document.getElementById("tfoot-egresos-proveedores");
@@ -7268,14 +7269,12 @@
       thCols.push('<th class="py-3 px-3 text-right whitespace-nowrap bg-emerald-50 text-emerald-900">Utilidad (Cobrado - Egresos)</th>');
       thead.innerHTML = '<tr class="bg-slate-50 border-b border-slate-200 text-[10px] font-extrabold uppercase text-slate-600">' + thCols.join("") + '</tr>';
 
-      var soloActivos = document.getElementById("chk-rentabilidad-activos")?.checked;
       var listaGrupos = Array.isArray(datos.grupos) ? datos.grupos : [];
-      if (soloActivos) {
-        listaGrupos = listaGrupos.filter(function (g) { return g.alumnos > 0 || g.cobrado > 0 || g.costoTotal > 0; });
-      }
+      var activos = listaGrupos.filter(function (g) { return g.alumnos > 0 || g.cobrado > 0 || g.costoTotal > 0; });
+      if (activos.length > 0) listaGrupos = activos;
 
       if (!listaGrupos.length) {
-        tbody.innerHTML = '<tr><td colspan="' + (provs.length + 4) + '" class="py-6 text-center text-slate-400">No hay egresos ni grupos activos registrados todavía.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="' + (provs.length + 4) + '" class="py-6 text-center text-slate-400">No hay egresos ni grupos registrados todavía.</td></tr>';
         tfoot.innerHTML = "";
         return;
       }
@@ -7326,26 +7325,23 @@
     };
 
     window.actualizarDescuentoCortePorFecha = function () {
-      var ancla = localizarAnclaDentroDeTarjetaCorte();
-      if (!ancla || !ancla.filaKpis) return;
+      var tarjetaCorte = localizarTarjetaCorte();
+      if (!tarjetaCorte) return;
 
-      // Limpiar cualquier instancia previa mal ubicada fuera de la tarjeta de Corte
-      var previoMalUbicado = document.getElementById("bloque-descuento-proveedores-corte");
-      if (previoMalUbicado && ancla.tarjetaCorte && !ancla.tarjetaCorte.contains(previoMalUbicado)) {
-        previoMalUbicado.remove();
+      var datos = window.datosRentabilidadCache;
+      if (!datos) {
+        window.refrescarDashboardCompleto();
+        return;
       }
 
-      var datos = window.datosRentabilidadCache || { ordenes: [], totales: null };
       var ordenes = Array.isArray(datos.ordenes) ? datos.ordenes : [];
-
-      // Detectar si el botón "Todo" está seleccionado dentro de la tarjeta de Corte
-      var botonesCorte = ancla.tarjetaCorte ? Array.from(ancla.tarjetaCorte.querySelectorAll("button")) : [];
+      var botonesCorte = Array.from(tarjetaCorte.querySelectorAll("button"));
       var btnTodo = botonesCorte.find(function (b) { return /^todo$/i.test((b.textContent || "").trim()); });
       var todoActivo = btnTodo && /bg-slate-900|bg-blue-|bg-indigo-|text-white/.test(String(btnTodo.className || ""));
 
-      var dateInputs = ancla.tarjetaCorte ? Array.from(ancla.tarjetaCorte.querySelectorAll("input[type='date']")) : [];
-      var fInicio = (!todoActivo || filtroFechaManual) && dateInputs[0] ? String(dateInputs[0].value || "").trim() : "";
-      var fFin = (!todoActivo || filtroFechaManual) && dateInputs[1] ? String(dateInputs[1].value || "").trim() : "";
+      var dateInputs = Array.from(tarjetaCorte.querySelectorAll("input[type='date']"));
+      var fInicio = (!todoActivo && filtroFechaManual) && dateInputs[0] ? String(dateInputs[0].value || "").trim() : "";
+      var fFin = (!todoActivo && filtroFechaManual) && dateInputs[1] ? String(dateInputs[1].value || "").trim() : "";
 
       var dentroDeRango = function (fechaStr) {
         if (!fInicio && !fFin) return true;
@@ -7356,7 +7352,6 @@
         return true;
       };
 
-      // 1. Ingresos del periodo
       var totalIngresosCorte = 0;
       (cacheDatosApp.saldos || []).forEach(function (s) {
         var pagos = Array.isArray(s.pagos) ? s.pagos : [];
@@ -7372,7 +7367,6 @@
         totalIngresosCorte = Number(datos.totales.cobrado) || 0;
       }
 
-      // 2. Egresos operativos directos en el rango
       var totalEgresosDirectosCorte = 0;
       (cacheDatosApp.egresos || []).forEach(function (eg) {
         var cat = String(eg.categoria || "").toLowerCase();
@@ -7383,7 +7377,6 @@
         }
       });
 
-      // 3. Órdenes de compra / proveedores en el rango
       var totalComprasCorte = 0;
       var porFechaCompras = {};
       ordenes.forEach(function (ord) {
@@ -7403,7 +7396,7 @@
         boxCorte = document.createElement("div");
         boxCorte.id = "bloque-descuento-proveedores-corte";
         boxCorte.className = "w-full mt-3 pt-3 border-t border-slate-200";
-        ancla.filaKpis.insertAdjacentElement("afterend", boxCorte);
+        tarjetaCorte.appendChild(boxCorte);
       }
 
       var fechasOrdenadas = Object.keys(porFechaCompras).sort().reverse();
@@ -7438,11 +7431,23 @@
       ].join("");
     };
 
-    var origRenderRent = window.renderizarRentabilidadGrupos;
-    window.renderizarRentabilidadGrupos = function () {
-      if (typeof origRenderRent === "function") origRenderRent();
-      window.renderizarEgresosProveedoresGrupo();
-      window.actualizarDescuentoCortePorFecha();
+    window.refrescarDashboardCompleto = async function () {
+      if (cargandoRent) return;
+      cargandoRent = true;
+      try {
+        var res = await origFetch("/api/rentabilidad-grupos");
+        if (res.ok) {
+          var data = await res.json();
+          if (data && data.ok) {
+            window.datosRentabilidadCache = data;
+            window.renderizarEgresosProveedoresGrupo();
+            window.actualizarDescuentoCortePorFecha();
+          }
+        }
+      } catch (e) {
+      } finally {
+        cargandoRent = false;
+      }
     };
 
     document.addEventListener("change", function (e) {
@@ -7458,7 +7463,11 @@
         var t = (btn.textContent || "").trim().toLowerCase();
         if (t === "todo") filtroFechaManual = false;
         if (t === "hoy" || t.includes("7 días") || t.includes("este mes")) filtroFechaManual = true;
-        setTimeout(window.actualizarDescuentoCortePorFecha, 120);
+        if (t.includes("dashboard")) {
+          setTimeout(window.refrescarDashboardCompleto, 120);
+        } else {
+          setTimeout(window.actualizarDescuentoCortePorFecha, 120);
+        }
       }
     });
 
@@ -7472,30 +7481,21 @@
           if (d1) {
             if (Array.isArray(d1.saldos)) cacheDatosApp.saldos = d1.saldos;
             if (Array.isArray(d1.egresos)) cacheDatosApp.egresos = d1.egresos;
-            setTimeout(window.actualizarDescuentoCortePorFecha, 100);
-          }
-        }
-        if (url.includes("/api/rentabilidad-grupos")) {
-          var clone2 = response.clone();
-          var d2 = await clone2.json();
-          if (d2 && d2.ok) {
-            window.datosRentabilidadCache = d2;
             setTimeout(function () {
-              window.renderizarEgresosProveedoresGrupo();
-              window.actualizarDescuentoCortePorFecha();
-            }, 80);
+              if (!window.datosRentabilidadCache) window.refrescarDashboardCompleto();
+              else {
+                window.renderizarEgresosProveedoresGrupo();
+                window.actualizarDescuentoCortePorFecha();
+              }
+            }, 100);
           }
         }
       } catch (err) {}
       return response;
     };
 
-    document.addEventListener("DOMContentLoaded", function () {
-      setTimeout(function () {
-        if (typeof cargarRentabilidadGrupos === "function") cargarRentabilidadGrupos();
-        window.actualizarDescuentoCortePorFecha();
-      }, 350);
-    });
+    setTimeout(window.refrescarDashboardCompleto, 350);
+    setTimeout(window.refrescarDashboardCompleto, 1400);
   })();
 </script>
 </body>

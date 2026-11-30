@@ -2519,7 +2519,7 @@ app.get('/api/rentabilidad-grupos', requireAuth, async (req, res) => {
       const provNomStr = ord.proveedorId && ord.proveedorId.nombre ? ord.proveedorId.nombre : 'Proveedor';
       const totalOrd = Number(ord.totalOrden) || 0;
       const pagadoOrd = Number(ord.montoPagado) || 0;
-      const fechaOrd = fmtFechaMX(ord.fechaOrden || ord.createdAt);
+      const fechaOrd = fmtFechaMX(ord.fechaOrden || ord.fecha || ord.createdAt || ord.updatedAt);
 
       if (!listaProveedores.some((p) => p.id === provIdStr) && provIdStr !== 'SIN_PROV') {
         listaProveedores.push({ id: provIdStr, nombre: provNomStr, categoria: 'general' });
