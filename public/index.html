@@ -6763,342 +6763,93 @@
   </script>
 
   
-  <div id="modal-prendas-rapido" style="display:none; position:fixed; inset:0; z-index:9999; background:rgba(15,23,42,.65); align-items:center; justify-content:center; padding:16px;">
-  <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-lg w-full p-5">
-    <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-      <div>
-        <span class="text-[10px] font-extrabold uppercase tracking-wider text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full">Edición Rápida de Tallas</span>
-        <h3 id="titulo-modal-prendas-rapido" class="text-base font-extrabold text-slate-900 mt-1">Prendas y Casco del Alumno</h3>
-        <p id="subtitulo-modal-prendas-rapido" class="text-xs text-slate-500"></p>
-      </div>
-      <button type="button" onclick="cerrarModalPrendasRapido()" class="text-slate-400 hover:text-slate-700 text-xl font-bold px-2">✕</button>
-    </div>
-<div id="panel-prendas-rapido" class="mt-3 p-3 bg-slate-50 border border-blue-200 rounded-xl space-y-2.5">
-  <div class="flex items-center justify-between flex-wrap gap-1">
-    <span class="text-[11px] font-extrabold uppercase tracking-wider text-blue-900">👕 Prendas y Casco (Deluxe / Prime / Elite)</span>
-    <span class="text-[10px] font-semibold text-slate-500">No aplica en Línea Basic</span>
-  </div>
-  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-    <div class="p-2 bg-white border border-slate-200 rounded-lg">
-      <label class="flex items-center gap-2 text-xs font-bold text-slate-800 cursor-pointer">
-        <input type="checkbox" id="chkCamisa_rapido" class="w-4 h-4 accent-blue-600" onchange="document.getElementById('selTallaCamisa_rapido').disabled = !this.checked">
-        <span>👔 Camisa ($400)</span>
-      </label>
-      <select id="selTallaCamisa_rapido" disabled class="w-full mt-1.5 p-1.5 bg-slate-50 border border-slate-200 rounded text-xs font-semibold text-slate-700 disabled:opacity-50">
-        <option value="">Talla camisa...</option>
-        <option value="XS">XS (Extra Chica)</option><option value="CH">CH (Chica)</option><option value="M">M (Mediana)</option><option value="G">G (Grande)</option><option value="XG">XG (Extra Grande)</option><option value="XXL">XXL</option>
-      </select>
-    </div>
-    <div class="p-2 bg-indigo-50/70 border border-indigo-200 rounded-lg">
-      <label class="flex items-center gap-2 text-xs font-bold text-indigo-900 cursor-pointer">
-        <input type="checkbox" id="chkBata_rapido" class="w-4 h-4 accent-indigo-600" onchange="document.getElementById('selTallaBata_rapido').disabled = !this.checked">
-        <span>🥼 Bata ($450)</span>
-      </label>
-      <select id="selTallaBata_rapido" disabled class="w-full mt-1.5 p-1.5 bg-white border border-indigo-200 rounded text-xs font-semibold text-slate-700 disabled:opacity-50">
-        <option value="">Talla bata...</option>
-        <option value="XS">XS (Extra Chica)</option><option value="CH">CH (Chica)</option><option value="M">M (Mediana)</option><option value="G">G (Grande)</option><option value="XG">XG (Extra Grande)</option><option value="XXL">XXL</option>
-      </select>
-    </div>
-    <div class="p-2 bg-sky-50/70 border border-sky-200 rounded-lg">
-      <label class="flex items-center gap-2 text-xs font-bold text-sky-900 cursor-pointer">
-        <input type="checkbox" id="chkPlayera_rapido" class="w-4 h-4 accent-sky-600" onchange="document.getElementById('selTallaPlayera_rapido').disabled = !this.checked">
-        <span>👕 Playera ($140)</span>
-      </label>
-      <select id="selTallaPlayera_rapido" disabled class="w-full mt-1.5 p-1.5 bg-white border border-sky-200 rounded text-xs font-semibold text-slate-700 disabled:opacity-50">
-        <option value="">Talla playera...</option>
-        <option value="XS">XS (Extra Chica)</option><option value="CH">CH (Chica)</option><option value="M">M (Mediana)</option><option value="G">G (Grande)</option><option value="XG">XG (Extra Grande)</option><option value="XXL">XXL</option>
-      </select>
-    </div>
-    <div class="p-2 bg-amber-50/70 border border-amber-200 rounded-lg">
-      <label class="flex items-center gap-2 text-xs font-bold text-amber-900 cursor-pointer">
-        <input type="checkbox" id="chkCasco_rapido" class="w-4 h-4 accent-amber-600" onchange="document.getElementById('selTallaCasco_rapido').disabled = !this.checked">
-        <span>⛑️ Casco ($120)</span>
-      </label>
-      <select id="selTallaCasco_rapido" disabled class="w-full mt-1.5 p-1.5 bg-white border border-amber-200 rounded text-xs font-semibold text-slate-700 disabled:opacity-50">
-        <option value="ESTANDAR">Talla Estándar</option><option value="CH">CH (Chica)</option><option value="M">M (Mediana)</option><option value="G">G (Grande)</option><option value="XG">XG (Extra Grande)</option>
-      </select>
-    </div>
-  </div>
-</div>
-<!-- FIN PANEL PRENDAS rapido -->
-<div id="panel-extras-rapido" class="mt-2.5 p-3 bg-emerald-50/70 border border-emerald-200 rounded-xl space-y-2">
-  <div class="flex items-center justify-between flex-wrap gap-1">
-    <span class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-900">➕ Extras Adicionales (Con costo extra al alumno)</span>
-    <span class="text-[10px] font-semibold text-emerald-700">Se suma al total del alumno</span>
-  </div>
-  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-    <div class="p-2 bg-white border border-emerald-200 rounded-lg">
-      <label class="flex items-center gap-2 text-xs font-bold text-slate-800 cursor-pointer">
-        <input type="checkbox" id="chkExtraFoto_rapido" class="w-4 h-4 accent-emerald-600" onchange="window.onToggleExtraMarco('rapido', 'Foto')">
-        <span>🖼️ Foto de agradecimiento con marco</span>
-      </label>
-      <div class="relative mt-1.5">
-        <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500">$</span>
-        <input type="number" min="0" step="10" id="precioExtraFoto_rapido" placeholder="Precio extra ($)" oninput="window.onInputPrecioExtraMarco('rapido', 'Foto')" class="w-full pl-6 pr-2 py-1.5 bg-white border border-emerald-300 rounded text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500">
-      </div>
-    </div>
-    <div class="p-2 bg-white border border-emerald-200 rounded-lg">
-      <label class="flex items-center gap-2 text-xs font-bold text-slate-800 cursor-pointer">
-        <input type="checkbox" id="chkExtraDiploma_rapido" class="w-4 h-4 accent-emerald-600" onchange="window.onToggleExtraMarco('rapido', 'Diploma')">
-        <span>📜 Diploma con marco</span>
-      </label>
-      <div class="relative mt-1.5">
-        <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500">$</span>
-        <input type="number" min="0" step="10" id="precioExtraDiploma_rapido" placeholder="Precio extra ($)" oninput="window.onInputPrecioExtraMarco('rapido', 'Diploma')" class="w-full pl-6 pr-2 py-1.5 bg-white border border-emerald-300 rounded text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500">
-      </div>
-    </div>
-  </div>
-</div>
-</div>
-    <div class="flex justify-end gap-2 mt-4 pt-3 border-t border-slate-100">
-      <button type="button" onclick="cerrarModalPrendasRapido()" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50">Cancelar</button>
-      <button type="button" id="btn-guardar-prendas-rapido" onclick="guardarModalPrendasRapido()" class="px-5 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-xs font-extrabold text-white shadow">💾 Guardar Prendas</button>
-    </div>
-  </div>
-</div>
-<!-- FIN MODAL PRENDAS RAPIDO -->
-<script id="script-cuatro-prendas">
+  <script id="script-cuatro-prendas">
   (function () {
     var PANEL_PREFIXES = ["prendas_0"];
     var cacheSaldos = [];
-    var registroRapidoActual = null;
+    var alumnoEnEdicion = null;
     var origFetch = window.fetch;
 
-    function setEstadoPrenda(prefix, tipo, activo, talla) {
-      var chk = document.getElementById("chk" + tipo + "_" + prefix);
-      var sel = document.getElementById("selTalla" + tipo + "_" + prefix);
-      if (!chk || !sel) return;
-      chk.checked = Boolean(activo);
-      sel.disabled = !chk.checked;
-      if (talla) sel.value = talla;
-      else if (!chk.checked) sel.value = tipo === "Casco" ? "ESTANDAR" : "";
+    function construirHtmlPrendasYExtras(prefix) {
+      return [
+        '<div id="panel-prendas-' + prefix + '" class="mt-3 p-3 bg-slate-50 border border-blue-200 rounded-xl space-y-2.5">',
+        '  <div class="flex items-center justify-between flex-wrap gap-1">',
+        '    <span class="text-[11px] font-extrabold uppercase tracking-wider text-blue-900">👕 Prendas y Casco (Deluxe / Prime / Elite)</span>',
+        '    <span class="text-[10px] font-semibold text-slate-500">No aplica en Línea Basic</span>',
+        '  </div>',
+        '  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">',
+        '    <div class="p-2 bg-white border border-slate-200 rounded-lg">',
+        '      <label class="flex items-center gap-2 text-xs font-bold text-slate-800 cursor-pointer">',
+        '        <input type="checkbox" id="chkCamisa_' + prefix + '" class="w-4 h-4 accent-blue-600" onchange="document.getElementById(\'selTallaCamisa_' + prefix + '\').disabled = !this.checked">',
+        '        <span>👔 Camisa ($400)</span>',
+        '      </label>',
+        '      <select id="selTallaCamisa_' + prefix + '" disabled class="w-full mt-1.5 p-1.5 bg-slate-50 border border-slate-200 rounded text-xs font-semibold text-slate-700 disabled:opacity-50">',
+        '        <option value="">Talla camisa...</option>',
+        '        <option value="XS">XS (Extra Chica)</option><option value="CH">CH (Chica)</option><option value="M">M (Mediana)</option><option value="G">G (Grande)</option><option value="XG">XG (Extra Grande)</option><option value="XXL">XXL</option>',
+        '      </select>',
+        '    </div>',
+        '    <div class="p-2 bg-indigo-50/70 border border-indigo-200 rounded-lg">',
+        '      <label class="flex items-center gap-2 text-xs font-bold text-indigo-900 cursor-pointer">',
+        '        <input type="checkbox" id="chkBata_' + prefix + '" class="w-4 h-4 accent-indigo-600" onchange="document.getElementById(\'selTallaBata_' + prefix + '\').disabled = !this.checked">',
+        '        <span>🥼 Bata ($450)</span>',
+        '      </label>',
+        '      <select id="selTallaBata_' + prefix + '" disabled class="w-full mt-1.5 p-1.5 bg-white border border-indigo-200 rounded text-xs font-semibold text-slate-700 disabled:opacity-50">',
+        '        <option value="">Talla bata...</option>',
+        '        <option value="XS">XS (Extra Chica)</option><option value="CH">CH (Chica)</option><option value="M">M (Mediana)</option><option value="G">G (Grande)</option><option value="XG">XG (Extra Grande)</option><option value="XXL">XXL</option>',
+        '      </select>',
+        '    </div>',
+        '    <div class="p-2 bg-sky-50/70 border border-sky-200 rounded-lg">',
+        '      <label class="flex items-center gap-2 text-xs font-bold text-sky-900 cursor-pointer">',
+        '        <input type="checkbox" id="chkPlayera_' + prefix + '" class="w-4 h-4 accent-sky-600" onchange="document.getElementById(\'selTallaPlayera_' + prefix + '\').disabled = !this.checked">',
+        '        <span>👕 Playera ($140)</span>',
+        '      </label>',
+        '      <select id="selTallaPlayera_' + prefix + '" disabled class="w-full mt-1.5 p-1.5 bg-white border border-sky-200 rounded text-xs font-semibold text-slate-700 disabled:opacity-50">',
+        '        <option value="">Talla playera...</option>',
+        '        <option value="XS">XS (Extra Chica)</option><option value="CH">CH (Chica)</option><option value="M">M (Mediana)</option><option value="G">G (Grande)</option><option value="XG">XG (Extra Grande)</option><option value="XXL">XXL</option>',
+        '      </select>',
+        '    </div>',
+        '    <div class="p-2 bg-amber-50/70 border border-amber-200 rounded-lg">',
+        '      <label class="flex items-center gap-2 text-xs font-bold text-amber-900 cursor-pointer">',
+        '        <input type="checkbox" id="chkCasco_' + prefix + '" class="w-4 h-4 accent-amber-600" onchange="document.getElementById(\'selTallaCasco_' + prefix + '\').disabled = !this.checked">',
+        '        <span>⛑️ Casco ($120)</span>',
+        '      </label>',
+        '      <select id="selTallaCasco_' + prefix + '" disabled class="w-full mt-1.5 p-1.5 bg-white border border-amber-200 rounded text-xs font-semibold text-slate-700 disabled:opacity-50">',
+        '        <option value="ESTANDAR">Talla Estándar</option><option value="CH">CH (Chica)</option><option value="M">M (Mediana)</option><option value="G">G (Grande)</option><option value="XG">XG (Extra Grande)</option>',
+        '      </select>',
+        '    </div>',
+        '  </div>',
+        '</div>',
+        '<div id="panel-extras-' + prefix + '" class="mt-2.5 p-3 bg-emerald-50/70 border border-emerald-200 rounded-xl space-y-2">',
+        '  <div class="flex items-center justify-between flex-wrap gap-1">',
+        '    <span class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-900">➕ Extras Adicionales (Con costo extra al alumno)</span>',
+        '    <span class="text-[10px] font-semibold text-emerald-700">Se suma al total del alumno</span>',
+        '  </div>',
+        '  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">',
+        '    <div class="p-2 bg-white border border-emerald-200 rounded-lg">',
+        '      <label class="flex items-center gap-2 text-xs font-bold text-slate-800 cursor-pointer">',
+        '        <input type="checkbox" id="chkExtraFoto_' + prefix + '" class="w-4 h-4 accent-emerald-600" onchange="window.onToggleExtraMarco(\'' + prefix + '\', \'Foto\')">',
+        '        <span>🖼️ Foto de agradecimiento con marco</span>',
+        '      </label>',
+        '      <div class="relative mt-1.5">',
+        '        <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500">$</span>',
+        '        <input type="number" min="0" step="10" id="precioExtraFoto_' + prefix + '" placeholder="Precio extra ($)" oninput="window.onInputPrecioExtraMarco(\'' + prefix + '\', \'Foto\')" class="w-full pl-6 pr-2 py-1.5 bg-white border border-emerald-300 rounded text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500">',
+        '      </div>',
+        '    </div>',
+        '    <div class="p-2 bg-white border border-emerald-200 rounded-lg">',
+        '      <label class="flex items-center gap-2 text-xs font-bold text-slate-800 cursor-pointer">',
+        '        <input type="checkbox" id="chkExtraDiploma_' + prefix + '" class="w-4 h-4 accent-emerald-600" onchange="window.onToggleExtraMarco(\'' + prefix + '\', \'Diploma\')">',
+        '        <span>📜 Diploma con marco</span>',
+        '      </label>',
+        '      <div class="relative mt-1.5">',
+        '        <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500">$</span>',
+        '        <input type="number" min="0" step="10" id="precioExtraDiploma_' + prefix + '" placeholder="Precio extra ($)" oninput="window.onInputPrecioExtraMarco(\'' + prefix + '\', \'Diploma\')" class="w-full pl-6 pr-2 py-1.5 bg-white border border-emerald-300 rounded text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500">',
+        '      </div>',
+        '    </div>',
+        '  </div>',
+        '</div>'
+      ].join("\n");
     }
 
-    function hidratarGrid(prefix, reg) {
-      if (!reg) return;
-      var tallaCam = String(reg.tallaCamisa || "").trim();
-      var tieneCam = reg.incluyeCamisa !== undefined ? Boolean(reg.incluyeCamisa) : Boolean(tallaCam && tallaCam !== "-");
-      setEstadoPrenda(prefix, "Camisa", tieneCam, tallaCam);
-      setEstadoPrenda(prefix, "Bata", Boolean(reg.incluyeBata || reg.tallaBata), reg.tallaBata || "");
-      setEstadoPrenda(prefix, "Playera", Boolean(reg.incluyePlayera || reg.tallaPlayera), reg.tallaPlayera || "");
-      setEstadoPrenda(prefix, "Casco", Boolean(reg.incluyeCasco || reg.tallaCasco), reg.tallaCasco || "ESTANDAR");
-      var chkEF = document.getElementById("chkExtraFoto_" + prefix);
-      var inpEF = document.getElementById("precioExtraFoto_" + prefix);
-      if (chkEF && inpEF) {
-        chkEF.checked = Boolean(reg.extraFotoAgradecimiento);
-        inpEF.disabled = false;
-        inpEF.value = chkEF.checked && Number(reg.precioFotoAgradecimiento) > 0 ? Number(reg.precioFotoAgradecimiento) : "";
-      }
-      var chkED = document.getElementById("chkExtraDiploma_" + prefix);
-      var inpED = document.getElementById("precioExtraDiploma_" + prefix);
-      if (chkED && inpED) {
-        chkED.checked = Boolean(reg.extraDiplomaMarco);
-        inpED.disabled = false;
-        inpED.value = chkED.checked && Number(reg.precioDiplomaMarco) > 0 ? Number(reg.precioDiplomaMarco) : "";
-      }
-      var panelExt = document.getElementById("panel-extras-" + prefix);
-      var modalExt = panelExt ? (panelExt.closest(".fixed, [role='dialog']") || panelExt.parentElement) : null;
-      var inpMonto = modalExt ? Array.from(modalExt.querySelectorAll("input[type='number']")).find(function (i) { return !i.id.startsWith("precioExtra"); }) : null;
-      if (inpMonto) {
-        var sumaIni = (chkEF && chkEF.checked ? (Number(inpEF.value) || 0) : 0) + (chkED && chkED.checked ? (Number(inpED.value) || 0) : 0);
-        inpMonto.dataset.extrasAplicados = String(sumaIni);
-      }
-    }
-
-    function leerGrid(prefix) {
-      var incCam = Boolean(document.getElementById("chkCamisa_" + prefix)?.checked);
-      var tCam = incCam ? (document.getElementById("selTallaCamisa_" + prefix)?.value || "") : "";
-      var incBat = Boolean(document.getElementById("chkBata_" + prefix)?.checked);
-      var tBat = incBat ? (document.getElementById("selTallaBata_" + prefix)?.value || "") : "";
-      var incPla = Boolean(document.getElementById("chkPlayera_" + prefix)?.checked);
-      var tPla = incPla ? (document.getElementById("selTallaPlayera_" + prefix)?.value || "") : "";
-      var incCas = Boolean(document.getElementById("chkCasco_" + prefix)?.checked);
-      var tCas = incCas ? (document.getElementById("selTallaCasco_" + prefix)?.value || "ESTANDAR") : "";
-      return {
-        tipoPrenda: incCam ? "Camisa Personalizada" : "Sin camisa",
-        incluyeCamisa: incCam,
-        tallaCamisa: tCam,
-        incluyeBata: incBat,
-        tallaBata: tBat,
-        incluyePlayera: incPla,
-        tallaPlayera: tPla,
-        incluyeCasco: incCas,
-        tallaCasco: tCas
-      };
-    }
-
-    window.abrirModalPrendasRapido = function (idxOrNombre) {
-      var reg = typeof idxOrNombre === "number" ? cacheSaldos[idxOrNombre] : cacheSaldos.find(function (s) {
-        return String(s.id || "") === String(idxOrNombre) || String(s.alumno || "").trim().toLowerCase() === String(idxOrNombre || "").trim().toLowerCase();
-      });
-      if (!reg) return alert("No se encontró el registro del alumno.");
-      registroRapidoActual = reg;
-      document.getElementById("titulo-modal-prendas-rapido").textContent = "👕 " + (reg.alumno || "Alumno");
-      document.getElementById("subtitulo-modal-prendas-rapido").textContent = (reg.grupo ? "Grupo: " + reg.grupo + " · " : "") + (reg.paquete || "");
-      hidratarGrid("rapido", reg);
-      var m = document.getElementById("modal-prendas-rapido");
-      if (m) m.style.display = "flex";
-    };
-
-    window.cerrarModalPrendasRapido = function () {
-      var m = document.getElementById("modal-prendas-rapido");
-      if (m) m.style.display = "none";
-      registroRapidoActual = null;
-    };
-
-    window.guardarModalPrendasRapido = async function () {
-      if (!registroRapidoActual) return;
-      var btn = document.getElementById("btn-guardar-prendas-rapido");
-      if (btn) { btn.disabled = true; btn.textContent = "Guardando..."; }
-      try {
-        var prendas = leerGrid("rapido");
-        var res = await origFetch("/api/alumnos/prendas", {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(Object.assign({
-            saldoId: registroRapidoActual.id || "",
-            alumno: registroRapidoActual.alumno || "",
-            grupo: registroRapidoActual.grupo || ""
-          }, prendas))
-        });
-        var data = await res.json();
-        if (!data.ok) throw new Error(data.error || "Error al guardar");
-        Object.assign(registroRapidoActual, prendas);
-        cerrarModalPrendasRapido();
-        inyectarBotonesPrendasEnTablas();
-      } catch (e) {
-        alert("No se pudo guardar: " + e.message);
-      } finally {
-        if (btn) { btn.disabled = false; btn.textContent = "💾 Guardar Prendas"; }
-      }
-    };
-
-    function inyectarBotonesPrendasEnTablas() {
-      if (!cacheSaldos.length) return;
-      var filas = Array.from(document.querySelectorAll("tr"));
-      filas.forEach(function (tr) {
-        if (tr.querySelector(".btn-prendas-rapido-row")) return;
-        var txt = (tr.textContent || "").toLowerCase();
-        if (!txt.trim()) return;
-        var reg = cacheSaldos.find(function (s) {
-          var nom = String(s.alumno || "").trim().toLowerCase();
-          return nom.length >= 3 && txt.includes(nom);
-        });
-        if (!reg) return;
-        // Permitir editar extras en todas las líneas (Basic, Deluxe, Prime, Elite)
-        var celdas = tr.querySelectorAll("td");
-        if (!celdas.length) return;
-        var ultimaCelda = celdas[celdas.length - 1];
-        var btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "btn-prendas-rapido-row ml-1 px-2 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 text-[11px] font-extrabold";
-        btn.textContent = "👕 Prendas";
-        btn.title = "Editar Camisa, Bata, Playera y Casco";
-        btn.onclick = function (ev) {
-          ev.stopPropagation();
-          abrirModalPrendasRapido(reg.id || reg.alumno);
-        };
-        ultimaCelda.appendChild(btn);
-      });
-    }
-
-    function actualizarPanelesModales(forzarHidratar) {
-      PANEL_PREFIXES.forEach(function (prefix) {
-        var panel = document.getElementById("panel-prendas-" + prefix);
-        if (!panel) return;
-        var modal = panel.closest(".fixed, [role='dialog']") || panel.parentElement;
-        if (!modal || modal.offsetParent === null) {
-          delete panel.dataset.hid;
-          return;
-        }
-        var selects = Array.from(modal.querySelectorAll("select"));
-        var selLinea = selects.find(function (s) {
-          return !s.id.startsWith("selTalla") && /línea\s*(basic|deluxe|prime|elite)/i.test((s.value || "") + " " + (s.selectedOptions[0]?.textContent || ""));
-        });
-        var lineaVal = selLinea ? String(selLinea.value || selLinea.selectedOptions[0]?.textContent || "").toLowerCase() : "";
-        panel.style.display = lineaVal.includes("basic") ? "none" : "block";
-
-        if (forzarHidratar && !panel.dataset.hid) {
-          var inputs = Array.from(modal.querySelectorAll("input"));
-          var reg = null;
-          for (var i = 0; i < inputs.length; i++) {
-            var v = String(inputs[i].value || "").trim();
-            if (!v) continue;
-            reg = cacheSaldos.find(function (s) { return String(s.id || "") === v || String(s.alumno || "").trim().toLowerCase() === v.toLowerCase(); });
-            if (reg) break;
-          }
-          if (reg) {
-            hidratarGrid(prefix, reg);
-            panel.dataset.hid = "1";
-          }
-        }
-      });
-    }
-
-    document.addEventListener("change", function (e) {
-      if (e.target && e.target.tagName === "SELECT") actualizarPanelesModales(false);
-    });
-
-    document.addEventListener("click", function () {
-      setTimeout(function () {
-        actualizarPanelesModales(true);
-        inyectarBotonesPrendasEnTablas();
-      }, 80);
-    }, true);
-
-    window.fetch = async function (resource, config) {
-      var url = typeof resource === "string" ? resource : (resource && resource.url) || "";
-      var method = (config && config.method ? config.method : "GET").toUpperCase();
-
-      if (url.includes("/api/datos") && method === "POST" && config && config.body) {
-        try {
-          var bodyObj = JSON.parse(config.body);
-          if (Array.isArray(bodyObj.saldos) && bodyObj.saldos.length > 0) {
-            var prefixVis = PANEL_PREFIXES.find(function (p) {
-              var el = document.getElementById("panel-prendas-" + p);
-              return el && el.offsetParent !== null;
-            });
-            if (prefixVis) {
-              var panel = document.getElementById("panel-prendas-" + prefixVis);
-              var modal = panel.closest(".fixed, [role='dialog']") || panel.parentElement;
-              var inputs = modal ? Array.from(modal.querySelectorAll("input")) : [];
-              var target = null;
-              for (var i = 0; i < inputs.length; i++) {
-                var val = String(inputs[i].value || "").trim();
-                if (!val) continue;
-                target = bodyObj.saldos.find(function (s) { return String(s.id || "") === val || String(s.alumno || "").trim().toLowerCase() === val.toLowerCase(); });
-                if (target) break;
-              }
-              if (!target) target = bodyObj.saldos[bodyObj.saldos.length - 1];
-              if (target) {
-                Object.assign(target, leerGrid(prefixVis));
-                config.body = JSON.stringify(bodyObj);
-              }
-            }
-          }
-        } catch (err) {}
-      }
-
-      var response = await origFetch.apply(this, arguments);
-
-      if (url.includes("/api/datos") && method === "GET") {
-        try {
-          var clone = response.clone();
-          var data = await clone.json();
-          if (data && Array.isArray(data.saldos)) {
-            cacheSaldos = data.saldos;
-            setTimeout(inyectarBotonesPrendasEnTablas, 120);
-          }
-        } catch (err) {}
-      }
-      return response;
-    };
-
-    setInterval(inyectarBotonesPrendasEnTablas, 1500);
-  })();
-</script>
-<script id="script-fix-precio-extras">
-  (function () {
     function buscarInputMontoTotal(modal) {
       if (!modal) return null;
       var inputs = Array.from(modal.querySelectorAll("input[type='number']")).filter(function (i) {
@@ -7147,14 +6898,275 @@
       var chk = document.getElementById("chkExtra" + tipo + "_" + prefix);
       var inp = document.getElementById("precioExtra" + tipo + "_" + prefix);
       if (chk && inp) {
-        var val = Number(inp.value) || 0;
-        chk.checked = val > 0;
+        chk.checked = (Number(inp.value) || 0) > 0;
       }
       recalcularTotalConExtras(prefix);
     };
 
     window.onCambioExtraMarco = function (prefix) {
       recalcularTotalConExtras(prefix);
+    };
+
+    function setEstadoPrenda(prefix, tipo, activo, talla) {
+      var chk = document.getElementById("chk" + tipo + "_" + prefix);
+      var sel = document.getElementById("selTalla" + tipo + "_" + prefix);
+      if (!chk || !sel) return;
+      chk.checked = Boolean(activo);
+      sel.disabled = !chk.checked;
+      if (talla) sel.value = talla;
+      else if (!chk.checked) sel.value = tipo === "Casco" ? "ESTANDAR" : "";
+    }
+
+    function hidratarGrid(prefix, reg) {
+      if (!reg) return;
+      var tallaCam = String(reg.tallaCamisa || "").trim();
+      var tieneCam = reg.incluyeCamisa !== undefined ? Boolean(reg.incluyeCamisa) : Boolean(tallaCam && tallaCam !== "-");
+      setEstadoPrenda(prefix, "Camisa", tieneCam, tallaCam);
+      setEstadoPrenda(prefix, "Bata", Boolean(reg.incluyeBata || reg.tallaBata), reg.tallaBata || "");
+      setEstadoPrenda(prefix, "Playera", Boolean(reg.incluyePlayera || reg.tallaPlayera), reg.tallaPlayera || "");
+      setEstadoPrenda(prefix, "Casco", Boolean(reg.incluyeCasco || reg.tallaCasco), reg.tallaCasco || "ESTANDAR");
+
+      var chkEF = document.getElementById("chkExtraFoto_" + prefix);
+      var inpEF = document.getElementById("precioExtraFoto_" + prefix);
+      if (chkEF && inpEF) {
+        chkEF.checked = Boolean(reg.extraFotoAgradecimiento);
+        inpEF.disabled = false;
+        inpEF.value = chkEF.checked && Number(reg.precioFotoAgradecimiento) > 0 ? Number(reg.precioFotoAgradecimiento) : "";
+      }
+      var chkED = document.getElementById("chkExtraDiploma_" + prefix);
+      var inpED = document.getElementById("precioExtraDiploma_" + prefix);
+      if (chkED && inpED) {
+        chkED.checked = Boolean(reg.extraDiplomaMarco);
+        inpED.disabled = false;
+        inpED.value = chkED.checked && Number(reg.precioDiplomaMarco) > 0 ? Number(reg.precioDiplomaMarco) : "";
+      }
+
+      var panelExt = document.getElementById("panel-extras-" + prefix);
+      var modalExt = panelExt ? (panelExt.closest(".fixed, [role='dialog']") || panelExt.parentElement) : null;
+      var inpMonto = buscarInputMontoTotal(modalExt);
+      if (inpMonto) {
+        var sumaIni = (chkEF && chkEF.checked ? (Number(inpEF.value) || 0) : 0) + (chkED && chkED.checked ? (Number(inpED.value) || 0) : 0);
+        inpMonto.dataset.extrasAplicados = String(sumaIni);
+      }
+    }
+
+    function limpiarGrid(prefix) {
+      setEstadoPrenda(prefix, "Camisa", false, "");
+      setEstadoPrenda(prefix, "Bata", false, "");
+      setEstadoPrenda(prefix, "Playera", false, "");
+      setEstadoPrenda(prefix, "Casco", false, "ESTANDAR");
+      var chkEF = document.getElementById("chkExtraFoto_" + prefix);
+      var inpEF = document.getElementById("precioExtraFoto_" + prefix);
+      if (chkEF) chkEF.checked = false;
+      if (inpEF) { inpEF.disabled = false; inpEF.value = ""; }
+      var chkED = document.getElementById("chkExtraDiploma_" + prefix);
+      var inpED = document.getElementById("precioExtraDiploma_" + prefix);
+      if (chkED) chkED.checked = false;
+      if (inpED) { inpED.disabled = false; inpED.value = ""; }
+    }
+
+    function leerGrid(prefix) {
+      var incCam = Boolean(document.getElementById("chkCamisa_" + prefix)?.checked);
+      var tCam = incCam ? (document.getElementById("selTallaCamisa_" + prefix)?.value || "") : "";
+      var incBat = Boolean(document.getElementById("chkBata_" + prefix)?.checked);
+      var tBat = incBat ? (document.getElementById("selTallaBata_" + prefix)?.value || "") : "";
+      var incPla = Boolean(document.getElementById("chkPlayera_" + prefix)?.checked);
+      var tPla = incPla ? (document.getElementById("selTallaPlayera_" + prefix)?.value || "") : "";
+      var incCas = Boolean(document.getElementById("chkCasco_" + prefix)?.checked);
+      var tCas = incCas ? (document.getElementById("selTallaCasco_" + prefix)?.value || "ESTANDAR") : "";
+      var chkEF = document.getElementById("chkExtraFoto_" + prefix);
+      var inpEF = document.getElementById("precioExtraFoto_" + prefix);
+      var chkED = document.getElementById("chkExtraDiploma_" + prefix);
+      var inpED = document.getElementById("precioExtraDiploma_" + prefix);
+      return {
+        tipoPrenda: incCam ? "Camisa Personalizada" : "Sin camisa",
+        incluyeCamisa: incCam,
+        tallaCamisa: tCam,
+        incluyeBata: incBat,
+        tallaBata: tBat,
+        incluyePlayera: incPla,
+        tallaPlayera: tPla,
+        incluyeCasco: incCas,
+        tallaCasco: tCas,
+        extraFotoAgradecimiento: Boolean(chkEF && chkEF.checked),
+        precioFotoAgradecimiento: (chkEF && chkEF.checked) ? (Number(inpEF && inpEF.value) || 0) : 0,
+        extraDiplomaMarco: Boolean(chkED && chkED.checked),
+        precioDiplomaMarco: (chkED && chkED.checked) ? (Number(inpED && inpED.value) || 0) : 0
+      };
+    }
+
+    function buscarRegistroEnModal(modal) {
+      if (!modal) return alumnoEnEdicion;
+      var inputs = Array.from(modal.querySelectorAll("input"));
+      for (var i = 0; i < inputs.length; i++) {
+        var v = String(inputs[i].value || "").trim();
+        if (!v) continue;
+        var enc = cacheSaldos.find(function (s) {
+          return String(s.id || "") === v || String(s.alumno || "").trim().toLowerCase() === v.toLowerCase();
+        });
+        if (enc) return enc;
+      }
+      return alumnoEnEdicion;
+    }
+
+    function asegurarPanelEnModalEditarAlumno() {
+      var modalesVisibles = Array.from(document.querySelectorAll(".fixed, [role='dialog']")).filter(function (el) {
+        return el.offsetParent !== null;
+      });
+      modalesVisibles.forEach(function (modal) {
+        if (modal.querySelector("[id^='panel-prendas-']")) return;
+        var txt = (modal.textContent || "").toLowerCase();
+        if (!txt.includes("editar") || (!txt.includes("alumno") && !txt.includes("teléfono") && !txt.includes("telefono") && !txt.includes("grupo"))) {
+          return;
+        }
+        var btnGuardar = Array.from(modal.querySelectorAll("button")).find(function (b) {
+          return /guardar|actualizar/i.test(b.textContent || "");
+        });
+        if (!btnGuardar || !btnGuardar.parentElement) return;
+        btnGuardar.parentElement.insertAdjacentHTML("beforebegin", construirHtmlPrendasYExtras("editar_alu"));
+        if (PANEL_PREFIXES.indexOf("editar_alu") === -1) PANEL_PREFIXES.push("editar_alu");
+      });
+    }
+
+    function actualizarPanelesModales(forzarHidratar) {
+      asegurarPanelEnModalEditarAlumno();
+      PANEL_PREFIXES.forEach(function (prefix) {
+        var panel = document.getElementById("panel-prendas-" + prefix);
+        var panelExt = document.getElementById("panel-extras-" + prefix);
+        if (!panel) return;
+        var modal = panel.closest(".fixed, [role='dialog']") || panel.parentElement;
+        if (!modal || modal.offsetParent === null) {
+          delete panel.dataset.hid;
+          return;
+        }
+        var txtModal = (modal.textContent || "").toLowerCase();
+        var esModalNuevo = txtModal.includes("nuevo alumno") || txtModal.includes("registrar alumno");
+        var reg = esModalNuevo ? null : buscarRegistroEnModal(modal);
+
+        var selects = Array.from(modal.querySelectorAll("select"));
+        var selLinea = selects.find(function (s) {
+          return !s.id.startsWith("selTalla") && /línea\s*(basic|deluxe|prime|elite)/i.test((s.value || "") + " " + (s.selectedOptions[0]?.textContent || ""));
+        });
+        var lineaVal = selLinea
+          ? String(selLinea.value || selLinea.selectedOptions[0]?.textContent || "").toLowerCase()
+          : (reg && reg.paquete ? String(reg.paquete).toLowerCase() : "");
+
+        panel.style.display = lineaVal.includes("basic") ? "none" : "block";
+        if (panelExt) panelExt.style.display = "block";
+
+        if (forzarHidratar && !panel.dataset.hid) {
+          if (esModalNuevo) {
+            limpiarGrid(prefix);
+          } else if (reg) {
+            hidratarGrid(prefix, reg);
+          }
+          panel.dataset.hid = "1";
+        }
+      });
+    }
+
+    document.addEventListener("change", function (e) {
+      if (e.target && e.target.tagName === "SELECT") actualizarPanelesModales(false);
+    });
+
+    document.addEventListener("click", function (e) {
+      var btn = e.target && e.target.closest("button, a");
+      if (btn) {
+        var txtBtn = (btn.textContent || "").toLowerCase();
+        var titleBtn = String(btn.getAttribute("title") || "").toLowerCase();
+        var onclickBtn = String(btn.getAttribute("onclick") || "").toLowerCase();
+        if (txtBtn.includes("editar") || titleBtn.includes("editar") || onclickBtn.includes("editar") || txtBtn.includes("✏️")) {
+          var fila = btn.closest("tr, .bg-white, .rounded-xl, .rounded-2xl");
+          var txtFila = fila ? (fila.textContent || "").toLowerCase() : "";
+          alumnoEnEdicion = cacheSaldos.find(function (s) {
+            var nom = String(s.alumno || "").trim().toLowerCase();
+            return nom.length >= 3 && txtFila.includes(nom);
+          }) || null;
+          document.querySelectorAll("[id^='panel-prendas-']").forEach(function (p) { delete p.dataset.hid; });
+        }
+        if (txtBtn.includes("nuevo alumno")) {
+          alumnoEnEdicion = null;
+          document.querySelectorAll("[id^='panel-prendas-']").forEach(function (p) { delete p.dataset.hid; });
+        }
+        // Si guarda desde el modal de Editar Alumno (pestaña Alumnos), persistir vía PATCH
+        if (/guardar|actualizar/i.test(txtBtn)) {
+          var modal = btn.closest(".fixed, [role='dialog']") || btn.parentElement;
+          var panelEditAlu = modal ? modal.querySelector("#panel-prendas-editar_alu") : null;
+          if (panelEditAlu && panelEditAlu.offsetParent !== null) {
+            var regAlu = buscarRegistroEnModal(modal);
+            var inpNomAlu = modal.querySelector("input[type='text']");
+            var nombreFinal = (inpNomAlu && inpNomAlu.value.trim()) || (regAlu && regAlu.alumno) || "";
+            var prendasAlu = leerGrid("editar_alu");
+            origFetch("/api/alumnos/prendas", {
+              method: "PATCH",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(Object.assign({
+                saldoId: regAlu ? regAlu.id : "",
+                alumno: nombreFinal,
+                grupo: regAlu ? regAlu.grupo : ""
+              }, prendasAlu))
+            }).then(function () {
+              if (regAlu) Object.assign(regAlu, prendasAlu);
+            }).catch(function () {});
+          }
+        }
+      }
+      setTimeout(function () { actualizarPanelesModales(true); }, 70);
+      setTimeout(function () { actualizarPanelesModales(true); }, 220);
+    }, true);
+
+    window.fetch = async function (resource, config) {
+      var url = typeof resource === "string" ? resource : (resource && resource.url) || "";
+      var method = (config && config.method ? config.method : "GET").toUpperCase();
+
+      if (url.includes("/api/datos") && method === "POST" && config && config.body) {
+        try {
+          var bodyObj = JSON.parse(config.body);
+          if (Array.isArray(bodyObj.saldos) && bodyObj.saldos.length > 0) {
+            var prefixVis = PANEL_PREFIXES.find(function (p) {
+              var elP = document.getElementById("panel-prendas-" + p);
+              var elE = document.getElementById("panel-extras-" + p);
+              return (elP && elP.offsetParent !== null) || (elE && elE.offsetParent !== null);
+            });
+            if (prefixVis) {
+              var panelRef = document.getElementById("panel-extras-" + prefixVis) || document.getElementById("panel-prendas-" + prefixVis);
+              var modal = panelRef ? (panelRef.closest(".fixed, [role='dialog']") || panelRef.parentElement) : null;
+              var regRef = buscarRegistroEnModal(modal);
+              var target = null;
+              if (regRef && regRef.id) {
+                target = bodyObj.saldos.find(function (s) { return String(s.id || "") === String(regRef.id); });
+              }
+              if (!target && modal) {
+                var inputs = Array.from(modal.querySelectorAll("input"));
+                for (var i = 0; i < inputs.length; i++) {
+                  var val = String(inputs[i].value || "").trim();
+                  if (!val) continue;
+                  target = bodyObj.saldos.find(function (s) { return String(s.id || "") === val || String(s.alumno || "").trim().toLowerCase() === val.toLowerCase(); });
+                  if (target) break;
+                }
+              }
+              if (!target) target = bodyObj.saldos[bodyObj.saldos.length - 1];
+              if (target) {
+                Object.assign(target, leerGrid(prefixVis));
+                config.body = JSON.stringify(bodyObj);
+              }
+            }
+          }
+        } catch (err) {}
+      }
+
+      var response = await origFetch.apply(this, arguments);
+
+      if (url.includes("/api/datos") && method === "GET") {
+        try {
+          var clone = response.clone();
+          var data = await clone.json();
+          if (data && Array.isArray(data.saldos)) {
+            cacheSaldos = data.saldos;
+          }
+        } catch (err) {}
+      }
+      return response;
     };
   })();
 </script>
