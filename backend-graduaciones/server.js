@@ -2572,6 +2572,86 @@ app.get('/api/rentabilidad-grupos', requireAuth, async (req, res) => {
   }
 });
 
+// ==========================================
+// ACTUALIZAR PRENDAS Y CASCO POR ALUMNO (EDITAR ALUMNO / SALDO)
+// ==========================================
+app.patch('/api/alumnos/prendas', requireAuth, async (req, res) => {
+  try {
+    const {
+      saldoId = '',
+      alumno = '',
+      grupo = '',
+      tipoPrenda = 'Camisa Personalizada',
+      incluyeCamisa = false,
+      tallaCamisa = '',
+      incluyeBata = false,
+      tallaBata = '',
+      incluyePlayera = false,
+      tallaPlayera = '',
+      incluyeCasco = false,
+      tallaCasco = ''
+    } = req.body || {};
+
+    const nomClean = String(alumno || '').trim();
+    const grpClean = String(grupo || '').trim();
+    if (!nomClean && !saldoId) {
+      return res.status(400).json({ ok: false, error: 'Falta identificador del alumno' });
+    }
+
+    const updateFields = {
+      tipoPrenda,
+      incluyeCamisa: Boolean(incluyeCamisa),
+      tallaCamisa: incluyeCamisa ? String(tallaCamisa || '') : '',
+      incluyeBata: Boolean(incluyeBata),
+      tallaBata: incluyeBata ? String(tallaBata || '') : '',
+      incluyePlayera: Boolean(incluyePlayera),
+      tallaPlayera: incluyePlayera ? String(tallaPlayera || '') : '',
+      incluyeCasco: Boolean(incluyeCasco),
+      tallaCasco: incluyeCasco ? String(tallaCasco || 'ESTANDAR') : ''
+    };
+
+    const todasCuentas = await Cuenta.find({}, { _id: 1, alumno: 1, grupoNombre: 1 }).lean();
+    const idsActualizar = todasCuentas
+      .filter((c) => {
+        if (saldoId && String(c._id) === String(saldoId)) return true;
+        const matchNom = nomClean && String(c.alumno || '').trim().toLowerCase() === nomClean.toLowerCase();
+        if (!matchNom) return false;
+        if (grpClean && c.grupoNombre) {
+          return String(c.grupoNombre).trim().toLowerCase() === grpClean.toLowerCase();
+        }
+        return true;
+      })
+      .map((c) => c._id);
+
+    if (idsActualizar.length > 0) {
+      await Cuenta.updateMany({ _id: { $in: idsActualizar } }, { $set: updateFields });
+    }
+
+    const datosDoc = await Datos.findOne();
+    if (datosDoc && Array.isArray(datosDoc.saldos)) {
+      let huboCambio = false;
+      datosDoc.saldos = datosDoc.saldos.map((item) => {
+        const matchId = saldoId && String(item.id || '') === String(saldoId);
+        const matchNom = nomClean && String(item.alumno || '').trim().toLowerCase() === nomClean.toLowerCase();
+        if (matchId || matchNom) {
+          huboCambio = true;
+          return { ...item, ...updateFields };
+        }
+        return item;
+      });
+      if (huboCambio) {
+        datosDoc.markModified('saldos');
+        await datosDoc.save();
+      }
+    }
+
+    res.json({ ok: true });
+  } catch (err) {
+    console.error('Error en PATCH /api/alumnos/prendas:', err.message);
+    res.status(500).json({ ok: false, error: 'Error al guardar prendas del alumno' });
+  }
+});
+
 app.get('/logo.png', (req, res) => {
   const posiblesRutasLogo = [
     path.join(process.cwd(), 'public', 'logo.png'),
