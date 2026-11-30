@@ -7123,6 +7123,7 @@
 <script id="script-dashboard-egresos-corte">
   (function () {
     var cacheDatosApp = { saldos: [], egresos: [] };
+    var ultimosHeadersApi = {};
     var filtroFechaManual = false;
     var cargandoRent = false;
     var origFetch = window.fetch;
@@ -7137,7 +7138,17 @@
       return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     }
 
-    // Encuentra exactamente la tarjeta blanca "CORTE Y SUBTOTALES POR FECHA"
+    function obtenerHeadersAuth() {
+      var h = Object.assign({}, ultimosHeadersApi || {});
+      if (!h.Authorization && !h.authorization) {
+        try {
+          var tk = localStorage.getItem("token") || localStorage.getItem("authToken") || localStorage.getItem("ab_token") || sessionStorage.getItem("token") || "";
+          if (tk) h["Authorization"] = tk.startsWith("Bearer ") ? tk : ("Bearer " + tk);
+        } catch (e) {}
+      }
+      return h;
+    }
+
     function localizarTarjetaCorte() {
       var todos = Array.from(document.querySelectorAll("*"));
       var nodoTitulo = todos.find(function (el) {
@@ -7150,60 +7161,66 @@
       var card = nodoTitulo.parentElement;
       while (card && card !== document.body) {
         var tCard = (card.textContent || "").toLowerCase();
-        if (tCard.includes("dashboard general")) {
+        if (tCard.includes("métricas globales") || tCard.includes("metricas globales")) {
           return nodoTitulo.closest("div.bg-white, div.rounded-2xl, div.rounded-xl, section") || nodoTitulo.parentElement;
         }
-        if (tCard.includes("corte y subtotales por fecha") && (tCard.includes("ingresos del periodo") || tCard.includes("todo"))) {
+        if (tCard.includes("corte y subtotales por fecha") && tCard.includes("ingresos del periodo") && tCard.includes("subtotal neto")) {
           return card;
         }
         card = card.parentElement;
       }
-      return nodoTitulo.parentElement;
+      return nodoTitulo.closest("div.bg-white, div.rounded-2xl, div.rounded-xl, section") || nodoTitulo.parentElement;
     }
 
-    // Encuentra la vista principal del Dashboard donde van las tarjetas a ancho completo
-    function localizarContenedorVistaDashboard(tarjetaCorte) {
-      if (!tarjetaCorte) return null;
-      var curr = tarjetaCorte.parentElement;
-      while (curr && curr !== document.body) {
-        var t = (curr.textContent || "").toLowerCase();
-        if (t.includes("dashboard general")) {
-          return curr;
+    function localizarContenedorMetricasGlobales() {
+      var todos = Array.from(document.querySelectorAll("*"));
+      var nodoMet = todos.find(function (el) {
+        if (el.children.length > 2) return false;
+        var t = (el.textContent || "").replace(/\s+/g, " ").trim().toLowerCase();
+        return (t === "métricas globales y balance" || t === "metricas globales y balance");
+      });
+      if (!nodoMet) return null;
+      var sec = nodoMet.parentElement;
+      while (sec && sec !== document.body) {
+        var txt = (sec.textContent || "").toLowerCase();
+        if (txt.includes("utilidad neta (cobrado - gastos)") && !txt.includes("corte y subtotales por fecha")) {
+          return sec;
         }
-        curr = curr.parentElement;
+        sec = sec.parentElement;
       }
-      return tarjetaCorte.parentElement;
+      return nodoMet.parentElement;
     }
 
     function asegurarTarjetaEgresosProveedores() {
       var existente = document.getElementById("card-egresos-proveedores-grupo");
       if (existente) return existente;
 
+      var secMetricas = localizarContenedorMetricasGlobales();
       var tarjetaCorte = localizarTarjetaCorte();
-      var vistaDash = localizarContenedorVistaDashboard(tarjetaCorte);
-      if (!vistaDash) return null;
+      var anclaInsert = secMetricas || (tarjetaCorte ? tarjetaCorte.parentElement : null);
+      if (!anclaInsert || !anclaInsert.parentElement) return null;
 
       var card = document.createElement("div");
       card.id = "card-egresos-proveedores-grupo";
-      card.className = "w-full bg-white rounded-2xl border border-slate-200 shadow-sm p-5 mt-6";
+      card.className = "w-full bg-white rounded-2xl border border-slate-200 shadow-sm p-6 mt-6";
       card.innerHTML = [
         '<div class="flex flex-wrap items-center justify-between gap-3 mb-4">',
         '  <div>',
-        '    <span class="inline-block text-[11px] font-extrabold uppercase tracking-wider text-rose-700 bg-rose-50 border border-rose-200 px-2.5 py-0.5 rounded-full">Control de Compras y Proveedores</span>',
-        '    <h3 class="text-lg font-extrabold text-slate-900 mt-1">💸 Totales de Egresos por Grupo (Proveedores y Compras)</h3>',
-        '    <p class="text-xs text-slate-500">Desglose de órdenes de compra por proveedor y egresos operativos directos descontados por generación.</p>',
+        '    <div class="text-[11px] font-extrabold uppercase tracking-wider text-rose-700">📦 Control de Compras y Proveedores</div>',
+        '    <h3 class="text-lg font-extrabold text-slate-900 mt-0.5">Totales de Egresos por Grupo (Proveedores y Compras)</h3>',
+        '    <p class="text-xs text-slate-500">Desglose de órdenes de compra por proveedor y egresos directos descontados por generación.</p>',
         '  </div>',
         '  <div class="flex items-center gap-2 flex-wrap">',
         '    <select id="sel-modo-egresos-prov" onchange="window.renderizarEgresosProveedoresGrupo()" class="px-3 py-2 text-xs font-bold text-slate-700 bg-slate-50 border border-slate-200 rounded-xl">',
-        '      <option value="total">Ver Total Órdenes Comprometidas</option>',
-        '      <option value="pagado">Ver Solo Abonado / Pagado</option>',
+        '      <option value="total">Total Órdenes Comprometidas</option>',
+        '      <option value="pagado">Solo Abonado / Pagado</option>',
         '    </select>',
         '    <button type="button" onclick="window.refrescarDashboardCompleto()" class="px-3 py-2 text-xs font-bold text-slate-800 bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded-xl transition-all">',
         '      🔄 Actualizar',
         '    </button>',
         '  </div>',
         '</div>',
-        '<div id="pills-resumen-proveedores" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 mb-4"></div>',
+        '<div id="pills-resumen-proveedores" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mb-5"></div>',
         '<div class="overflow-x-auto border border-slate-200 rounded-xl">',
         '  <table class="w-full text-left border-collapse text-xs">',
         '    <thead id="thead-egresos-proveedores"></thead>',
@@ -7215,7 +7232,7 @@
         '</div>'
       ].join("");
 
-      vistaDash.appendChild(card);
+      anclaInsert.insertAdjacentElement("afterend", card);
       return card;
     }
 
@@ -7244,17 +7261,17 @@
         var cardsHtml = provs.map(function (p) {
           var valP = Number(mapaTotProv[p.id]) || 0;
           var pagP = Number((totales.proveedoresPagado || {})[p.id]) || 0;
-          return '<div class="p-3 rounded-xl bg-slate-50 border border-slate-200">' +
-            '<div class="text-[10px] font-extrabold uppercase text-slate-500 truncate" title="' + escHtml(p.nombre) + '">' + escHtml(p.nombre) + '</div>' +
-            '<div class="text-base font-black text-slate-900 mt-0.5">' + fmtMX(valP) + '</div>' +
-            '<div class="text-[10px] text-emerald-700 font-semibold mt-0.5">Pagado: ' + fmtMX(pagP) + '</div>' +
+          return '<div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">' +
+            '<div class="text-[10px] font-extrabold uppercase tracking-wide text-slate-500 truncate" title="' + escHtml(p.nombre) + '">' + escHtml(p.nombre) + '</div>' +
+            '<div class="text-lg font-black text-slate-900 mt-1">' + fmtMX(valP) + '</div>' +
+            '<div class="text-[11px] text-emerald-700 font-semibold mt-0.5">Pagado: ' + fmtMX(pagP) + '</div>' +
           '</div>';
         });
         cardsHtml.push(
-          '<div class="p-3 rounded-xl bg-amber-50 border border-amber-200">' +
-            '<div class="text-[10px] font-extrabold uppercase text-amber-800">Egresos Directos</div>' +
-            '<div class="text-base font-black text-amber-950 mt-0.5">' + fmtMX(totales.egresosDirectos) + '</div>' +
-            '<div class="text-[10px] text-amber-700 font-semibold mt-0.5">Operativos / Extras</div>' +
+          '<div class="p-3.5 rounded-xl bg-amber-50/70 border border-amber-200">' +
+            '<div class="text-[10px] font-extrabold uppercase tracking-wide text-amber-800">Egresos Directos</div>' +
+            '<div class="text-lg font-black text-amber-950 mt-1">' + fmtMX(totales.egresosDirectos) + '</div>' +
+            '<div class="text-[11px] text-amber-700 font-semibold mt-0.5">Gastos operativos</div>' +
           '</div>'
         );
         pills.innerHTML = cardsHtml.join("");
@@ -7266,8 +7283,8 @@
       });
       thCols.push('<th class="py-3 px-3 text-right whitespace-nowrap">Egresos Directos</th>');
       thCols.push('<th class="py-3 px-3 text-right whitespace-nowrap bg-rose-50 text-rose-900">Total Egresos</th>');
-      thCols.push('<th class="py-3 px-3 text-right whitespace-nowrap bg-emerald-50 text-emerald-900">Utilidad (Cobrado - Egresos)</th>');
-      thead.innerHTML = '<tr class="bg-slate-50 border-b border-slate-200 text-[10px] font-extrabold uppercase text-slate-600">' + thCols.join("") + '</tr>';
+      thCols.push('<th class="py-3 px-3 text-right whitespace-nowrap bg-emerald-50 text-emerald-900">Utilidad Neta</th>');
+      thead.innerHTML = '<tr class="bg-slate-50 border-b border-slate-200 text-[10px] font-extrabold uppercase text-slate-500">' + thCols.join("") + '</tr>';
 
       var listaGrupos = Array.isArray(datos.grupos) ? datos.grupos : [];
       var activos = listaGrupos.filter(function (g) { return g.alumnos > 0 || g.cobrado > 0 || g.costoTotal > 0; });
@@ -7290,7 +7307,7 @@
         var tds = [
           '<td class="py-3 px-3 sticky left-0 bg-white">' +
             '<div class="font-extrabold text-slate-900">' + escHtml(g.nombre) + '</div>' +
-            '<div class="text-[10px] text-slate-500">' + g.alumnos + ' alumno(s) · Cobrado: ' + fmtMX(g.cobrado) + '</div>' +
+            '<div class="text-[11px] text-slate-500">' + g.alumnos + ' alumno(s) · Cobrado: ' + fmtMX(g.cobrado) + '</div>' +
           '</td>'
         ];
 
@@ -7352,6 +7369,7 @@
         return true;
       };
 
+      // 1. Ingresos del periodo
       var totalIngresosCorte = 0;
       (cacheDatosApp.saldos || []).forEach(function (s) {
         var pagos = Array.isArray(s.pagos) ? s.pagos : [];
@@ -7367,6 +7385,7 @@
         totalIngresosCorte = Number(datos.totales.cobrado) || 0;
       }
 
+      // 2. Egresos operativos directos en el rango
       var totalEgresosDirectosCorte = 0;
       (cacheDatosApp.egresos || []).forEach(function (eg) {
         var cat = String(eg.categoria || "").toLowerCase();
@@ -7377,56 +7396,65 @@
         }
       });
 
+      // 3. Órdenes de compra / proveedores en el rango
       var totalComprasCorte = 0;
-      var porFechaCompras = {};
+      var ordenesFiltradas = [];
       ordenes.forEach(function (ord) {
         if (!dentroDeRango(ord.fecha)) return;
-        var montoOrd = Number(ord.totalOrden) || 0;
-        totalComprasCorte += montoOrd;
-        var keyF = ord.fecha || "Sin fecha";
-        if (!porFechaCompras[keyF]) porFechaCompras[keyF] = { total: 0, detalle: [] };
-        porFechaCompras[keyF].total += montoOrd;
-        porFechaCompras[keyF].detalle.push(ord.proveedorNombre + " (" + fmtMX(montoOrd) + ")");
+        totalComprasCorte += Number(ord.totalOrden) || 0;
+        ordenesFiltradas.push(ord);
       });
 
-      var netoDescontado = totalIngresosCorte - totalEgresosDirectosCorte - totalComprasCorte;
+      var totalEgresosPeriodo = totalEgresosDirectosCorte + totalComprasCorte;
+      var netoRealDescontado = totalIngresosCorte - totalEgresosPeriodo;
 
       var boxCorte = document.getElementById("bloque-descuento-proveedores-corte");
       if (!boxCorte) {
         boxCorte = document.createElement("div");
         boxCorte.id = "bloque-descuento-proveedores-corte";
-        boxCorte.className = "w-full mt-3 pt-3 border-t border-slate-200";
+        boxCorte.className = "w-full mt-4 pt-4 border-t border-slate-200";
         tarjetaCorte.appendChild(boxCorte);
       }
 
-      var fechasOrdenadas = Object.keys(porFechaCompras).sort().reverse();
-      var filasFechasHtml = fechasOrdenadas.length
-        ? fechasOrdenadas.map(function (f) {
-            var item = porFechaCompras[f];
-            return '<div class="flex items-center justify-between gap-2 py-1 border-b border-slate-100 text-[11px]">' +
-              '<div class="truncate"><span class="font-bold text-slate-700">' + escHtml(f) + '</span> <span class="text-slate-500">· ' + escHtml(item.detalle.join(", ")) + '</span></div>' +
-              '<div class="font-extrabold text-rose-700 whitespace-nowrap">- ' + fmtMX(item.total) + '</div>' +
-            '</div>';
+      var filasOrdenesHtml = ordenesFiltradas.length
+        ? ordenesFiltradas.map(function (o) {
+            var grps = Array.isArray(o.grupos) && o.grupos.length ? o.grupos.join(", ") : "General";
+            return '<tr class="border-t border-slate-100 hover:bg-slate-50/70">' +
+              '<td class="py-2 px-3 font-bold text-slate-700 whitespace-nowrap">' + escHtml(o.fecha || "—") + '</td>' +
+              '<td class="py-2 px-3 font-extrabold text-slate-900">' + escHtml(o.proveedorNombre) + (o.folio ? ' <span class="text-[10px] font-normal text-slate-400">(' + escHtml(o.folio) + ')</span>' : "") + '</td>' +
+              '<td class="py-2 px-3 text-slate-600">' + escHtml(grps) + '</td>' +
+              '<td class="py-2 px-3 text-right font-black text-rose-600 whitespace-nowrap">-' + fmtMX(o.totalOrden) + '</td>' +
+            '</tr>';
           }).join("")
-        : '<div class="text-[11px] text-slate-400 py-1">Sin órdenes de compra a proveedores en este periodo.</div>';
+        : '<tr><td colspan="4" class="py-3 px-3 text-center text-slate-400">Sin compras a proveedores en las fechas seleccionadas.</td></tr>';
 
       boxCorte.innerHTML = [
-        '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-2">',
-        '  <div class="p-2.5 rounded-xl bg-rose-50 border border-rose-200">',
-        '    <div class="text-[10px] font-extrabold uppercase text-rose-800">Proveedores y Compras</div>' +
-        '    <div class="text-base font-black text-rose-700">- ' + fmtMX(totalComprasCorte) + '</div>' +
+        '<div class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-3">',
+        '  <div class="p-3.5 rounded-xl bg-rose-50/70 border border-rose-200">',
+        '    <div class="text-[10px] font-extrabold uppercase tracking-wider text-rose-700">Compras / Proveedores del Periodo</div>' +
+        '    <div class="text-xl font-black text-rose-600 mt-0.5">-' + fmtMX(totalComprasCorte) + '</div>' +
         '  </div>',
-        '  <div class="p-2.5 rounded-xl ' + (netoDescontado >= 0 ? "bg-emerald-50 border border-emerald-300" : "bg-rose-100 border border-rose-300") + '">',
-        '    <div class="text-[10px] font-extrabold uppercase text-slate-700">Neto Final (Con Descuento)</div>' +
-        '    <div class="text-base font-black ' + (netoDescontado >= 0 ? "text-emerald-800" : "text-rose-800") + '">' + fmtMX(netoDescontado) + '</div>' +
+        '  <div class="p-3.5 rounded-xl bg-amber-50/70 border border-amber-200">',
+        '    <div class="text-[10px] font-extrabold uppercase tracking-wider text-amber-800">Total Egresos (Gastos + Proveedores)</div>' +
+        '    <div class="text-xl font-black text-amber-900 mt-0.5">-' + fmtMX(totalEgresosPeriodo) + '</div>' +
+        '  </div>',
+        '  <div class="p-3.5 rounded-xl ' + (netoRealDescontado >= 0 ? "bg-emerald-50/80 border border-emerald-200" : "bg-rose-100 border border-rose-300") + '">',
+        '    <div class="text-[10px] font-extrabold uppercase tracking-wider ' + (netoRealDescontado >= 0 ? "text-emerald-800" : "text-rose-800") + '">Neto Real Descontado</div>' +
+        '    <div class="text-xl font-black ' + (netoRealDescontado >= 0 ? "text-emerald-700" : "text-rose-700") + ' mt-0.5">' + fmtMX(netoRealDescontado) + '</div>' +
         '  </div>',
         '</div>',
-        '<div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5">',
-        '  <div class="flex items-center justify-between mb-1">',
-        '    <span class="text-[10px] font-extrabold uppercase text-slate-600">Subtotales de Compras por Fecha</span>',
-        '    <span class="text-[10px] font-semibold text-slate-400">' + (fInicio || fFin ? ((fInicio || "Inicio") + " a " + (fFin || "Hoy")) : "Todas las fechas") + '</span>',
-        '  </div>',
-        filasFechasHtml,
+        '<div class="overflow-x-auto border border-slate-200 rounded-xl">',
+        '  <table class="w-full text-left border-collapse text-xs">',
+        '    <thead>',
+        '      <tr class="bg-slate-50 text-[10px] font-extrabold uppercase text-slate-400">',
+        '        <th class="py-2 px-3">Fecha</th>',
+        '        <th class="py-2 px-3">Proveedor / Orden</th>',
+        '        <th class="py-2 px-3">Grupo</th>',
+        '        <th class="py-2 px-3 text-right">Descuento</th>',
+        '      </tr>',
+        '    </thead>',
+        '    <tbody>' + filasOrdenesHtml + '</tbody>',
+        '  </table>',
         '</div>'
       ].join("");
     };
@@ -7435,7 +7463,7 @@
       if (cargandoRent) return;
       cargandoRent = true;
       try {
-        var res = await origFetch("/api/rentabilidad-grupos");
+        var res = await origFetch("/api/rentabilidad-grupos", { headers: obtenerHeadersAuth() });
         if (res.ok) {
           var data = await res.json();
           if (data && data.ok) {
@@ -7472,8 +7500,18 @@
     });
 
     window.fetch = async function (resource, config) {
-      var response = await origFetch.apply(this, arguments);
       var url = typeof resource === "string" ? resource : (resource && resource.url) || "";
+      if (url.includes("/api/") && config && config.headers) {
+        try {
+          if (typeof config.headers.forEach === "function") {
+            config.headers.forEach(function (v, k) { ultimosHeadersApi[k] = v; });
+          } else {
+            Object.assign(ultimosHeadersApi, config.headers);
+          }
+        } catch (e) {}
+      }
+
+      var response = await origFetch.apply(this, arguments);
       try {
         if (url.includes("/api/datos")) {
           var clone1 = response.clone();
@@ -7481,21 +7519,18 @@
           if (d1) {
             if (Array.isArray(d1.saldos)) cacheDatosApp.saldos = d1.saldos;
             if (Array.isArray(d1.egresos)) cacheDatosApp.egresos = d1.egresos;
-            setTimeout(function () {
-              if (!window.datosRentabilidadCache) window.refrescarDashboardCompleto();
-              else {
-                window.renderizarEgresosProveedoresGrupo();
-                window.actualizarDescuentoCortePorFecha();
-              }
-            }, 100);
+            setTimeout(window.refrescarDashboardCompleto, 80);
           }
+        }
+        if (url.includes("/api/ordenes") || url.includes("/api/compras") || url.includes("/api/egresos")) {
+          setTimeout(window.refrescarDashboardCompleto, 200);
         }
       } catch (err) {}
       return response;
     };
 
-    setTimeout(window.refrescarDashboardCompleto, 350);
-    setTimeout(window.refrescarDashboardCompleto, 1400);
+    setTimeout(window.refrescarDashboardCompleto, 500);
+    setTimeout(window.refrescarDashboardCompleto, 1800);
   })();
 </script>
 </body>

@@ -2515,13 +2515,13 @@ app.get('/api/rentabilidad-grupos', requireAuth, async (req, res) => {
 
     for (const ord of ordenesBD) {
       const desglose = clasificarOrden(ord);
-      const provIdStr = ord.proveedorId && ord.proveedorId._id ? String(ord.proveedorId._id) : 'SIN_PROV';
-      const provNomStr = ord.proveedorId && ord.proveedorId.nombre ? ord.proveedorId.nombre : 'Proveedor';
+      const provNomStr = (ord.proveedorId && ord.proveedorId.nombre) || ord.proveedorNombre || 'Proveedor';
+      const provIdStr = ord.proveedorId && ord.proveedorId._id ? String(ord.proveedorId._id) : ('NOM_' + normClave(provNomStr));
       const totalOrd = Number(ord.totalOrden) || 0;
       const pagadoOrd = Number(ord.montoPagado) || 0;
       const fechaOrd = fmtFechaMX(ord.fechaOrden || ord.fecha || ord.createdAt || ord.updatedAt);
 
-      if (!listaProveedores.some((p) => p.id === provIdStr) && provIdStr !== 'SIN_PROV') {
+      if (!listaProveedores.some((p) => p.id === provIdStr)) {
         listaProveedores.push({ id: provIdStr, nombre: provNomStr, categoria: 'general' });
       }
 
