@@ -462,7 +462,7 @@
                   <th>Modelo en Tu Sistema</th>
                   <th>Tamaño / Talla</th>
                   <th>Equivalencias (Alias Proveedor y Costo)</th>
-                  <th>Stock Físico</th>
+                  <th>Precio ($)</th>
                   <th>Acciones</th>
                 </tr>
               </thead>
@@ -6476,8 +6476,12 @@
             <td>${mcEsc(c.tamanoOTalla)}</td>
             <td style="font-size:.82rem;">${eqHtml}</td>
             <td>
-              <input type="number" class="mc-input" style="width:75px; padding:5px;" min="0" value="${c.stockDisponible || 0}"
-                onchange="mcActualizarStock('${c._id}', this.value)">
+              <div style="display:flex; align-items:center; gap:4px;">
+                <span style="font-weight:700; color:#475569;">$</span>
+                <input type="number" class="mc-input" style="width:95px; padding:5px; font-weight:700;" min="0" step="0.01"
+                  value="${(c.equivalencias && c.equivalencias[0] && Number(c.equivalencias[0].costoUnitario)) || 0}"
+                  onchange="mcActualizarPrecioCatalogo('${c._id}', this.value)">
+              </div>
             </td>
             <td>
               <button type="button" class="mc-btn mc-btn-outline mc-btn-sm" style="color:#b91c1c;" onclick="mcEliminarInsumo('${c._id}')">Eliminar</button>
@@ -6493,6 +6497,35 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ stockDisponible: Number(stockDisponible) || 0 })
       });
+    }
+
+    async function mcActualizarPrecioCatalogo(id, nuevoPrecio) {
+      const item = (mcState.catalogo || []).find(x => String(x._id) === String(id));
+      const eq0 = item && Array.isArray(item.equivalencias) && item.equivalencias[0];
+      const costo = Math.max(0, Number(nuevoPrecio) || 0);
+      if (eq0 && eq0.proveedorId) {
+        const provId = typeof eq0.proveedorId === 'object' ? eq0.proveedorId._id : eq0.proveedorId;
+        await fetch(`/api/catalogo/${id}/alias`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            proveedorId: provId,
+            nombreProveedor: eq0.nombreProveedor || item.modeloInterno,
+            colorProveedor: eq0.colorProveedor || '',
+            costoUnitario: costo
+          })
+        });
+      } else {
+        const eqs = Array.isArray(item?.equivalencias) && item.equivalencias.length
+          ? item.equivalencias.map((e, i) => i === 0 ? { ...e, costoUnitario: costo } : e)
+          : [{ nombreProveedor: item?.modeloInterno || '', costoUnitario: costo }];
+        await fetch(`/api/catalogo/${id}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ equivalencias: eqs })
+        });
+      }
+      await mcCargarCatalogo();
     }
 
     async function mcEliminarInsumo(id) {
