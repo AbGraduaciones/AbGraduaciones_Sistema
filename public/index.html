@@ -2323,7 +2323,7 @@
     function abrirModalEgreso() {
       document.getElementById('egresoConcepto').value = '';
       document.getElementById('egresoMonto').value = '';
-      document.getElementById('egresoFecha').value = (window.__fechaLocalMX ? window.__fechaLocalMX() : new Date().toISOString().split("T")[0]);
+      document.getElementById('egresoFecha').value = (window.__fechaLocalMX ? window.__fechaLocalMX() : (window.__fechaLocalMX ? window.__fechaLocalMX() : new Date().toISOString().split("T")[0]));
       document.getElementById('egresoNotas').value = '';
       document.getElementById('modalEgreso').classList.remove('hidden');
     }
@@ -3821,7 +3821,7 @@
             const idGeneradoP = `PAG-${idCuentaUso}-C${idxP + 1}`;
 
             const pagoPrevio = pagos.find(p => p.id === idGeneradoP || (p.cuentaId === String(idCuentaUso) && p.concepto === conceptoP));
-            const fechaConservar = (pagoPrevio && pagoPrevio.fecha) ? pagoPrevio.fecha : (window.__fechaLocalMX ? window.__fechaLocalMX() : new Date().toISOString().split("T")[0]);
+            const fechaConservar = (pagoPrevio && pagoPrevio.fecha) ? pagoPrevio.fecha : (window.__fechaLocalMX ? window.__fechaLocalMX() : (window.__fechaLocalMX ? window.__fechaLocalMX() : new Date().toISOString().split("T")[0]));
 
             pagos = pagos.filter(p => p.id !== idGeneradoP && !(p.cuentaId === String(idCuentaUso) && p.concepto === conceptoP));
 
@@ -4024,7 +4024,7 @@
                     concepto: esContado ? 'Pago Contado Efectivo' : 'Pago 1',
                     monto: primerAbono,
                     montoAbonado: primerAbono,
-                    fecha: (window.__fechaLocalMX ? window.__fechaLocalMX() : new Date().toISOString().split("T")[0]),
+                    fecha: (window.__fechaLocalMX ? window.__fechaLocalMX() : (window.__fechaLocalMX ? window.__fechaLocalMX() : new Date().toISOString().split("T")[0])),
                     metodo: esContado ? 'Efectivo (Contado)' : 'Efectivo / Admin',
                     estado: 'Completado',
                     grupoId: grupoIdAsignado
@@ -6398,7 +6398,7 @@
       document.getElementById('mc-pago-info').textContent = `Orden ${folio} — Saldo pendiente: $${mcFmt(saldo)} MXN`;
       document.getElementById('mc-pago-monto').value = saldo;
       document.getElementById('mc-pago-monto').max = saldo;
-      document.getElementById('mc-pago-fecha').value = (window.__fechaLocalMX ? window.__fechaLocalMX() : new Date().toISOString().split("T")[0]);
+      document.getElementById('mc-pago-fecha').value = (window.__fechaLocalMX ? window.__fechaLocalMX() : (window.__fechaLocalMX ? window.__fechaLocalMX() : new Date().toISOString().split("T")[0]));
       document.getElementById('mc-pago-ref').value = '';
       document.getElementById('mc-pago-nota').value = '';
       document.getElementById('mc-modal-pago').style.display = 'flex';
