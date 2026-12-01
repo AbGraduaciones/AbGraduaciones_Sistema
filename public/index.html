@@ -968,18 +968,7 @@
             </select>
           </div>
 
-          <div id="wrapperTallaCamisaAdmin">
-            <label class="block text-[11px] font-bold uppercase text-blue-900 mb-1">👕 Talla Camisa</label>
-            <select id="selectTallaCamisaAdmin" onchange="cambiarOpcionesEntregaAdmin()" class="w-full p-2 bg-white border border-blue-300 text-slate-800 text-xs font-bold rounded-lg outline-none focus:border-blue-600">
-              <option value="">Sin especificar</option>
-              <option value="XS">XS (Extra Chica)</option>
-              <option value="S">S (Chica)</option>
-              <option value="M">M (Mediana)</option>
-              <option value="L">L (Grande)</option>
-              <option value="XL">XL (Extra Grande)</option>
-              <option value="XXL">XXL (Doble Extra Grande)</option>
-            </select>
-          </div>
+          <input type="hidden" id="selectTallaCamisaAdmin" value="" />
 
           <div id="contenedorTallaAnilloAdmin">
             <label class="block text-[11px] font-bold uppercase text-blue-900 mb-1">💍 Talla / No. Anillo</label>
@@ -3686,18 +3675,7 @@
                       <option value="Con Escultura">🗿 Con Escultura</option>
                     </select>
                   </div>
-                  <div id="wrapperTallaCamisaAlumnoModal">
-                    <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">👕 Talla Camisa</label>
-                    <select id="selectTallaCamisaAlumnoModal" class="w-full p-2 bg-white border border-slate-200 rounded-xl text-xs font-semibold outline-none focus:border-blue-600">
-                      <option value="">Sin especificar</option>
-                      <option value="XS">XS</option>
-                      <option value="S">S</option>
-                      <option value="M">M</option>
-                      <option value="L">L</option>
-                      <option value="XL">XL</option>
-                      <option value="XXL">XXL</option>
-                    </select>
-                  </div>
+                  <input type="hidden" id="selectTallaCamisaAlumnoModal" value="" />
                   <div id="wrapperTallaAnilloAlumnoModal">
                     <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">💍 Talla Anillo</label>
                     <select id="selectTallaAnilloAlumnoModal" class="w-full p-2 bg-white border border-slate-200 rounded-xl text-xs font-semibold outline-none focus:border-blue-600">
