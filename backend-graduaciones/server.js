@@ -520,6 +520,47 @@ app.get('/api/datos', async (req, res) => {
   res.json(global.datosCompartidos);
 });
 
+// SINCRONIZAR BORRADOS DE SALDOS Y EGRESOS EN ATLAS
+app.use('/api/datos', async (req, res, next) => {
+  if (req.method === 'POST' && req.body && typeof req.body === 'object') {
+    try {
+      if (Array.isArray(req.body.saldos)) {
+        if (req.body.saldos.length === 0) {
+          await Cuenta.deleteMany({});
+        } else {
+          const idsVivos = new Set(req.body.saldos.map((s) => String(s.id || s._id || '')).filter(Boolean));
+          const nombresVivos = new Set(req.body.saldos.map((s) => String(s.alumno || '').trim().toLowerCase()).filter(Boolean));
+          const todasCtas = await Cuenta.find({}, { _id: 1, alumno: 1 }).lean();
+          const idsBorrar = todasCtas
+            .filter((c) => !idsVivos.has(String(c._id)) && !nombresVivos.has(String(c.alumno || '').trim().toLowerCase()))
+            .map((c) => c._id);
+          if (idsBorrar.length > 0) {
+            await Cuenta.deleteMany({ _id: { $in: idsBorrar } });
+          }
+        }
+      }
+      if (Array.isArray(req.body.egresos)) {
+        if (req.body.egresos.length === 0) {
+          await Egreso.deleteMany({});
+        } else {
+          const idsEgVivos = new Set(req.body.egresos.map((e) => String(e.id || e._id || '')).filter(Boolean));
+          const clavesEgVivas = new Set(req.body.egresos.map((e) => String(e.concepto || '').trim().toLowerCase() + '|' + (Number(e.monto) || 0)));
+          const todosEg = await Egreso.find({}, { _id: 1, concepto: 1, monto: 1 }).lean();
+          const idsEgBorrar = todosEg
+            .filter((e) => !idsEgVivos.has(String(e._id)) && !clavesEgVivas.has(String(e.concepto || '').trim().toLowerCase() + '|' + (Number(e.monto) || 0)))
+            .map((e) => e._id);
+          if (idsEgBorrar.length > 0) {
+            await Egreso.deleteMany({ _id: { $in: idsEgBorrar } });
+          }
+        }
+      }
+    } catch (errSyncDel) {
+      console.error('Error sincronizando borrados en /api/datos:', errSyncDel.message);
+    }
+  }
+  next();
+});
+
 app.post('/api/datos', async (req, res) => {
   try {
     const { alumnos, saldos, grupos } = req.body;
