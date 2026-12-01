@@ -6016,11 +6016,6 @@
             <td>${mcEsc(it.colorProveedor || '-')}</td>
             <td><strong>${mcEsc(it.tamanoOTalla)}</strong></td>
             <td>${it.cantidadRequerida}</td>
-            <td>${it.stockDisponible}</td>
-            <td>
-              <input type="number" class="mc-input" style="width:68px; padding:5px;" min="0" max="${it.stockDisponible}"
-                value="${it.stockUsado}" onchange="mcActualizarFila(${idx}, 'stockUsado', this.value)">
-            </td>
             <td>
               <input type="number" class="mc-input" style="width:72px; padding:5px; font-weight:700;" min="0"
                 value="${it.cantidadPedida}" onchange="mcActualizarFila(${idx}, 'cantidadPedida', this.value)">
@@ -6059,8 +6054,6 @@
                     <th>Color Prov.</th>
                     <th>Tamaño / Talla</th>
                     <th>Req.</th>
-                    <th>Stock Disp.</th>
-                    <th>Usar Stock</th>
                     <th>A Pedir</th>
                     <th>Costo Unit.</th>
                     <th>Subtotal</th>
