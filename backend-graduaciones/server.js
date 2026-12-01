@@ -2143,11 +2143,11 @@ app.post('/api/ordenes-compra/preview-grupos', requireAuth, async (req, res) => 
             // D3) Extras adicionales con marco por alumno (aplica en todas las líneas)
       if (cta.extraFotoAgradecimiento === true) {
         // Foto de agradecimiento con marco -> sumar al proveedor de marcos del alumno
-        sumar('diploma', _modeloD3, 'DIPLOMA', 2, _modeloD3, _colorD3);
+        sumar('diploma', _modeloD3, 'DIPLOMA', 1, _modeloD3, _colorD3);
       }
       if (cta.extraDiplomaMarco === true) {
         // Diploma con marco extra -> sumar al proveedor de marcos del alumno
-        sumar('diploma', _modeloD3, 'DIPLOMA', 2, _modeloD3, _colorD3);
+        sumar('diploma', _modeloD3, 'DIPLOMA', 1, _modeloD3, _colorD3);
       }
 
       // E) Regalías especiales por alumno
