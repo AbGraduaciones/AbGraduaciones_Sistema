@@ -1985,11 +1985,10 @@ app.delete('/api/catalogo/:id', requireAuth, async (req, res) => {
 // EXPLOSIÓN DE MATERIALES POR GRUPO (SEPARADA AUTOMÁTICAMENTE POR PROVEEDOR)
 app.post('/api/ordenes-compra/preview-grupos', requireAuth, async (req, res) => {
   try {
-    // VALIDACION_PROVEEDOR_ID_AB
-    const _provIdRaw = (req.body && req.body.proveedorId) || (req.query && req.query.proveedorId) || "";
-    if (!_provIdRaw || !mongoose.Types.ObjectId.isValid(String(_provIdRaw))) {
-      return res.status(400).json({ ok: false, error: "Selecciona un proveedor válido en PROVEEDOR A CALCULAR antes de calcular." });
-    }
+    // SOPORTE_PROVEEDOR_TODOS_AB
+    const _rawProv = (req.body && (req.body.proveedorId || req.body.proveedor || req.body.idProveedor)) || (req.query && (req.query.proveedorId || req.query.proveedor)) || "";
+    const _esTodosProv = !String(_rawProv).trim() || /^(todos|all|ninguno)$/i.test(String(_rawProv).trim());
+    const _provObjIdValido = !_esTodosProv && mongoose.Types.ObjectId.isValid(String(_rawProv).trim());
     const { grupos = [], proveedorId = '', ignorarPrevias = false } = req.body;
     const filtrarUnProveedor = proveedorId && proveedorId !== 'TODOS' && mongoose.Types.ObjectId.isValid(String(proveedorId));
 
@@ -2246,7 +2245,7 @@ app.post('/api/ordenes-compra/preview-grupos', requireAuth, async (req, res) => 
 
         return {
           insumoId: match?._id || null,
-          proveedorId: provIdAsignado,
+          ...(_provObjIdValido ? { proveedorId: provIdAsignado } : {}),
           proveedorNombre: provNombreAsignado,
           diasProduccion: provObj?.diasProduccionDefault || 15,
           categoria: reqItem.categoria,
