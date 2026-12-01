@@ -6003,10 +6003,10 @@
 
         const filasHtml = grupo.filas.map(({ it, idx }) => `
           <tr>
-            <td>
+            ${esTarjetaEventos ? '' : `<td>
               <span class="mc-badge mc-badge-info">${mcEsc(it.categoria)}</span>
               <div style="font-weight:700; margin-top:3px;">${mcEsc(it.nombreInterno)}</div>
-            </td>
+            </td>`}
             <td>
               <div style="font-weight:800; color:#1e3a8a;">${mcEsc(it.nombreProveedor)}</div>
               ${it.sinAlias
@@ -6054,7 +6054,7 @@
               <table>
                 <thead>
                   <tr>
-                    <th>Categoría / Tu Sistema</th>
+                    ${esTarjetaEventos ? '' : '<th>Categoría / Tu Sistema</th>'}
                     <th>Nombre para Proveedor (PDF)</th>
                     <th>Color Prov.</th>
                     <th>Tamaño / Talla</th>
