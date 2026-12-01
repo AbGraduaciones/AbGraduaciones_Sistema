@@ -7684,8 +7684,10 @@
 </script>
 <script id="script-entregas-y-recibo-pdf">
   (function () {
+    var ultimoAlumnoActivo = null;
+
     function obtenerArticulosContrato(cta) {
-      if (!cta) return { prendas: [], extras: [], checklist: [] };
+      if (!cta) return { prendas: [], extras: [], checklist: [], esBasic: false };
       var paq = String(cta.paquete || "");
       var esBasic = /l[ií]nea\s*basic/i.test(paq);
       var prendas = [];
@@ -7740,13 +7742,17 @@
 
     function limpiarModalEntregas(modalRoot) {
       if (!modalRoot) return;
+
+      var selCam = modalRoot.querySelector("#selectTallaCamisaAdmin");
+      if (selCam && selCam.parentElement) {
+        selCam.parentElement.style.display = "none";
+      }
+
       modalRoot.querySelectorAll("[id*='prenda'], [id*='casco'], [id*='extra-foto'], [id*='extra-diploma']").forEach(function (el) {
         if (el.tagName === "INPUT" && el.type === "checkbox" && !el.dataset.esChecklistEntrega) {
-          var box = el.closest(".mt-4, .mt-3, .pt-3, .border-t, .bg-blue-50\/40, .bg-slate-50, div");
+          var box = el.closest(".mt-4, .mt-3, .pt-3, .border-t, .bg-blue-50\/40, .bg-slate-50");
           if (box && modalRoot.contains(box) && box !== modalRoot) {
-            if (box.textContent && (box.textContent.includes("Prendas y Casco") || box.textContent.includes("EXTRAS ADICIONALES") || box.textContent.includes("Camisa ($"))) {
-              box.remove();
-            }
+            box.remove();
           }
         }
       });
@@ -7756,6 +7762,7 @@
           if (cont && modalRoot.contains(cont)) cont.remove();
         }
       });
+
       Array.from(modalRoot.querySelectorAll("label, div, li, tr")).forEach(function (el) {
         if (el.children.length <= 3 && /playera\s+de\s+colores/i.test(el.textContent || "")) {
           el.remove();
@@ -7763,7 +7770,31 @@
       });
     }
 
-    function sincronizarPlantillaReciboPDF(cta) {
+    function resolverCuentaActual(ref) {
+      if (ref && typeof ref === "object" && ref.alumno) {
+        ultimoAlumnoActivo = ref;
+        return ref;
+      }
+      if (Array.isArray(window.saldos)) {
+        if (typeof ref === "number" && window.saldos[ref]) {
+          ultimoAlumnoActivo = window.saldos[ref];
+          return ultimoAlumnoActivo;
+        }
+        if (typeof ref === "string") {
+          var found = window.saldos.find(function (s) {
+            return String(s.id || s._id) === ref || String(s.alumno || "").trim().toLowerCase() === ref.trim().toLowerCase();
+          });
+          if (found) {
+            ultimoAlumnoActivo = found;
+            return found;
+          }
+        }
+      }
+      return ultimoAlumnoActivo;
+    }
+
+    function sincronizarPlantillaReciboPDF(ctaParam) {
+      var cta = resolverCuentaActual(ctaParam);
       if (!cta) return;
       var info = obtenerArticulosContrato(cta);
       var entregasObj = (cta.entregas && typeof cta.entregas === "object") ? cta.entregas : {};
@@ -7776,20 +7807,18 @@
         var pagina2 = tituloRep.closest("div[id], section, .pdf-page, div[style*='page-break']") || tituloRep.parentElement.parentElement;
         if (!pagina2) return;
 
-        // Quitar "Playera de colores" de la Página 2 del PDF
         Array.from(pagina2.querySelectorAll("tr, li, div")).forEach(function (row) {
           if (row.children.length <= 4 && /playera\s+de\s+colores/i.test(row.textContent || "")) {
             row.remove();
           }
         });
 
-        // --- PÁGINA 1: Separar Camisa personalizada junto con demás prendas y extras ---
         var pagina1 = pagina2.previousElementSibling;
         if (pagina1) {
           Array.from(pagina1.querySelectorAll("li, p, div, span")).forEach(function (el) {
             if (el.children.length === 0 && /camisa\s+personalizada/i.test(el.textContent || "") && !el.closest("#pdf-p1-prendas-extras")) {
               var fila = el.closest("li, p, div");
-              if (fila && fila !== pagina1 && fila.textContent.trim().length < 90) fila.remove();
+              if (fila && fila !== pagina1 && fila.textContent.trim().length < 95) fila.remove();
             }
           });
 
@@ -7823,7 +7852,6 @@
           }
         }
 
-        // --- PÁGINA 2: Prendas, Casco y Extras en estado PENDIENTE / ENTREGADO ---
         var prevP2 = pagina2.querySelector("#pdf-p2-prendas-extras");
         if (prevP2) prevP2.remove();
 
@@ -7870,12 +7898,22 @@
     window.sincronizarPlantillaReciboPDF = sincronizarPlantillaReciboPDF;
 
     function instalarHooksEntregasYRecibo() {
-      if (typeof window.renderizarItemsModalEntregas === "function" && !window.renderizarItemsModalEntregas.__abV2) {
+      if (typeof window.abrirModalEntregasPorItem === "function" && !window.abrirModalEntregasPorItem.__abV3) {
+        var origAbrir = window.abrirModalEntregasPorItem;
+        window.abrirModalEntregasPorItem = function (idItem) {
+          resolverCuentaActual(idItem);
+          return origAbrir.apply(this, arguments);
+        };
+        window.abrirModalEntregasPorItem.__abV3 = true;
+      }
+
+      if (typeof window.renderizarItemsModalEntregas === "function" && !window.renderizarItemsModalEntregas.__abV3) {
         var origRender = window.renderizarItemsModalEntregas;
         window.renderizarItemsModalEntregas = function (saldoObj) {
           var res = origRender.apply(this, arguments);
           try {
             if (!saldoObj) return res;
+            ultimoAlumnoActivo = saldoObj;
             if (!saldoObj.entregas || typeof saldoObj.entregas !== "object") saldoObj.entregas = {};
 
             var titulos = Array.from(document.querySelectorAll("h1, h2, h3, h4, div, span"));
@@ -7951,27 +7989,27 @@
           } catch (e) {}
           return res;
         };
-        window.renderizarItemsModalEntregas.__abV2 = true;
+        window.renderizarItemsModalEntregas.__abV3 = true;
+      }
+
+      if (typeof window.html2pdf === "function" && !window.html2pdf.__abV3) {
+        var origH2P = window.html2pdf;
+        window.html2pdf = function () {
+          sincronizarPlantillaReciboPDF(ultimoAlumnoActivo);
+          return origH2P.apply(this, arguments);
+        };
+        window.html2pdf.__abV3 = true;
       }
 
       Object.keys(window).forEach(function (fnName) {
-        if (/recibo|comprobante|pdf/i.test(fnName) && typeof window[fnName] === "function" && !window[fnName].__abPdfWrapped && fnName !== "sincronizarPlantillaReciboPDF") {
+        if (/recibo|comprobante|pdf|ticket|voucher|entrega/i.test(fnName) && typeof window[fnName] === "function" && !window[fnName].__abPdfWrapped && fnName !== "sincronizarPlantillaReciboPDF" && fnName !== "abrirModalEntregasPorItem" && fnName !== "renderizarItemsModalEntregas") {
           var origFn = window[fnName];
           window[fnName] = function () {
-            var arg0 = arguments[0];
-            var cta = null;
-            if (Array.isArray(window.saldos)) {
-              if (typeof arg0 === "number" && window.saldos[arg0]) cta = window.saldos[arg0];
-              else if (typeof arg0 === "string") {
-                cta = window.saldos.find(function (s) { return String(s.id || s._id) === arg0 || String(s.alumno || "").toLowerCase() === arg0.toLowerCase(); });
-              } else if (arg0 && typeof arg0 === "object") {
-                cta = window.saldos.find(function (s) { return String(s.alumno || "").toLowerCase() === String(arg0.alumno || "").toLowerCase(); }) || arg0;
-              }
-            }
+            var cta = resolverCuentaActual(arguments[0]);
             var r = origFn.apply(this, arguments);
             if (cta) {
               sincronizarPlantillaReciboPDF(cta);
-              setTimeout(function () { sincronizarPlantillaReciboPDF(cta); }, 60);
+              setTimeout(function () { sincronizarPlantillaReciboPDF(cta); }, 50);
             }
             return r;
           };
