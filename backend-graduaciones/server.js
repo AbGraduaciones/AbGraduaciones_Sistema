@@ -2249,7 +2249,7 @@ app.post('/api/ordenes-compra/preview-grupos', requireAuth, async (req, res) => 
 
         return {
           insumoId: match?._id || null,
-          ...(_provObjIdValido ? { proveedorId: provIdAsignado } : {}),
+          proveedorId: provIdAsignado,
           proveedorNombre: provNombreAsignado,
           diasProduccion: provObj?.diasProduccionDefault || 15,
           categoria: reqItem.categoria,
@@ -2269,7 +2269,11 @@ app.post('/api/ordenes-compra/preview-grupos', requireAuth, async (req, res) => 
           subtotal: Number((cantidadPedida * costoUnitario).toFixed(2))
         };
       })
-      .filter(Boolean);
+      .filter(Boolean).sort((a, b) => {
+        if (a.proveedorId === "SIN_PROVEEDOR" && b.proveedorId !== "SIN_PROVEEDOR") return 1;
+        if (a.proveedorId !== "SIN_PROVEEDOR" && b.proveedorId === "SIN_PROVEEDOR") return -1;
+        return String(a.proveedorNombre || "").localeCompare(String(b.proveedorNombre || ""), "es");
+      });
 
     res.json({
       ok: true,

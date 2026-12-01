@@ -8215,5 +8215,61 @@
     document.addEventListener("DOMContentLoaded", instalarHooksEntregasYRecibo);
   })();
 </script>
+
+<script id="ab-agrupar-preview-proveedores">
+(function () {
+  function esModoTodosProveedores() {
+    const selects = Array.from(document.querySelectorAll("select"));
+    const selProv = selects.find(s =>
+      Array.from(s.options || []).some(o => /^todos$/i.test((o.textContent || o.value || "").trim()))
+    );
+    if (!selProv) return false;
+    const val = String(selProv.value || "").trim().toLowerCase();
+    const txt = String((selProv.options[selProv.selectedIndex] && selProv.options[selProv.selectedIndex].textContent) || "").trim().toLowerCase();
+    return !val || val === "todos" || val === "all" || txt === "todos";
+  }
+
+  function separarPorProveedorEnTabla() {
+    if (!esModoTodosProveedores()) return;
+    const tbodies = Array.from(document.querySelectorAll("tbody"));
+    tbodies.forEach(tbody => {
+      if (tbody.dataset.abAgrupado === "1") return;
+      const filas = Array.from(tbody.querySelectorAll("tr")).filter(tr => !tr.classList.contains("ab-sep-prov"));
+      if (filas.length < 2) return;
+
+      const grupos = new Map();
+      filas.forEach(tr => {
+        const celdas = Array.from(tr.children).map(td => (td.textContent || "").trim());
+        const provDetectado = celdas.find(c =>
+          /proveedor|taller|marcos|plateria|bordados|impresion|sin proveedor/i.test(c) && c.length > 2 && c.length < 80
+        ) || "General / Sin etiqueta de proveedor";
+        if (!grupos.has(provDetectado)) grupos.set(provDetectado, []);
+        grupos.get(provDetectado).push(tr);
+      });
+
+      if (grupos.size <= 1) return;
+
+      const colCount = Math.max(...filas.map(f => f.children.length || 1), 1);
+      tbody.dataset.abAgrupado = "1";
+      tbody.innerHTML = "";
+
+      grupos.forEach((rows, nombreProv) => {
+        const sep = document.createElement("tr");
+        sep.className = "ab-sep-prov bg-slate-100 border-y border-slate-300";
+        sep.innerHTML = `<td colspan="${colCount}" class="px-3 py-2 text-xs font-extrabold uppercase tracking-wider text-slate-800">Proveedor: ${nombreProv} (${rows.length})</td>`;
+        tbody.appendChild(sep);
+        rows.forEach(r => {
+          r.dataset.abMovida = "1";
+          tbody.appendChild(r);
+        });
+      });
+      delete tbody.dataset.abAgrupado;
+    });
+  }
+
+  setInterval(separarPorProveedorEnTabla, 400);
+})();
+</script>
+
 </body>
 </html>
