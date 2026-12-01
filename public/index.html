@@ -2323,7 +2323,7 @@
     function abrirModalEgreso() {
       document.getElementById('egresoConcepto').value = '';
       document.getElementById('egresoMonto').value = '';
-      document.getElementById('egresoFecha').value = (window.__fechaLocalMX ? window.__fechaLocalMX() : (window.__fechaLocalMX ? window.__fechaLocalMX() : new Date().toISOString().split("T")[0]));
+      document.getElementById('egresoFecha').value = (window.__fechaLocalMX ? window.__fechaLocalMX() : (window.__fechaLocalMX ? window.__fechaLocalMX() : (window.__fechaLocalMX ? window.__fechaLocalMX() : new Date().toISOString().split("T")[0])));
       document.getElementById('egresoNotas').value = '';
       document.getElementById('modalEgreso').classList.remove('hidden');
     }
@@ -3821,7 +3821,7 @@
             const idGeneradoP = `PAG-${idCuentaUso}-C${idxP + 1}`;
 
             const pagoPrevio = pagos.find(p => p.id === idGeneradoP || (p.cuentaId === String(idCuentaUso) && p.concepto === conceptoP));
-            const fechaConservar = (pagoPrevio && pagoPrevio.fecha) ? pagoPrevio.fecha : (window.__fechaLocalMX ? window.__fechaLocalMX() : (window.__fechaLocalMX ? window.__fechaLocalMX() : new Date().toISOString().split("T")[0]));
+            const fechaConservar = (pagoPrevio && pagoPrevio.fecha) ? pagoPrevio.fecha : (window.__fechaLocalMX ? window.__fechaLocalMX() : (window.__fechaLocalMX ? window.__fechaLocalMX() : (window.__fechaLocalMX ? window.__fechaLocalMX() : new Date().toISOString().split("T")[0])));
 
             pagos = pagos.filter(p => p.id !== idGeneradoP && !(p.cuentaId === String(idCuentaUso) && p.concepto === conceptoP));
 
@@ -4024,7 +4024,7 @@
                     concepto: esContado ? 'Pago Contado Efectivo' : 'Pago 1',
                     monto: primerAbono,
                     montoAbonado: primerAbono,
-                    fecha: (window.__fechaLocalMX ? window.__fechaLocalMX() : (window.__fechaLocalMX ? window.__fechaLocalMX() : new Date().toISOString().split("T")[0])),
+                    fecha: (window.__fechaLocalMX ? window.__fechaLocalMX() : (window.__fechaLocalMX ? window.__fechaLocalMX() : (window.__fechaLocalMX ? window.__fechaLocalMX() : new Date().toISOString().split("T")[0]))),
                     metodo: esContado ? 'Efectivo (Contado)' : 'Efectivo / Admin',
                     estado: 'Completado',
                     grupoId: grupoIdAsignado
@@ -6398,7 +6398,7 @@
       document.getElementById('mc-pago-info').textContent = `Orden ${folio} — Saldo pendiente: $${mcFmt(saldo)} MXN`;
       document.getElementById('mc-pago-monto').value = saldo;
       document.getElementById('mc-pago-monto').max = saldo;
-      document.getElementById('mc-pago-fecha').value = (window.__fechaLocalMX ? window.__fechaLocalMX() : (window.__fechaLocalMX ? window.__fechaLocalMX() : new Date().toISOString().split("T")[0]));
+      document.getElementById('mc-pago-fecha').value = (window.__fechaLocalMX ? window.__fechaLocalMX() : (window.__fechaLocalMX ? window.__fechaLocalMX() : (window.__fechaLocalMX ? window.__fechaLocalMX() : new Date().toISOString().split("T")[0])));
       document.getElementById('mc-pago-ref').value = '';
       document.getElementById('mc-pago-nota').value = '';
       document.getElementById('mc-modal-pago').style.display = 'flex';
@@ -7697,6 +7697,7 @@
         return new Date().toISOString().slice(0, 10);
       }
     };
+
     var ultimoAlumnoActivo = null;
 
     function obtenerListaSaldos() {
@@ -7766,119 +7767,53 @@
       return { incluido: false, talla: "" };
     }
 
-    function obtenerArticulosContrato(ctaRaw) {
+    function obtenerPrendasYExtrasAdicionales(ctaRaw) {
       var cta = hidratarCuentaCompleta(ctaRaw);
-      if (!cta) return { prendas: [], extras: [], checklist: [], checklistCompletoP2: [], esBasic: false };
+      if (!cta) return [];
       var paq = String(cta.paquete || "");
       var esBasic = /l[ií]nea\s*basic/i.test(paq);
-      var prendas = [];
-      var extras = [];
-      var checklist = [];
-      var checklistCompletoP2 = [];
+      var lista = [];
 
-      // 1. Artículo principal del paquete
-      if (!esBasic) {
-        checklistCompletoP2.push({
-          nombre: "Marco y Diploma del Paquete",
-          claves: ["Marco y Diploma del Paquete", "Marco y Diploma", "Cuadro y Diploma", "Marco del paquete", "Diploma"]
-        });
-      } else {
-        checklistCompletoP2.push({
-          nombre: "Fotografías del Paquete (Línea Basic)",
-          claves: ["Fotografías del Paquete (Línea Basic)", "Fotografías del Paquete", "Fotografías"]
-        });
-      }
-
-      // 2. Panorámica
-      if (cta.tipoPanoramica) {
-        var lblPano = "Panorámica con marco (" + cta.tipoPanoramica + ")";
-        checklistCompletoP2.push({
-          nombre: lblPano,
-          claves: [lblPano, "Panorámica con marco", "Panorámica"]
-        });
-      }
-
-      // 3. Regalías (si no es Línea Basic)
-      var eleccion = String(cta.eleccionEspecial || "").trim();
-      if (!esBasic && eleccion && eleccion !== "Sin regalía") {
-        if (eleccion.includes("Ambos")) {
-          var lblAnillo = "Anillo de Plata 925" + (cta.tallaAnillo ? " (" + cta.tallaAnillo + ")" : "");
-          checklistCompletoP2.push({ nombre: lblAnillo, claves: [lblAnillo, "Anillo de Plata 925", "Anillo"] });
-          checklistCompletoP2.push({ nombre: "Personalizador", claves: ["Personalizador"] });
-        } else if (eleccion === "Anillo de Plata 925") {
-          var lblAnillo2 = "Anillo de Plata 925" + (cta.tallaAnillo ? " (" + cta.tallaAnillo + ")" : "");
-          checklistCompletoP2.push({ nombre: lblAnillo2, claves: [lblAnillo2, "Anillo de Plata 925", "Anillo"] });
-        } else {
-          checklistCompletoP2.push({ nombre: eleccion, claves: [eleccion] });
-        }
-      }
-
-      // 4. Prendas y Casco contratados
       if (!esBasic) {
         var stCam = leerEstadoPrenda(cta, "camisa");
         if (stCam.incluido) {
           var lblCam = "Camisa personalizada" + (stCam.talla ? " (Talla " + stCam.talla + ")" : "");
-          prendas.push(lblCam);
-          var itemCam = { nombre: lblCam, claves: [lblCam, "Camisa personalizada"] };
-          checklist.push(itemCam);
-          checklistCompletoP2.push(itemCam);
-        }
-
-        var stBata = leerEstadoPrenda(cta, "bata");
-        if (stBata.incluido) {
-          var lblBata = "Bata personalizada" + (stBata.talla ? " (Talla " + stBata.talla + ")" : "");
-          prendas.push(lblBata);
-          var itemBata = { nombre: lblBata, claves: [lblBata, "Bata personalizada"] };
-          checklist.push(itemBata);
-          checklistCompletoP2.push(itemBata);
+          lista.push({ nombre: lblCam, claves: [lblCam, "Camisa personalizada"] });
         }
 
         var stPlay = leerEstadoPrenda(cta, "playera");
         if (stPlay.incluido) {
           var lblPlay = "Playera personalizada" + (stPlay.talla ? " (Talla " + stPlay.talla + ")" : "");
-          prendas.push(lblPlay);
-          var itemPlay = { nombre: lblPlay, claves: [lblPlay, "Playera personalizada"] };
-          checklist.push(itemPlay);
-          checklistCompletoP2.push(itemPlay);
+          lista.push({ nombre: lblPlay, claves: [lblPlay, "Playera personalizada"] });
+        }
+
+        var stBata = leerEstadoPrenda(cta, "bata");
+        if (stBata.incluido) {
+          var lblBata = "Bata personalizada" + (stBata.talla ? " (Talla " + stBata.talla + ")" : "");
+          lista.push({ nombre: lblBata, claves: [lblBata, "Bata personalizada"] });
         }
 
         var stCasco = leerEstadoPrenda(cta, "casco");
         if (stCasco.incluido) {
-          var lblCasco = "Casco personalizado" + (stCasco.talla && stCasco.talla !== "Estándar" && stCasco.talla !== "Talla Estándar" ? " (" + stCasco.talla + ")" : "");
-          prendas.push(lblCasco);
-          var itemCasco = { nombre: lblCasco, claves: [lblCasco, "Casco personalizado", "Casco"] };
-          checklist.push(itemCasco);
-          checklistCompletoP2.push(itemCasco);
+          var lblCasco = "Casco personalizado" + (stCasco.talla ? " (Talla " + stCasco.talla + ")" : "");
+          lista.push({ nombre: lblCasco, claves: [lblCasco, "Casco personalizado", "Casco"] });
         }
       }
 
-      // 5. Extras adicionales contratados (aplica en todas las líneas)
       var exObj = (cta.extras && typeof cta.extras === "object") ? cta.extras : {};
       var llevaFotoExtra = Boolean(cta.extraFotoAgradecimiento || exObj.fotoAgradecimiento || exObj.extraFotoAgradecimiento);
       var llevaDiplomaExtra = Boolean(cta.extraDiplomaMarco || exObj.diplomaMarco || exObj.extraDiplomaMarco);
 
       if (llevaFotoExtra) {
         var lblFoto = "Foto de agradecimiento con marco (Adicional)";
-        extras.push(lblFoto);
-        var itemFoto = { nombre: lblFoto, claves: [lblFoto, "Foto de agradecimiento con marco"] };
-        checklist.push(itemFoto);
-        checklistCompletoP2.push(itemFoto);
+        lista.push({ nombre: lblFoto, claves: [lblFoto, "Foto de agradecimiento con marco"] });
       }
       if (llevaDiplomaExtra) {
         var lblDip = "Diploma con marco (Adicional)";
-        extras.push(lblDip);
-        var itemDip = { nombre: lblDip, claves: [lblDip, "Diploma con marco adicional", "Diploma con marco"] };
-        checklist.push(itemDip);
-        checklistCompletoP2.push(itemDip);
+        lista.push({ nombre: lblDip, claves: [lblDip, "Diploma con marco adicional", "Diploma con marco"] });
       }
 
-      return {
-        prendas: prendas,
-        extras: extras,
-        checklist: checklist,
-        checklistCompletoP2: checklistCompletoP2,
-        esBasic: esBasic
-      };
+      return lista;
     }
 
     function estaEntregado(entregasObj, claves) {
@@ -7995,168 +7930,104 @@
       return ultimoAlumnoActivo ? hidratarCuentaCompleta(ultimoAlumnoActivo) : null;
     }
 
-    function obtenerContenedorSoloPagina2(tituloRep) {
-      var curr = tituloRep;
-      var mejor = tituloRep.parentElement;
-      while (curr && curr !== document.body) {
-        var txt = (curr.textContent || "").toLowerCase();
-        if (txt.includes("comprobante oficial de pago") || txt.includes("historial de abonos realizados")) {
-          break;
-        }
-        mejor = curr;
-        curr = curr.parentElement;
-      }
-      return mejor;
-    }
-
-    function obtenerContenedorSoloPagina1(tituloComp) {
-      var curr = tituloComp;
-      var mejor = tituloComp.parentElement;
-      while (curr && curr !== document.body) {
-        var txt = (curr.textContent || "").toLowerCase();
-        if (txt.includes("reporte oficial de entregas y regal")) {
-          break;
-        }
-        mejor = curr;
-        curr = curr.parentElement;
-      }
-      return mejor;
-    }
-
     function sincronizarPlantillaReciboPDF(ctaParam, raizOpcional) {
       try {
         var scope = raizOpcional || document;
         var cta = resolverCuentaActual(ctaParam, scope);
         if (!cta) return;
-        var info = obtenerArticulosContrato(cta);
+        var itemsAgregar = obtenerPrendasYExtrasAdicionales(cta);
         var entregasObj = (cta.entregas && typeof cta.entregas === "object") ? cta.entregas : {};
         var fechaHoyMX = window.__fechaLocalMX();
 
-        scope.querySelectorAll("#pdf-p1-prendas-extras, #pdf-p2-prendas-extras").forEach(function (el) {
+        // Limpiar cualquier bloque viejo de versiones previas (incluyendo #pdf-p2-prendas-extras)
+        scope.querySelectorAll("#pdf-p1-prendas-extras, #pdf-p2-prendas-extras, .ab-extra-item-pdf").forEach(function (el) {
           el.remove();
         });
 
-        // =========================================================
-        // 1. PÁGINA 1: Corregir Fecha Emisión (hora local México) y
-        //    mostrar Prendas/Casco y Extras (Adicional) en el paquete
-        // =========================================================
-        var nodosComp = Array.from(scope.querySelectorAll("*")).filter(function (el) {
-          return el.children.length === 0 && /^comprobante\s+oficial\s+de\s+pago$/i.test((el.textContent || "").trim());
-        });
-
-        nodosComp.forEach(function (tituloComp) {
-          var pagina1 = obtenerContenedorSoloPagina1(tituloComp);
-          if (!pagina1) return;
-
-          Array.from(pagina1.querySelectorAll("*")).forEach(function (el) {
-            if (el.children.length === 0 && /fecha\s+emisi[oó]n\s*:/i.test(el.textContent || "")) {
-              el.textContent = "Fecha Emisión: " + fechaHoyMX;
-            }
-          });
-
-          Array.from(pagina1.querySelectorAll("li, p, div, span")).forEach(function (el) {
-            if (el.children.length === 0 && /camisa\s+personalizada/i.test(el.textContent || "") && !el.closest("#pdf-p1-prendas-extras")) {
-              var fila = el.closest("li, p, div");
-              if (fila && fila !== pagina1 && fila.textContent.trim().length < 95) fila.remove();
-            }
-          });
-
-          if (info.prendas.length > 0 || info.extras.length > 0) {
-            var boxP1 = document.createElement("div");
-            boxP1.id = "pdf-p1-prendas-extras";
-            boxP1.style.cssText = "margin-top: 8px; padding-top: 6px; border-top: 1px dashed #cbd5e1; font-size: 10px; color: #1e293b;";
-
-            var htmlP1 = "";
-            if (info.prendas.length > 0) {
-              htmlP1 += "<div style='font-weight: 800; color: #1e3a8a; text-transform: uppercase; font-size: 9px; margin-bottom: 2px;'>Prendas y Casco de la Línea:</div>";
-              htmlP1 += info.prendas.map(function (p) { return "<div style='margin-left: 6px; line-height: 1.35;'>• " + p + "</div>"; }).join("");
-            }
-            if (info.extras.length > 0) {
-              htmlP1 += "<div style='font-weight: 800; color: #1e3a8a; text-transform: uppercase; font-size: 9px; margin-top: " + (info.prendas.length > 0 ? "5px" : "0") + "; margin-bottom: 2px;'>Extras Contratados:</div>";
-              htmlP1 += info.extras.map(function (ex) { return "<div style='margin-left: 6px; line-height: 1.35;'>• " + ex + "</div>"; }).join("");
-            }
-            boxP1.innerHTML = htmlP1;
-
-            var hdrPaq = Array.from(pagina1.querySelectorAll("*")).find(function (el) {
-              return el.children.length === 0 && /informaci[oó]n\s+del\s+paquete/i.test(el.textContent || "");
-            });
-            if (hdrPaq && hdrPaq.parentElement) {
-              hdrPaq.parentElement.appendChild(boxP1);
-            }
+        // Corregir Fecha Emisión (UTC -> hora local México)
+        Array.from(scope.querySelectorAll("*")).forEach(function (el) {
+          if (el.children.length === 0 && /fecha\s*(?:de\s*)?emisi[oó]n\s*:/i.test(el.textContent || "")) {
+            el.textContent = "Fecha Emisión: " + fechaHoyMX;
           }
         });
 
-        // =========================================================
-        // 2. PÁGINA 2: Renderizar TODOS los artículos contratados en
-        //    una sola lista unificada con estatus ENTREGADO / PENDIENTE
-        // =========================================================
-        var nodosReporte = Array.from(scope.querySelectorAll("*")).filter(function (el) {
-          return el.children.length === 0 && /reporte\s+oficial\s+de\s+entregas\s+y\s+regal/i.test((el.textContent || "").trim());
+        if (!itemsAgregar.length) return;
+
+        // Localizar el banner "ARTÍCULOS PENDIENTES DE ELABORACIÓN / ENTREGA"
+        var hdrPendientes = Array.from(scope.querySelectorAll("*")).find(function (el) {
+          return el.children.length <= 2 && /art[ií]culos\s+pendientes\s+de\s+elaboraci[oó]n/i.test((el.textContent || "").trim());
         });
 
-        nodosReporte.forEach(function (tituloRep) {
-          var pagina2 = obtenerContenedorSoloPagina2(tituloRep);
-          if (!pagina2) return;
+        // Localizar el banner "ARTÍCULOS ENTREGADOS / RECIBIDOS DE CONFORMIDAD"
+        var hdrEntregados = Array.from(scope.querySelectorAll("*")).find(function (el) {
+          return el.children.length <= 2 && /art[ií]culos\s+entregados/i.test((el.textContent || "").trim());
+        });
 
-          Array.from(pagina2.querySelectorAll("*")).forEach(function (el) {
-            if (el.children.length === 0 && /fecha\s*(?:de\s*)?emisi[oó]n\s*:/i.test(el.textContent || "")) {
-              el.textContent = "Fecha Emisión: " + fechaHoyMX;
+        function obtenerContenedorListaDebajoDe(bannerEl) {
+          if (!bannerEl) return null;
+          var nodo = bannerEl;
+          for (var nivel = 0; nivel < 4 && nodo && nodo !== scope; nivel++) {
+            var sig = nodo.nextElementSibling;
+            if (sig && !/firma\s+de\s+conformidad|art[ií]culos\s+(?:pendientes|entregados)/i.test(sig.textContent || "")) {
+              return sig;
+            }
+            nodo = nodo.parentElement;
+          }
+          return bannerEl.parentElement;
+        }
+
+        var contPendientes = obtenerContenedorListaDebajoDe(hdrPendientes);
+        var contEntregados = obtenerContenedorListaDebajoDe(hdrEntregados);
+
+        if (contPendientes) {
+          Array.from(contPendientes.querySelectorAll("*")).forEach(function (el) {
+            if (el.children.length <= 2 && /playera\s+de\s+colores/i.test(el.textContent || "")) {
+              el.remove();
             }
           });
+        }
 
-          var filasExistentes = Array.from(pagina2.querySelectorAll("tr, div")).filter(function (el) {
-            if (el === pagina2 || el.contains(tituloRep)) return false;
-            if (el.children.length < 2 || el.children.length > 4) return false;
-            var tx = (el.textContent || "").trim();
-            return /(?:\bPENDIENTE\b|\bENTREGADO\b)/i.test(tx) && tx.length < 160;
+        function insertarLineaConMismoEstilo(contenedor, textoItem) {
+          if (!contenedor) return;
+          var yaExiste = (contenedor.textContent || "").toLowerCase().includes(textoItem.toLowerCase());
+          if (yaExiste) return;
+
+          var hijos = Array.from(contenedor.children).filter(function (ch) {
+            var t = (ch.textContent || "").trim();
+            return t.length > 0 && t.length < 140 && !/art[ií]culos\s+(?:pendientes|entregados)/i.test(t);
           });
+          var muestra = hijos.length > 0 ? hijos[hijos.length - 1] : null;
 
-          var contenedorListaP2 = filasExistentes.length > 0 ? filasExistentes[0].parentElement : null;
-
-          filasExistentes.forEach(function (f) {
-            if (!/art[ií]culo|concepto|estatus/i.test(f.textContent || "")) {
-              f.remove();
-            }
-          });
-
-          var listaFinalP2 = info.checklistCompletoP2;
-          if (!listaFinalP2 || listaFinalP2.length === 0) return;
-
-          var esTabla = contenedorListaP2 && (contenedorListaP2.tagName === "TBODY" || contenedorListaP2.tagName === "TABLE");
-          var wrapP2 = document.createElement(esTabla ? "tbody" : "div");
-          wrapP2.id = "pdf-p2-prendas-extras";
-
-          listaFinalP2.forEach(function (item) {
-            var ok = estaEntregado(entregasObj, item.claves);
-            if (esTabla) {
-              var tr = document.createElement("tr");
-              tr.innerHTML =
-                "<td style='padding: 6px 10px; border-bottom: 1px solid #e2e8f0; font-size: 10.5px; font-weight: 700; color: #0f172a;'>" + item.nombre + "</td>" +
-                "<td style='padding: 6px 10px; border-bottom: 1px solid #e2e8f0; text-align: right; font-size: 9.5px; font-weight: 800; color: " + (ok ? "#15803d" : "#d97706") + ";'>" +
-                  (ok ? "ENTREGADO" : "PENDIENTE") +
-                "</td>";
-              wrapP2.appendChild(tr);
-            } else {
-              var row = document.createElement("div");
-              row.style.cssText = "display: flex; justify-content: space-between; align-items: center; padding: 6px 10px; margin-bottom: 4px; border-radius: 6px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; font-size: 10.5px;";
-              row.innerHTML =
-                "<span style='font-weight: 700; color: #0f172a;'>" + item.nombre + "</span>" +
-                "<span style='font-weight: 800; font-size: 9.5px; color: " + (ok ? "#15803d" : "#d97706") + ";'>" + (ok ? "ENTREGADO" : "PENDIENTE") + "</span>";
-              wrapP2.appendChild(row);
-            }
-          });
-
-          if (contenedorListaP2) {
-            contenedorListaP2.appendChild(wrapP2);
-          } else {
-            var firmaP2 = Array.from(pagina2.querySelectorAll("div, p")).find(function (el) {
-              return el.children.length === 0 && /firma/i.test(el.textContent || "");
+          if (muestra) {
+            var clon = muestra.cloneNode(true);
+            clon.classList.add("ab-extra-item-pdf");
+            var hoja = Array.from(clon.querySelectorAll("*")).find(function (n) {
+              return n.children.length === 0 && (n.textContent || "").trim().length > 2;
             });
-            if (firmaP2 && firmaP2.parentElement) {
-              firmaP2.parentElement.insertBefore(wrapP2, firmaP2);
+            if (hoja) {
+              hoja.textContent = textoItem;
             } else {
-              pagina2.appendChild(wrapP2);
+              clon.textContent = textoItem;
             }
+            contenedor.appendChild(clon);
+          } else {
+            var p = document.createElement("div");
+            p.className = "ab-extra-item-pdf";
+            p.style.cssText = "font-size: 10px; color: #334155; padding: 2px 8px; line-height: 1.45;";
+            p.textContent = textoItem;
+            contenedor.appendChild(p);
+          }
+        }
+
+        itemsAgregar.forEach(function (item) {
+          var ok = estaEntregado(entregasObj, item.claves);
+          if (ok && contEntregados) {
+            if (/a[uú]n\s+no\s+se\s+ha\s+registrado/i.test(contEntregados.textContent || "")) {
+              contEntregados.innerHTML = "";
+            }
+            insertarLineaConMismoEstilo(contEntregados, item.nombre);
+          } else if (contPendientes) {
+            insertarLineaConMismoEstilo(contPendientes, item.nombre);
           }
         });
       } catch (ePdf) {}
@@ -8165,7 +8036,7 @@
     window.sincronizarPlantillaReciboPDF = sincronizarPlantillaReciboPDF;
 
     function instalarHooksEntregasYRecibo() {
-      if (typeof window.abrirModalEntregasPorItem === "function" && !window.abrirModalEntregasPorItem.__abV9) {
+      if (typeof window.abrirModalEntregasPorItem === "function" && !window.abrirModalEntregasPorItem.__abV12) {
         var origAbrir = window.abrirModalEntregasPorItem;
         window.abrirModalEntregasPorItem = function (idItem) {
           try { resolverCuentaActual(idItem); } catch (e) {}
@@ -8173,10 +8044,10 @@
           setTimeout(aplicarReglasVisualesModales, 25);
           return r;
         };
-        window.abrirModalEntregasPorItem.__abV9 = true;
+        window.abrirModalEntregasPorItem.__abV12 = true;
       }
 
-      if (typeof window.renderizarItemsModalEntregas === "function" && !window.renderizarItemsModalEntregas.__abV9) {
+      if (typeof window.renderizarItemsModalEntregas === "function" && !window.renderizarItemsModalEntregas.__abV12) {
         var origRender = window.renderizarItemsModalEntregas;
         window.renderizarItemsModalEntregas = function (saldoObj) {
           var res = origRender.apply(this, arguments);
@@ -8193,14 +8064,14 @@
 
             aplicarReglasVisualesModales();
 
-            var info = obtenerArticulosContrato(saldoObj);
+            var items = obtenerPrendasYExtrasAdicionales(saldoObj);
             var primerChk = modalRoot.querySelector("input[type='checkbox']");
             var listaContenedor = primerChk ? (primerChk.closest(".space-y-2, .grid, tbody, ul, div.mt-3, div.mt-4") || primerChk.parentElement.parentElement) : null;
 
             var bloquePrevio = document.getElementById("checklist-prendas-extras-contrato");
             if (bloquePrevio) bloquePrevio.remove();
 
-            if (listaContenedor && info.checklist.length > 0) {
+            if (listaContenedor && items.length > 0) {
               var wrap = document.createElement("div");
               wrap.id = "checklist-prendas-extras-contrato";
               wrap.className = "mt-3 pt-3 border-t border-slate-200 space-y-2";
@@ -8210,7 +8081,7 @@
               hdr.textContent = "Prendas, Casco y Extras Contratados (Check de Entrega)";
               wrap.appendChild(hdr);
 
-              info.checklist.forEach(function (item) {
+              items.forEach(function (item) {
                 var entregado = estaEntregado(saldoObj.entregas, item.claves);
                 var row = document.createElement("label");
                 row.className = "flex items-center justify-between p-2.5 rounded-xl border cursor-pointer transition-all " +
@@ -8257,10 +8128,10 @@
           } catch (e) {}
           return res;
         };
-        window.renderizarItemsModalEntregas.__abV9 = true;
+        window.renderizarItemsModalEntregas.__abV12 = true;
       }
 
-      if (typeof window.html2pdf === "function" && !window.html2pdf.__abV9) {
+      if (typeof window.html2pdf === "function" && !window.html2pdf.__abV12) {
         var origH2P = window.html2pdf;
         window.html2pdf = function () {
           sincronizarPlantillaReciboPDF(ultimoAlumnoActivo, document);
@@ -8278,7 +8149,7 @@
           }
           return worker;
         };
-        window.html2pdf.__abV9 = true;
+        window.html2pdf.__abV12 = true;
       }
 
       Object.keys(window).forEach(function (fnName) {
