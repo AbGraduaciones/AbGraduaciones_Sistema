@@ -7944,16 +7944,15 @@
         });
 
         Array.from(scope.querySelectorAll("*")).forEach(function (el) {
-          if (el.children.length <= 2 && /fecha\s*(?:de\s*)?emisi[oó]n\s*:/i.test(el.textContent || "")) {
-            if (el.children.length === 0) {
-              el.textContent = "Fecha Emisión: " + fechaHoyMX;
-            } else {
-              var hijoFecha = Array.from(el.children).find(function (c) { return /\d{4}-\d{2}-\d{2}/.test(c.textContent || ""); });
-              if (hijoFecha) {
-                hijoFecha.textContent = fechaHoyMX;
-              } else {
-                el.innerHTML = el.innerHTML.replace(/\d{4}-\d{2}-\d{2}/g, fechaHoyMX);
-              }
+          if (el.children.length !== 0) return;
+          var tx = (el.textContent || "").trim();
+          if (tx.length > 45) return;
+          if (/fecha\s*(?:de\s*)?emisi[oó]n\s*:/i.test(tx)) {
+            el.textContent = "Fecha Emisión: " + fechaHoyMX;
+          } else if (/^\d{4}-\d{2}-\d{2}$/.test(tx) && el.parentElement) {
+            var pTx = (el.parentElement.textContent || "").trim();
+            if (pTx.length < 45 && /fecha\s*(?:de\s*)?emisi[oó]n/i.test(pTx)) {
+              el.textContent = fechaHoyMX;
             }
           }
         });
