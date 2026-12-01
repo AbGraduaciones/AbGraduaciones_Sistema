@@ -2136,7 +2136,11 @@ app.post('/api/ordenes-compra/preview-grupos', requireAuth, async (req, res) => 
         }
       }
 
-      // D3) Extras adicionales con marco por alumno (aplica en todas las líneas)
+      const _paqFallback = String(cta.paquete || "").trim();
+      const _partesFallback = _paqFallback.split(" - ");
+      const modeloBase = (typeof modeloBase !== "undefined") ? modeloBase : (_partesFallback.length > 1 ? _partesFallback.slice(1).join(" - ").trim() : _paqFallback);
+      const colorMarco = (typeof colorMarco !== "undefined") ? colorMarco : String(cta.colorMarco || "").trim();
+            // D3) Extras adicionales con marco por alumno (aplica en todas las líneas)
       if (cta.extraFotoAgradecimiento === true) {
         // Foto de agradecimiento con marco -> sumar al proveedor de marcos del alumno
         sumar('diploma', modeloBase, 'DIPLOMA', 2, modeloBase, colorMarco);
