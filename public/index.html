@@ -6531,85 +6531,16 @@
     }
 
     function mcDescargarPdfCatalogo() {
-      const q = (document.getElementById('mc-buscar-catalogo')?.value || '').toLowerCase();
-      const cat = document.getElementById('mc-filtro-cat')?.value || '';
-      const filtrados = (mcState.catalogo || []).filter(c => {
-        if (cat && c.categoria !== cat) return false;
-        if (!q) return true;
-        const enAlias = (c.equivalencias || []).some(e => (e.nombreProveedor || '').toLowerCase().includes(q));
-        return (c.modeloInterno || '').toLowerCase().includes(q) || enAlias;
-      });
-
-      if (!filtrados.length) {
-        alert('No hay artículos para exportar en el PDF con el filtro actual.');
-        return;
-      }
-
-      const fechaStr = new Date().toLocaleDateString('es-MX');
-      const filas = filtrados.map(c => {
-        const eqs = Array.isArray(c.equivalencias) ? c.equivalencias : [];
-        const eqTexto = eqs.length
-          ? eqs.map(e => `${mcEsc(e.proveedorId?.nombre || 'Prov')}: ${mcEsc(e.nombreProveedor || '')}${e.colorProveedor ? ` (${mcEsc(e.colorProveedor)})` : ''} — $${mcFmt(e.costoUnitario)}`).join('<br>')
-          : '<span style="color:#94a3b8;">Sin equivalencia asignada</span>';
-        const precioPrincipal = (eqs[0] && Number(eqs[0].costoUnitario)) || 0;
-
-        return `
-          <tr>
-            <td style="padding:7px 8px; border-bottom:1px solid #e2e8f0; font-weight:700; color:#0f172a;">${mcEsc(c.modeloInterno)}</td>
-            <td style="padding:7px 8px; border-bottom:1px solid #e2e8f0; color:#334155;">${mcEsc(c.tamanoOTalla || '')}</td>
-            <td style="padding:7px 8px; border-bottom:1px solid #e2e8f0; font-size:10px; color:#334155;">${eqTexto}</td>
-            <td style="padding:7px 8px; border-bottom:1px solid #e2e8f0; text-align:right; font-weight:800; color:#1e3a8a;">$${mcFmt(precioPrincipal)}</td>
-          </tr>
-        `;
-      }).join('');
-
-      const subtituloFiltro = cat ? ` · Categoría: ${cat.toUpperCase()}` : '';
-      const contenedor = document.createElement('div');
-      contenedor.style.cssText = 'font-family:Arial,Helvetica,sans-serif; color:#0f172a; padding:12px; background:#ffffff;';
-      contenedor.innerHTML = `
-        <div style="display:flex; justify-content:space-between; align-items:flex-end; border-bottom:2px solid #1e3a8a; padding-bottom:8px; margin-bottom:12px;">
-          <div>
-            <div style="font-size:18px; font-weight:900; color:#1e3a8a;">AB GRADUACIONES</div>
-            <div style="font-size:12px; font-weight:700; color:#334155;">Catálogo Maestro y Lista de Precios${subtituloFiltro}</div>
-          </div>
-          <div style="text-align:right; font-size:10px; color:#475569;">
-            <div>Fecha: ${fechaStr}</div>
-            <div>Total artículos: <strong>${filtrados.length}</strong></div>
-          </div>
-        </div>
-        <table style="width:100%; border-collapse:collapse; font-size:11px;">
-          <thead>
-            <tr style="background:#1e3a8a; color:#ffffff;">
-              <th style="padding:7px 8px; text-align:left;">Modelo en Tu Sistema</th>
-              <th style="padding:7px 8px; text-align:left;">Tamaño / Talla</th>
-              <th style="padding:7px 8px; text-align:left;">Equivalencias (Alias Proveedor y Costo)</th>
-              <th style="padding:7px 8px; text-align:right;">Precio ($)</th>
-            </tr>
-          </thead>
-          <tbody>${filas}</tbody>
-        </table>
-      `;
-
-      const nombreArchivo = cat ? `Catalogo_Precios_${cat}.pdf` : 'Catalogo_Maestro_Precios.pdf';
-      if (typeof window.html2pdf === 'function') {
-        window.html2pdf()
-          .set({
-            margin: [10, 10, 10, 10],
-            filename: nombreArchivo,
-            image: { type: 'jpeg', quality: 0.98 },
-            html2canvas: { scale: 2, useCORS: true },
-            jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
-          })
-          .from(contenedor)
-          .save();
-      } else {
-        const w = window.open('', '_blank');
-        if (w) {
-          w.document.write('<html><head><title>' + nombreArchivo + '</title></head><body>' + contenedor.innerHTML + '</body></html>');
-          w.document.close();
-          w.print();
-        }
-      }
+      const q = encodeURIComponent((document.getElementById('mc-buscar-catalogo')?.value || '').trim());
+      const cat = encodeURIComponent((document.getElementById('mc-filtro-cat')?.value || '').trim());
+      const url = `/api/catalogo/pdf?categoria=${cat}&q=${q}`;
+      const a = document.createElement('a');
+      a.href = url;
+      a.target = '_blank';
+      a.rel = 'noopener';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
     }
 
     function mcAbrirModalProveedor() {

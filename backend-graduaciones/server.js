@@ -1916,6 +1916,100 @@ app.post('/api/catalogo', requireAuth, async (req, res) => {
   }
 });
 
+
+// Generar PDF nativo del Catálogo Maestro y Lista de Precios (paginado real, compatible con móvil y escritorio)
+app.get('/api/catalogo/pdf', requireAuth, async (req, res) => {
+  try {
+    const q = String(req.query.q || '').trim().toLowerCase();
+    const cat = String(req.query.categoria || '').trim();
+
+    const filtro = { activo: { $ne: false } };
+    if (cat) filtro.categoria = cat;
+
+    const itemsRaw = await CatalogoInsumo.find(filtro)
+      .populate('equivalencias.proveedorId', 'nombre')
+      .sort({ categoria: 1, modeloInterno: 1 })
+      .lean();
+
+    const filtrados = q
+      ? itemsRaw.filter(c => {
+          const enModelo = String(c.modeloInterno || '').toLowerCase().includes(q);
+          const enAlias = (c.equivalencias || []).some(e => String(e.nombreProveedor || '').toLowerCase().includes(q));
+          return enModelo || enAlias;
+        })
+      : itemsRaw;
+
+    const nombreArchivo = cat ? `Catalogo_Precios_${cat}.pdf` : 'Catalogo_Maestro_Precios.pdf';
+    const doc = new PDFDocument({ margin: 36, size: 'A4', bufferPages: true });
+
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+    doc.pipe(res);
+
+    const dibujarEncabezado = () => {
+      doc.fillColor('#1e3a8a').font('Helvetica-Bold').fontSize(17).text('AB GRADUACIONES', 36, 36);
+      const sub = cat ? `Catálogo Maestro y Lista de Precios · Categoría: ${cat.toUpperCase()}` : 'Catálogo Maestro y Lista de Precios';
+      doc.fillColor('#334155').font('Helvetica-Bold').fontSize(10).text(sub, 36, 56);
+
+      const fechaStr = new Date().toLocaleDateString('es-MX');
+      doc.fillColor('#475569').font('Helvetica').fontSize(9)
+        .text(`Fecha: ${fechaStr}  |  Total artículos: ${filtrados.length}`, 36, 40, { align: 'right', width: 523 });
+
+      doc.moveTo(36, 73).lineTo(559, 73).lineWidth(1.5).strokeColor('#1e3a8a').stroke();
+
+      const yHead = 82;
+      doc.rect(36, yHead, 523, 20).fill('#1e3a8a');
+      doc.fillColor('#ffffff').font('Helvetica-Bold').fontSize(8.5);
+      doc.text('MODELO EN TU SISTEMA', 42, yHead + 6, { width: 145 });
+      doc.text('TAMAÑO / TALLA', 192, yHead + 6, { width: 85 });
+      doc.text('EQUIVALENCIAS (ALIAS PROVEEDOR)', 282, yHead + 6, { width: 205 });
+      doc.text('PRECIO ($)', 490, yHead + 6, { width: 63, align: 'right' });
+      return yHead + 25;
+    };
+
+    let y = dibujarEncabezado();
+
+    if (!filtrados.length) {
+      doc.fillColor('#64748b').font('Helvetica').fontSize(10).text('No hay artículos en el catálogo con ese filtro.', 36, y + 10);
+    } else {
+      for (const c of filtrados) {
+        const eqs = Array.isArray(c.equivalencias) ? c.equivalencias : [];
+        const eqTexto = eqs.length
+          ? eqs.map(e => `${e.proveedorId?.nombre || 'Prov'}: ${e.nombreProveedor || ''}${e.colorProveedor ? ` (${e.colorProveedor})` : ''}`).join(' | ')
+          : 'Sin equivalencia asignada';
+        const precioPrincipal = (eqs[0] && Number(eqs[0].costoUnitario)) || 0;
+
+        doc.font('Helvetica').fontSize(8.5);
+        const hMod = doc.heightOfString(String(c.modeloInterno || ''), { width: 145 });
+        const hEq = doc.heightOfString(eqTexto, { width: 205 });
+        const altoFila = Math.max(18, hMod + 7, hEq + 7);
+
+        if (y + altoFila > 785) {
+          doc.addPage();
+          y = dibujarEncabezado();
+        }
+
+        doc.fillColor('#0f172a').font('Helvetica-Bold').fontSize(8.5)
+          .text(String(c.modeloInterno || ''), 42, y, { width: 145 });
+        doc.fillColor('#334155').font('Helvetica').fontSize(8.5)
+          .text(String(c.tamanoOTalla || ''), 192, y, { width: 85 });
+        doc.fillColor('#334155').font('Helvetica').fontSize(8)
+          .text(eqTexto, 282, y, { width: 205 });
+        doc.fillColor('#1e3a8a').font('Helvetica-Bold').fontSize(9)
+          .text(`$${precioPrincipal.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, 490, y, { width: 63, align: 'right' });
+
+        y += altoFila;
+        doc.moveTo(36, y - 3).lineTo(559, y - 3).lineWidth(0.5).strokeColor('#e2e8f0').stroke();
+      }
+    }
+
+    doc.end();
+  } catch (err) {
+    console.error('Error generando PDF de catálogo:', err);
+    res.status(500).send('Error al generar PDF del catálogo');
+  }
+});
+
 app.put('/api/catalogo/:id', requireAuth, async (req, res) => {
   try {
     const insumo = await CatalogoInsumo.findByIdAndUpdate(req.params.id, req.body, { new: true });
