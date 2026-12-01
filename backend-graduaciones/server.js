@@ -1116,8 +1116,8 @@ function generarReciboPDFBuffer(datos = {}) {
         doc.moveDown(0.5);
         doc.fillColor("#1e3a8a").fontSize(10).text("EXTRAS ADICIONALES CONTRATADOS:");
         doc.fillColor("#334155").fontSize(10);
-        if (extraFotoAgradecimiento) doc.text("• Foto de agradecimiento con marco");
-        if (extraDiplomaMarco) doc.text("• Diploma con marco adicional");
+        if (extraFotoAgradecimiento) doc.text("• Foto de agradecimiento con marco (Adicional)");
+        if (extraDiplomaMarco) doc.text("• Diploma con marco (Adicional)");
       }
 
       doc.moveDown(1.5);
@@ -1179,10 +1179,10 @@ function generarReciboPDFBuffer(datos = {}) {
         listaChecklist.push({ nombre: lblCasco, ok: esEntregado([lblCasco, "Casco personalizado"]) });
       }
       if (extraFotoAgradecimiento) {
-        listaChecklist.push({ nombre: "Foto de agradecimiento con marco", ok: esEntregado(["Foto de agradecimiento con marco"]) });
+        listaChecklist.push({ nombre: "Foto de agradecimiento con marco (Adicional)", ok: esEntregado(["Foto de agradecimiento con marco"]) });
       }
       if (extraDiplomaMarco) {
-        listaChecklist.push({ nombre: "Diploma con marco adicional", ok: esEntregado(["Diploma con marco adicional"]) });
+        listaChecklist.push({ nombre: "Diploma con marco (Adicional)", ok: esEntregado(["Diploma con marco adicional"]) });
       }
 
       let yChk = doc.y;

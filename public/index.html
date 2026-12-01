@@ -1244,7 +1244,6 @@
       "Familiar enmarcada",
       "Primera foto a elección (solo foto)",
       "Segunda foto a elección (solo foto)",
-      "Camisa personalizada",
       "Galería digital",
       "Anillo de Plata 925",
       "Personalizador"
@@ -7686,7 +7685,66 @@
   (function () {
     var ultimoAlumnoActivo = null;
 
-    function obtenerArticulosContrato(cta) {
+    function hidratarCuentaCompleta(cta) {
+      if (!cta || typeof cta !== "object") return cta;
+      if (Array.isArray(window.saldos)) {
+        var match = window.saldos.find(function (s) {
+          if (!s) return false;
+          if (cta._id && s._id && String(s._id) === String(cta._id)) return true;
+          if (cta.id && s.id && String(s.id) === String(cta.id)) return true;
+          if (cta.alumno && s.alumno && String(s.alumno).trim().toLowerCase() === String(cta.alumno).trim().toLowerCase()) return true;
+          return false;
+        });
+        if (match) return Object.assign({}, match, cta);
+      }
+      return cta;
+    }
+
+    function leerEstadoPrenda(cta, tipo) {
+      var pObj = (cta.prendas && typeof cta.prendas === "object") ? cta.prendas : {};
+      var itemObj = (pObj[tipo] && typeof pObj[tipo] === "object") ? pObj[tipo] : null;
+
+      if (tipo === "camisa") {
+        var tallaC = String(cta.tallaCamisa || (itemObj && itemObj.talla) || "").trim();
+        var incC = cta.incluirCamisa !== undefined ? Boolean(cta.incluirCamisa)
+          : (cta.camisa !== undefined ? Boolean(cta.camisa)
+          : (pObj.camisa !== undefined ? Boolean(itemObj ? (itemObj.incluido !== false) : pObj.camisa)
+          : Boolean(tallaC)));
+        return { incluido: incC, talla: tallaC };
+      }
+
+      if (tipo === "bata") {
+        var tallaB = String(cta.tallaBata || (itemObj && itemObj.talla) || "").trim();
+        var incB = cta.incluirBata !== undefined ? Boolean(cta.incluirBata)
+          : (cta.bata !== undefined ? Boolean(cta.bata)
+          : (pObj.bata !== undefined ? Boolean(itemObj ? (itemObj.incluido !== false) : pObj.bata)
+          : Boolean(tallaB)));
+        return { incluido: incB, talla: tallaB };
+      }
+
+      if (tipo === "playera") {
+        var tallaP = String(cta.tallaPlayera || (itemObj && itemObj.talla) || "").trim();
+        var incP = cta.incluirPlayera !== undefined ? Boolean(cta.incluirPlayera)
+          : (cta.playera !== undefined ? Boolean(cta.playera)
+          : (pObj.playera !== undefined ? Boolean(itemObj ? (itemObj.incluido !== false) : pObj.playera)
+          : Boolean(tallaP)));
+        return { incluido: incP, talla: tallaP };
+      }
+
+      if (tipo === "casco") {
+        var tallaK = String(cta.tallaCasco || (itemObj && itemObj.talla) || "").trim();
+        var incK = cta.incluirCasco !== undefined ? Boolean(cta.incluirCasco)
+          : (cta.casco !== undefined ? Boolean(cta.casco)
+          : (pObj.casco !== undefined ? Boolean(itemObj ? (itemObj.incluido !== false) : pObj.casco)
+          : Boolean(tallaK)));
+        return { incluido: incK, talla: tallaK };
+      }
+
+      return { incluido: false, talla: "" };
+    }
+
+    function obtenerArticulosContrato(ctaRaw) {
+      var cta = hidratarCuentaCompleta(ctaRaw);
       if (!cta) return { prendas: [], extras: [], checklist: [], esBasic: false };
       var paq = String(cta.paquete || "");
       var esBasic = /l[ií]nea\s*basic/i.test(paq);
@@ -7695,38 +7753,48 @@
       var checklist = [];
 
       if (!esBasic) {
-        var incCamisa = cta.incluirCamisa !== undefined ? Boolean(cta.incluirCamisa) : Boolean(cta.tallaCamisa);
-        if (incCamisa) {
-          var lblCam = "Camisa personalizada" + (cta.tallaCamisa ? " (Talla " + cta.tallaCamisa + ")" : "");
+        var stCam = leerEstadoPrenda(cta, "camisa");
+        if (stCam.incluido) {
+          var lblCam = "Camisa personalizada" + (stCam.talla ? " (Talla " + stCam.talla + ")" : "");
           prendas.push(lblCam);
           checklist.push({ nombre: lblCam, claves: [lblCam, "Camisa personalizada"] });
         }
-        if (cta.incluirBata) {
-          var lblBata = "Bata personalizada" + (cta.tallaBata ? " (Talla " + cta.tallaBata + ")" : "");
+
+        var stBata = leerEstadoPrenda(cta, "bata");
+        if (stBata.incluido) {
+          var lblBata = "Bata personalizada" + (stBata.talla ? " (Talla " + stBata.talla + ")" : "");
           prendas.push(lblBata);
           checklist.push({ nombre: lblBata, claves: [lblBata, "Bata personalizada"] });
         }
-        if (cta.incluirPlayera) {
-          var lblPlay = "Playera personalizada" + (cta.tallaPlayera ? " (Talla " + cta.tallaPlayera + ")" : "");
+
+        var stPlay = leerEstadoPrenda(cta, "playera");
+        if (stPlay.incluido) {
+          var lblPlay = "Playera personalizada" + (stPlay.talla ? " (Talla " + stPlay.talla + ")" : "");
           prendas.push(lblPlay);
           checklist.push({ nombre: lblPlay, claves: [lblPlay, "Playera personalizada"] });
         }
-        if (cta.incluirCasco) {
-          var lblCasco = "Casco personalizado" + (cta.tallaCasco ? " (Talla " + cta.tallaCasco + ")" : "");
+
+        var stCasco = leerEstadoPrenda(cta, "casco");
+        if (stCasco.incluido) {
+          var lblCasco = "Casco personalizado" + (stCasco.talla && stCasco.talla !== "Estándar" && stCasco.talla !== "Talla Estándar" ? " (" + stCasco.talla + ")" : "");
           prendas.push(lblCasco);
-          checklist.push({ nombre: lblCasco, claves: [lblCasco, "Casco personalizado"] });
+          checklist.push({ nombre: lblCasco, claves: [lblCasco, "Casco personalizado", "Casco"] });
         }
       }
 
-      if (cta.extraFotoAgradecimiento) {
-        var lblFoto = "Foto de agradecimiento con marco";
+      var exObj = (cta.extras && typeof cta.extras === "object") ? cta.extras : {};
+      var llevaFotoExtra = Boolean(cta.extraFotoAgradecimiento || exObj.fotoAgradecimiento || exObj.extraFotoAgradecimiento);
+      var llevaDiplomaExtra = Boolean(cta.extraDiplomaMarco || exObj.diplomaMarco || exObj.extraDiplomaMarco);
+
+      if (llevaFotoExtra) {
+        var lblFoto = "Foto de agradecimiento con marco (Adicional)";
         extras.push(lblFoto);
-        checklist.push({ nombre: lblFoto, claves: [lblFoto] });
+        checklist.push({ nombre: lblFoto, claves: [lblFoto, "Foto de agradecimiento con marco"] });
       }
-      if (cta.extraDiplomaMarco) {
-        var lblDip = "Diploma con marco adicional";
+      if (llevaDiplomaExtra) {
+        var lblDip = "Diploma con marco (Adicional)";
         extras.push(lblDip);
-        checklist.push({ nombre: lblDip, claves: [lblDip] });
+        checklist.push({ nombre: lblDip, claves: [lblDip, "Diploma con marco adicional", "Diploma con marco"] });
       }
 
       return { prendas: prendas, extras: extras, checklist: checklist, esBasic: esBasic };
@@ -7772,7 +7840,7 @@
           }
         });
 
-        // B) Modal Control de Entregas y Regalías: ocultar edición de Prendas/Extras y quitar Playera de colores
+        // B) Modal Control de Entregas y Regalías: ocultar edición de Prendas/Extras y quitar filas duplicadas
         var hEntregas = Array.from(document.querySelectorAll("h1, h2, h3, h4, div, span")).find(function (el) {
           return el.children.length <= 2 && /control\s+de\s+entregas\s+y\s+regal/i.test(el.textContent || "");
         });
@@ -7801,9 +7869,14 @@
           }
         });
 
+        // Ocultar filas duplicadas fuera de #checklist-prendas-extras-contrato ("Playera de colores" y "Camisa personalizada" base)
         Array.from(modalRoot.querySelectorAll("label, div, li, tr")).forEach(function (el) {
-          if (el.children.length <= 3 && /playera\s+de\s+colores/i.test(el.textContent || "")) {
-            el.style.display = "none";
+          if (el.closest("#checklist-prendas-extras-contrato")) return;
+          if (el.children.length <= 4) {
+            var tx = (el.textContent || "").trim();
+            if (/playera\s+de\s+colores/i.test(tx) || /^camisa\s+personalizada/i.test(tx)) {
+              el.style.display = "none";
+            }
           }
         });
       } catch (eDom) {}
@@ -7811,8 +7884,8 @@
 
     function resolverCuentaActual(ref) {
       if (ref && typeof ref === "object" && ref.alumno) {
-        ultimoAlumnoActivo = ref;
-        return ref;
+        ultimoAlumnoActivo = hidratarCuentaCompleta(ref);
+        return ultimoAlumnoActivo;
       }
       if (Array.isArray(window.saldos)) {
         if (typeof ref === "number" && window.saldos[ref]) {
@@ -7829,7 +7902,7 @@
           }
         }
       }
-      return ultimoAlumnoActivo;
+      return ultimoAlumnoActivo ? hidratarCuentaCompleta(ultimoAlumnoActivo) : null;
     }
 
     function sincronizarPlantillaReciboPDF(ctaParam) {
@@ -7847,9 +7920,14 @@
           var pagina2 = tituloRep.closest("div[id], section, .pdf-page, div[style*='page-break']") || tituloRep.parentElement.parentElement;
           if (!pagina2) return;
 
+          // Quitar filas duplicadas o antiguas de Página 2 ("Playera de colores" y "Camisa personalizada" base)
           Array.from(pagina2.querySelectorAll("tr, li, div")).forEach(function (row) {
-            if (row.children.length <= 4 && /playera\s+de\s+colores/i.test(row.textContent || "")) {
-              row.remove();
+            if (row.closest("#pdf-p2-prendas-extras")) return;
+            if (row.children.length <= 4) {
+              var txRow = (row.textContent || "").trim();
+              if (/playera\s+de\s+colores/i.test(txRow) || /^camisa\s+personalizada/i.test(txRow)) {
+                row.remove();
+              }
             }
           });
 
@@ -7941,7 +8019,7 @@
     window.sincronizarPlantillaReciboPDF = sincronizarPlantillaReciboPDF;
 
     function instalarHooksEntregasYRecibo() {
-      if (typeof window.abrirModalEntregasPorItem === "function" && !window.abrirModalEntregasPorItem.__abV6) {
+      if (typeof window.abrirModalEntregasPorItem === "function" && !window.abrirModalEntregasPorItem.__abV7) {
         var origAbrir = window.abrirModalEntregasPorItem;
         window.abrirModalEntregasPorItem = function (idItem) {
           try { resolverCuentaActual(idItem); } catch (e) {}
@@ -7949,16 +8027,16 @@
           setTimeout(aplicarReglasVisualesModales, 25);
           return r;
         };
-        window.abrirModalEntregasPorItem.__abV6 = true;
+        window.abrirModalEntregasPorItem.__abV7 = true;
       }
 
-      if (typeof window.renderizarItemsModalEntregas === "function" && !window.renderizarItemsModalEntregas.__abV6) {
+      if (typeof window.renderizarItemsModalEntregas === "function" && !window.renderizarItemsModalEntregas.__abV7) {
         var origRender = window.renderizarItemsModalEntregas;
         window.renderizarItemsModalEntregas = function (saldoObj) {
           var res = origRender.apply(this, arguments);
           try {
             if (!saldoObj) return res;
-            ultimoAlumnoActivo = saldoObj;
+            ultimoAlumnoActivo = hidratarCuentaCompleta(saldoObj);
             if (!saldoObj.entregas || typeof saldoObj.entregas !== "object") saldoObj.entregas = {};
 
             var hEntregas = Array.from(document.querySelectorAll("h1, h2, h3, h4, div, span")).find(function (el) {
@@ -8033,16 +8111,16 @@
           } catch (e) {}
           return res;
         };
-        window.renderizarItemsModalEntregas.__abV6 = true;
+        window.renderizarItemsModalEntregas.__abV7 = true;
       }
 
-      if (typeof window.html2pdf === "function" && !window.html2pdf.__abV6) {
+      if (typeof window.html2pdf === "function" && !window.html2pdf.__abV7) {
         var origH2P = window.html2pdf;
         window.html2pdf = function () {
           sincronizarPlantillaReciboPDF(ultimoAlumnoActivo);
           return origH2P.apply(this, arguments);
         };
-        window.html2pdf.__abV6 = true;
+        window.html2pdf.__abV7 = true;
       }
 
       Object.keys(window).forEach(function (fnName) {
