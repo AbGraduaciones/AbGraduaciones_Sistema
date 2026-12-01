@@ -1985,6 +1985,11 @@ app.delete('/api/catalogo/:id', requireAuth, async (req, res) => {
 // EXPLOSIÓN DE MATERIALES POR GRUPO (SEPARADA AUTOMÁTICAMENTE POR PROVEEDOR)
 app.post('/api/ordenes-compra/preview-grupos', requireAuth, async (req, res) => {
   try {
+    // VALIDACION_PROVEEDOR_ID_AB
+    const _provIdRaw = (req.body && req.body.proveedorId) || (req.query && req.query.proveedorId) || "";
+    if (!_provIdRaw || !mongoose.Types.ObjectId.isValid(String(_provIdRaw))) {
+      return res.status(400).json({ ok: false, error: "Selecciona un proveedor válido en PROVEEDOR A CALCULAR antes de calcular." });
+    }
     const { grupos = [], proveedorId = '', ignorarPrevias = false } = req.body;
     const filtrarUnProveedor = proveedorId && proveedorId !== 'TODOS' && mongoose.Types.ObjectId.isValid(String(proveedorId));
 
@@ -2270,7 +2275,7 @@ app.post('/api/ordenes-compra/preview-grupos', requireAuth, async (req, res) => 
     });
   } catch (err) {
     console.error('Error en preview-grupos:', err.message);
-    res.status(500).json({ ok: false, error: 'Error al calcular necesidades de compra' });
+    res.status(500).json({ ok: false, error: (err && err.message) ? ("Error al calcular: " + err.message) : "Error al calcular necesidades de compra" });
   }
 });
 
