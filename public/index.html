@@ -2323,7 +2323,7 @@
     function abrirModalEgreso() {
       document.getElementById('egresoConcepto').value = '';
       document.getElementById('egresoMonto').value = '';
-      document.getElementById('egresoFecha').value = (window.__fechaLocalMX ? window.__fechaLocalMX() : (window.__fechaLocalMX ? window.__fechaLocalMX() : (window.__fechaLocalMX ? window.__fechaLocalMX() : (window.__fechaLocalMX ? window.__fechaLocalMX() : (window.__fechaLocalMX ? window.__fechaLocalMX() : new Intl.DateTimeFormat("en-CA").format(new Date()))))));
+      document.getElementById('egresoFecha').value = (window.__fechaLocalMX ? window.__fechaLocalMX() : (window.__fechaLocalMX ? window.__fechaLocalMX() : (window.__fechaLocalMX ? window.__fechaLocalMX() : (window.__fechaLocalMX ? window.__fechaLocalMX() : new Date().toISOString().split("T")[0]))));
       document.getElementById('egresoNotas').value = '';
       document.getElementById('modalEgreso').classList.remove('hidden');
     }
@@ -3821,7 +3821,7 @@
             const idGeneradoP = `PAG-${idCuentaUso}-C${idxP + 1}`;
 
             const pagoPrevio = pagos.find(p => p.id === idGeneradoP || (p.cuentaId === String(idCuentaUso) && p.concepto === conceptoP));
-            const fechaConservar = (pagoPrevio && pagoPrevio.fecha) ? pagoPrevio.fecha : (window.__fechaLocalMX ? window.__fechaLocalMX() : (window.__fechaLocalMX ? window.__fechaLocalMX() : (window.__fechaLocalMX ? window.__fechaLocalMX() : (window.__fechaLocalMX ? window.__fechaLocalMX() : (window.__fechaLocalMX ? window.__fechaLocalMX() : new Intl.DateTimeFormat("en-CA").format(new Date()))))));
+            const fechaConservar = (pagoPrevio && pagoPrevio.fecha) ? pagoPrevio.fecha : (window.__fechaLocalMX ? window.__fechaLocalMX() : (window.__fechaLocalMX ? window.__fechaLocalMX() : (window.__fechaLocalMX ? window.__fechaLocalMX() : (window.__fechaLocalMX ? window.__fechaLocalMX() : new Date().toISOString().split("T")[0]))));
 
             pagos = pagos.filter(p => p.id !== idGeneradoP && !(p.cuentaId === String(idCuentaUso) && p.concepto === conceptoP));
 
@@ -4024,7 +4024,7 @@
                     concepto: esContado ? 'Pago Contado Efectivo' : 'Pago 1',
                     monto: primerAbono,
                     montoAbonado: primerAbono,
-                    fecha: (window.__fechaLocalMX ? window.__fechaLocalMX() : (window.__fechaLocalMX ? window.__fechaLocalMX() : (window.__fechaLocalMX ? window.__fechaLocalMX() : (window.__fechaLocalMX ? window.__fechaLocalMX() : (window.__fechaLocalMX ? window.__fechaLocalMX() : new Intl.DateTimeFormat("en-CA").format(new Date())))))),
+                    fecha: (window.__fechaLocalMX ? window.__fechaLocalMX() : (window.__fechaLocalMX ? window.__fechaLocalMX() : (window.__fechaLocalMX ? window.__fechaLocalMX() : (window.__fechaLocalMX ? window.__fechaLocalMX() : new Date().toISOString().split("T")[0])))),
                     metodo: esContado ? 'Efectivo (Contado)' : 'Efectivo / Admin',
                     estado: 'Completado',
                     grupoId: grupoIdAsignado
@@ -6398,7 +6398,7 @@
       document.getElementById('mc-pago-info').textContent = `Orden ${folio} — Saldo pendiente: $${mcFmt(saldo)} MXN`;
       document.getElementById('mc-pago-monto').value = saldo;
       document.getElementById('mc-pago-monto').max = saldo;
-      document.getElementById('mc-pago-fecha').value = (window.__fechaLocalMX ? window.__fechaLocalMX() : (window.__fechaLocalMX ? window.__fechaLocalMX() : (window.__fechaLocalMX ? window.__fechaLocalMX() : (window.__fechaLocalMX ? window.__fechaLocalMX() : (window.__fechaLocalMX ? window.__fechaLocalMX() : new Intl.DateTimeFormat("en-CA").format(new Date()))))));
+      document.getElementById('mc-pago-fecha').value = (window.__fechaLocalMX ? window.__fechaLocalMX() : (window.__fechaLocalMX ? window.__fechaLocalMX() : (window.__fechaLocalMX ? window.__fechaLocalMX() : (window.__fechaLocalMX ? window.__fechaLocalMX() : new Date().toISOString().split("T")[0]))));
       document.getElementById('mc-pago-ref').value = '';
       document.getElementById('mc-pago-nota').value = '';
       document.getElementById('mc-modal-pago').style.display = 'flex';
@@ -7694,7 +7694,7 @@
           day: "2-digit"
         }).format(d);
       } catch (e) {
-        return (window.__fechaLocalMX ? window.__fechaLocalMX() : new Intl.DateTimeFormat("en-CA").format(new Date()));
+        return new Date().toISOString().slice(0, 10);
       }
     };
 
@@ -7943,7 +7943,6 @@
           el.remove();
         });
 
-        // Actualizar Fecha Emisión en cualquier estructura HTML (texto directo o con <strong>/<span> hijo)
         Array.from(scope.querySelectorAll("*")).forEach(function (el) {
           if (el.children.length <= 2 && /fecha\s*(?:de\s*)?emisi[oó]n\s*:/i.test(el.textContent || "")) {
             if (el.children.length === 0) {
@@ -8197,6 +8196,21 @@
       aplicarReglasVisualesModales();
     });
     obsModales.observe(document.body, { childList: true, subtree: true });
+
+    var origFetchFecha = window.fetch;
+    window.fetch = function (resource, config) {
+      try {
+        var url = typeof resource === "string" ? resource : (resource && resource.url) || "";
+        if ((url.includes("/api/datos") || url.includes("/api/cuentas")) && config && typeof config.body === "string") {
+          var hoyLocal = window.__fechaLocalMX();
+          var hoyUTC = new Date().toISOString().slice(0, 10);
+          if (hoyUTC !== hoyLocal && config.body.includes(hoyUTC)) {
+            config.body = config.body.split(hoyUTC).join(hoyLocal);
+          }
+        }
+      } catch (eF) {}
+      return origFetchFecha.apply(this, arguments);
+    };
 
     setInterval(instalarHooksEntregasYRecibo, 350);
     document.addEventListener("DOMContentLoaded", instalarHooksEntregasYRecibo);
