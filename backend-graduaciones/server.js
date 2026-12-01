@@ -476,7 +476,7 @@ async function sincronizarMemoriaDesdeBD() {
         concepto: p.concepto || 'Abono de Graduación',
         monto: Number(p.monto) || 0,
         montoAbonado: Number(p.monto) || 0,
-        fecha: p.fecha ? new Date(p.fecha).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
+        fecha: p.fecha ? new Date(p.fecha).toISOString().split('T')[0] : new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Mexico_City', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()),
         metodo: p.metodoPago || p.metodo || 'Efectivo',
         estado: 'Completado',
         grupoId: p.grupoId ? String(p.grupoId) : null,
@@ -490,7 +490,7 @@ async function sincronizarMemoriaDesdeBD() {
       concepto: e.concepto || '',
       monto: Number(e.monto) || 0,
       categoria: e.categoria || 'Operativo',
-      fecha: e.fecha ? new Date(e.fecha).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
+      fecha: e.fecha ? new Date(e.fecha).toISOString().split('T')[0] : new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Mexico_City', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()),
       grupoId: e.grupoId ? String(e.grupoId) : null,
       grupoNombre: e.grupoNombre || '',
       notas: e.notas || ''
@@ -763,7 +763,7 @@ app.post('/api/egresos', requireAuth, async (req, res) => {
         concepto: concepto.trim(),
         monto: Number(monto) || 0,
         categoria: categoria || 'Operativo',
-        fecha: fecha || new Date().toISOString().split('T')[0],
+        fecha: fecha || new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Mexico_City', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()),
         grupoId: grupoId || null,
         grupoNombre: grupoNombre || '',
         notas: notas || ''
@@ -1360,7 +1360,7 @@ async function aplicarPagoMercadoPago(paymentInfo) {
 
     await enviarReciboPorCorreo(emailMeta, {
       folio: folioMP,
-      fecha: new Date().toISOString().split('T')[0],
+      fecha: new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Mexico_City', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()),
       alumno: nombreAlumno || 'Alumno',
       universidad: cliDatos?.universidad || 'Universidad',
       carrera: cliDatos?.escuela || cliDatos?.facultad || 'Carrera',
