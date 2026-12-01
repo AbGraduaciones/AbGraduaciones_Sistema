@@ -1244,7 +1244,6 @@
       "Familiar enmarcada",
       "Primera foto a elección (solo foto)",
       "Segunda foto a elección (solo foto)",
-      "Playera de colores (opcional)",
       "Camisa personalizada",
       "Galería digital",
       "Anillo de Plata 925",
@@ -7681,6 +7680,168 @@
       window.actualizarDescuentoCortePorFecha();
       window.refrescarDashboardCompleto(true);
     }, 300);
+  })();
+</script>
+<script id="script-entregas-y-recibo-pdf">
+  (function () {
+    function limpiarEdicionPrendasEnModalEntregas() {
+      var titulos = Array.from(document.querySelectorAll("h1, h2, h3, h4, div, span"));
+      var hEntregas = titulos.find(function (el) {
+        return el.children.length <= 2 && /control\s+de\s+entregas\s+y\s+regal/i.test(el.textContent || "");
+      });
+      if (!hEntregas) return;
+      var modalRoot = hEntregas.closest(".fixed, [role='dialog'], .modal") || hEntregas.parentElement;
+      if (!modalRoot) return;
+
+      modalRoot.querySelectorAll("[id*='prenda'], [id*='casco'], [id*='extra-foto'], [id*='extra-diploma']").forEach(function (el) {
+        if (el.tagName === "INPUT" && el.type === "checkbox" && !el.dataset.esChecklistEntrega) {
+          var box = el.closest(".mt-4, .mt-3, .border-t, .bg-blue-50\/40, .bg-slate-50");
+          if (box && modalRoot.contains(box)) box.remove();
+        }
+      });
+
+      Array.from(modalRoot.querySelectorAll("label, div, li, tr")).forEach(function (el) {
+        if (el.children.length <= 3 && /playera\s+de\s+colores/i.test(el.textContent || "")) {
+          el.remove();
+        }
+      });
+    }
+
+    function envolverRenderEntregas() {
+      if (typeof window.renderizarItemsModalEntregas !== "function" || window.renderizarItemsModalEntregas.__abWrapped) return;
+      var origRender = window.renderizarItemsModalEntregas;
+      window.renderizarItemsModalEntregas = function (saldoObj) {
+        limpiarEdicionPrendasEnModalEntregas();
+        var res = origRender.apply(this, arguments);
+        try {
+          if (!saldoObj) return res;
+          if (!saldoObj.entregas || typeof saldoObj.entregas !== "object") saldoObj.entregas = {};
+
+          var titulos = Array.from(document.querySelectorAll("h1, h2, h3, h4, div, span"));
+          var hEntregas = titulos.find(function (el) {
+            return el.children.length <= 2 && /control\s+de\s+entregas\s+y\s+regal/i.test(el.textContent || "");
+          });
+          var modalRoot = hEntregas ? (hEntregas.closest(".fixed, [role='dialog'], .modal") || hEntregas.parentElement) : null;
+          if (!modalRoot) return res;
+
+          Array.from(modalRoot.querySelectorAll("label, div, li, tr")).forEach(function (el) {
+            if (el.children.length <= 3 && /playera\s+de\s+colores/i.test(el.textContent || "")) {
+              el.remove();
+            }
+          });
+
+          var paq = String(saldoObj.paquete || "");
+          var esBasic = /l[ií]nea\s*basic/i.test(paq);
+          var articulosContrato = [];
+
+          if (!esBasic) {
+            var incCamisa = saldoObj.incluirCamisa !== undefined ? Boolean(saldoObj.incluirCamisa) : Boolean(saldoObj.tallaCamisa);
+            if (incCamisa) articulosContrato.push("Camisa personalizada" + (saldoObj.tallaCamisa ? " (Talla " + saldoObj.tallaCamisa + ")" : ""));
+            if (saldoObj.incluirBata) articulosContrato.push("Bata personalizada" + (saldoObj.tallaBata ? " (Talla " + saldoObj.tallaBata + ")" : ""));
+            if (saldoObj.incluirPlayera) articulosContrato.push("Playera personalizada" + (saldoObj.tallaPlayera ? " (Talla " + saldoObj.tallaPlayera + ")" : ""));
+            if (saldoObj.incluirCasco) articulosContrato.push("Casco personalizado" + (saldoObj.tallaCasco ? " (Talla " + saldoObj.tallaCasco + ")" : ""));
+          }
+          if (saldoObj.extraFotoAgradecimiento) articulosContrato.push("Foto de agradecimiento con marco");
+          if (saldoObj.extraDiplomaMarco) articulosContrato.push("Diploma con marco adicional");
+
+          var primerChk = modalRoot.querySelector("input[type='checkbox']");
+          var listaContenedor = primerChk ? (primerChk.closest(".space-y-2, .grid, tbody, ul, div.mt-3, div.mt-4") || primerChk.parentElement.parentElement) : null;
+
+          var bloquePrevio = document.getElementById("checklist-prendas-extras-contrato");
+          if (bloquePrevio) bloquePrevio.remove();
+
+          if (listaContenedor && articulosContrato.length > 0) {
+            var wrap = document.createElement("div");
+            wrap.id = "checklist-prendas-extras-contrato";
+            wrap.className = "mt-3 pt-3 border-t border-slate-200 space-y-2";
+
+            var hdr = document.createElement("div");
+            hdr.className = "text-[11px] font-extrabold uppercase tracking-wider text-slate-600";
+            hdr.textContent = "Prendas, Casco y Extras Contratados (Check de Entrega)";
+            wrap.appendChild(hdr);
+
+            articulosContrato.forEach(function (nombreArt) {
+              var entregado = saldoObj.entregas[nombreArt] === true;
+              var row = document.createElement("label");
+              row.className = "flex items-center justify-between p-2.5 rounded-xl border cursor-pointer transition-all " +
+                (entregado ? "bg-emerald-50/70 border-emerald-200" : "bg-slate-50 border-slate-200 hover:bg-slate-100/70");
+
+              var left = document.createElement("div");
+              left.className = "flex items-center gap-2.5";
+
+              var chk = document.createElement("input");
+              chk.type = "checkbox";
+              chk.checked = entregado;
+              chk.dataset.esChecklistEntrega = "1";
+              chk.className = "w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500";
+
+              var spanNom = document.createElement("span");
+              spanNom.className = "text-xs font-bold " + (entregado ? "text-emerald-900 line-through" : "text-slate-800");
+              spanNom.textContent = nombreArt;
+
+              var badge = document.createElement("span");
+              badge.className = "text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full " +
+                (entregado ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800");
+              badge.textContent = entregado ? "Entregado" : "Pendiente";
+
+              chk.addEventListener("change", async function () {
+                saldoObj.entregas[nombreArt] = chk.checked;
+                if (typeof guardarEnLocalStorage === "function") {
+                  await guardarEnLocalStorage();
+                }
+                window.renderizarItemsModalEntregas(saldoObj);
+                if (typeof renderizarTablaSaldos === "function" && typeof obtenerSaldosFiltrados === "function") {
+                  renderizarTablaSaldos(obtenerSaldosFiltrados());
+                }
+              });
+
+              left.appendChild(chk);
+              left.appendChild(spanNom);
+              row.appendChild(left);
+              row.appendChild(badge);
+              wrap.appendChild(row);
+            });
+
+            listaContenedor.insertAdjacentElement("afterend", wrap);
+          }
+        } catch (e) {}
+        return res;
+      };
+      window.renderizarItemsModalEntregas.__abWrapped = true;
+    }
+
+    var origFetch = window.fetch;
+    window.fetch = function (resource, config) {
+      var url = typeof resource === "string" ? resource : (resource && resource.url) || "";
+      if (url.includes("/api/") && config && config.body && typeof config.body === "string") {
+        try {
+          var payload = JSON.parse(config.body);
+          if (payload && payload.alumno && Array.isArray(window.saldos)) {
+            var cta = window.saldos.find(function (s) {
+              return String(s.alumno || "").trim().toLowerCase() === String(payload.alumno || "").trim().toLowerCase();
+            });
+            if (cta) {
+              payload.incluirCamisa = cta.incluirCamisa;
+              payload.tallaCamisa = cta.tallaCamisa;
+              payload.incluirBata = cta.incluirBata;
+              payload.tallaBata = cta.tallaBata;
+              payload.incluirPlayera = cta.incluirPlayera;
+              payload.tallaPlayera = cta.tallaPlayera;
+              payload.incluirCasco = cta.incluirCasco;
+              payload.tallaCasco = cta.tallaCasco;
+              payload.extraFotoAgradecimiento = cta.extraFotoAgradecimiento;
+              payload.extraDiplomaMarco = cta.extraDiplomaMarco;
+              payload.entregas = cta.entregas || {};
+              config.body = JSON.stringify(payload);
+            }
+          }
+        } catch (e) {}
+      }
+      return origFetch.apply(this, arguments);
+    };
+
+    setInterval(envolverRenderEntregas, 400);
+    document.addEventListener("DOMContentLoaded", envolverRenderEntregas);
   })();
 </script>
 </body>

@@ -1006,71 +1006,209 @@ app.put('/api/historial-pagos/:id', async (req, res) => {
   }
 });
 
-function generarReciboPDFBuffer({ folio, fecha, alumno, universidad, carrera, paquete, observaciones, montoAbonado, nuevoSaldo, tipoPanoramica, tallaCamisa, tallaAnillo, eleccionEspecial, cargoExtraRegalia }) {
-  return new Promise((resolve, reject) => {
-    const doc = new PDFDocument({ margin: 40, size: 'A4' });
-    const buffers = [];
-
-    doc.on('data', buffers.push.bind(buffers));
-    doc.on('end', () => resolve(Buffer.concat(buffers)));
-    doc.on('error', reject);
-
-    doc.fillColor('#1e3a8a').fontSize(20).text('AB GRADUACIONES', { align: 'left' });
-    doc.fillColor('#3b82f6').fontSize(10).text('Comprobante Oficial de Pago Digital', { align: 'left' });
-    doc.moveDown();
-
-    doc.fillColor('#0f172a').fontSize(11);
-    doc.text(`Folio: ${folio}`);
-    doc.text(`Fecha: ${fecha}`);
-    doc.moveDown();
-
-    doc.rect(40, doc.y, 515, 75).fillAndStroke('#f0f9ff', '#bae6fd');
-    doc.fillColor('#0369a1').fontSize(9).text('DATOS DEL ALUMNO Y PAQUETE', 50, doc.y + 10);
-    doc.fillColor('#0f172a').fontSize(12).text(`Alumno: ${alumno}`, 50);
-    doc.fontSize(10).text(`Carrera / Institución: ${carrera} - ${universidad}`, 50);
-    doc.text(`Paquete: ${paquete}`, 50);
-    doc.moveDown(2);
-
-    if (observaciones && observaciones.trim() !== '') {
-      doc.fillColor('#0369a1').fontSize(10).text('MODIFICACIONES / OBSERVACIONES:');
-      doc.fillColor('#334155').fontSize(10).text(observaciones.trim());
-      doc.moveDown();
-    }
-
-    doc.fillColor('#15803d').fontSize(12).text(`Monto Abonado: $${Number(montoAbonado).toLocaleString()} MXN`);
-    doc.fillColor('#b45309').fontSize(12).text(`Saldo Pendiente Restante: $${Number(nuevoSaldo).toLocaleString()} MXN`);
-    doc.moveDown();
-
-    const esBasic = String(paquete || '').toLowerCase().includes('línea basic') || String(paquete || '').toLowerCase().includes('linea basic');
-
-    if (!esBasic && (tipoPanoramica || tallaCamisa || tallaAnillo || eleccionEspecial)) {
-      doc.fillColor('#1e3a8a').fontSize(11).text('ESPECIFICACIONES DE ENTREGA Y REGALÍA:');
-      doc.fillColor('#334155').fontSize(10);
-      if (tipoPanoramica) doc.text(`• Panorámica con marco: ${tipoPanoramica}`);
-      if (tallaCamisa) doc.text(`• Camisa personalizada: Talla ${tallaCamisa}`);
-      if (eleccionEspecial === 'Sin regalía') {
-        doc.text(`• Regalía Especial: El alumno optó por no recibir regalía`);
-      } else if (eleccionEspecial === 'Ambos (Anillo + Personalizador)') {
-        const extraAnillo = tallaAnillo ? ` - Número ${tallaAnillo}` : '';
-        const extraMonto = Number(cargoExtraRegalia) > 0 ? ` (+$${Number(cargoExtraRegalia).toLocaleString()} MXN adicionales incluidos)` : '';
-        doc.text(`• Regalía Especial: Ambas regalías incluidas (Anillo de Plata 925${extraAnillo} y Personalizador)${extraMonto}`);
-      } else if (eleccionEspecial) {
-        const extraAnillo = (eleccionEspecial === 'Anillo de Plata 925' && tallaAnillo) ? ` (Número ${tallaAnillo})` : '';
-        doc.text(`• Regalía Especial: ${eleccionEspecial}${extraAnillo}`);
-      } else if (tallaAnillo) {
-        doc.text(`• Talla Anillo: Número ${tallaAnillo}`);
+function generarReciboPDFBuffer(datos = {}) {
+  return new Promise(async (resolve, reject) => {
+    try {
+      let ctaBD = null;
+      if (datos.alumno && typeof Cuenta !== "undefined") {
+        const nomBuscado = String(datos.alumno).trim().toLowerCase();
+        const todasCtas = await Cuenta.find({}).lean().catch(() => []);
+        ctaBD = todasCtas.find((c) => String(c.alumno || "").trim().toLowerCase() === nomBuscado) || null;
       }
+      const merged = Object.assign({}, ctaBD || {}, datos || {});
+      const {
+        folio = "",
+        fecha = "",
+        alumno = "",
+        universidad = "",
+        carrera = "",
+        paquete = "",
+        observaciones = "",
+        montoAbonado = 0,
+        nuevoSaldo = 0,
+        tipoPanoramica = "",
+        incluirCamisa,
+        tallaCamisa = "",
+        incluirBata = false,
+        tallaBata = "",
+        incluirPlayera = false,
+        tallaPlayera = "",
+        incluirCasco = false,
+        tallaCasco = "",
+        extraFotoAgradecimiento = false,
+        extraDiplomaMarco = false,
+        tallaAnillo = "",
+        eleccionEspecial = "",
+        cargoExtraRegalia = 0,
+        entregas = {}
+      } = merged;
+
+      const doc = new PDFDocument({ margin: 40, size: "A4" });
+      const chunks = [];
+      doc.on("data", (c) => chunks.push(c));
+      doc.on("end", () => resolve(Buffer.concat(chunks)));
+      doc.on("error", reject);
+
+      // ================= PÁGINA 1: COMPROBANTE DE PAGO Y DESGLOSE =================
+      doc.fillColor("#1e3a8a").fontSize(20).text("AB GRADUACIONES", { align: "left" });
+      doc.fillColor("#3b82f6").fontSize(10).text("Comprobante Oficial de Pago Digital", { align: "left" });
       doc.moveDown();
-    } else if (esBasic && tipoPanoramica) {
-      doc.fillColor('#1e3a8a').fontSize(11).text('ESPECIFICACIONES DE ENTREGA:');
-      doc.fillColor('#334155').fontSize(10);
-      doc.text(`• Panorámica con marco: ${tipoPanoramica}`);
+
+      doc.fillColor("#0f172a").fontSize(11);
+      doc.text("Folio: " + folio);
+      doc.text("Fecha: " + fecha);
       doc.moveDown();
+
+      doc.rect(40, doc.y, 515, 75).fillAndStroke("#f0f9ff", "#bae6fd");
+      doc.fillColor("#0369a1").fontSize(9).text("DATOS DEL ALUMNO Y PAQUETE", 50, doc.y + 10);
+      doc.fillColor("#0f172a").fontSize(12).text("Alumno: " + alumno, 50);
+      doc.fontSize(10).text("Carrera / Institución: " + carrera + " - " + universidad, 50);
+      doc.text("Paquete: " + paquete, 50);
+      doc.moveDown(2);
+
+      if (observaciones && String(observaciones).trim() !== "") {
+        doc.fillColor("#0369a1").fontSize(10).text("MODIFICACIONES / OBSERVACIONES:");
+        doc.fillColor("#334155").fontSize(10).text(String(observaciones).trim());
+        doc.moveDown();
+      }
+
+      doc.fillColor("#15803d").fontSize(12).text("Monto Abonado: $" + Number(montoAbonado || 0).toLocaleString("es-MX") + " MXN");
+      doc.fillColor("#b45309").fontSize(12).text("Saldo Pendiente Restante: $" + Number(nuevoSaldo || 0).toLocaleString("es-MX") + " MXN");
+      doc.moveDown();
+
+      const paqLow = String(paquete || "").toLowerCase();
+      const esBasic = paqLow.includes("línea basic") || paqLow.includes("linea basic");
+      const llevaCamisa = !esBasic && (incluirCamisa !== undefined ? Boolean(incluirCamisa) : Boolean(tallaCamisa));
+      const llevaBata = !esBasic && Boolean(incluirBata);
+      const llevaPlayera = !esBasic && Boolean(incluirPlayera);
+      const llevaCasco = !esBasic && Boolean(incluirCasco);
+
+      doc.fillColor("#1e3a8a").fontSize(11).text("ESPECIFICACIONES DE ENTREGA Y REGALÍA:");
+      doc.fillColor("#334155").fontSize(10);
+      if (tipoPanoramica) doc.text("• Panorámica con marco: " + tipoPanoramica);
+
+      if (!esBasic) {
+        if (eleccionEspecial === "Sin regalía") {
+          doc.text("• Regalía Especial: El alumno optó por no recibir regalía");
+        } else if (eleccionEspecial === "Ambos (Anillo + Personalizador)") {
+          const extraAnillo = tallaAnillo ? (" - Número " + tallaAnillo) : "";
+          const extraMonto = Number(cargoExtraRegalia) > 0 ? (" (+$" + Number(cargoExtraRegalia).toLocaleString("es-MX") + " MXN adicionales incluidos)") : "";
+          doc.text("• Regalía Especial: Ambas regalías incluidas (Anillo de Plata 925" + extraAnillo + " y Personalizador)" + extraMonto);
+        } else if (eleccionEspecial) {
+          const extraAnillo = (eleccionEspecial === "Anillo de Plata 925" && tallaAnillo) ? (" (Número " + tallaAnillo + ")") : "";
+          doc.text("• Regalía Especial: " + eleccionEspecial + extraAnillo);
+        } else if (tallaAnillo) {
+          doc.text("• Talla Anillo: Número " + tallaAnillo);
+        }
+      }
+
+      if (llevaCamisa || llevaBata || llevaPlayera || llevaCasco) {
+        doc.moveDown(0.5);
+        doc.fillColor("#1e3a8a").fontSize(10).text("PRENDAS Y CASCO INCLUIDOS EN LA LÍNEA:");
+        doc.fillColor("#334155").fontSize(10);
+        if (llevaCamisa) doc.text("• Camisa personalizada" + (tallaCamisa ? (" — Talla " + tallaCamisa) : ""));
+        if (llevaBata) doc.text("• Bata personalizada" + (tallaBata ? (" — Talla " + tallaBata) : ""));
+        if (llevaPlayera) doc.text("• Playera personalizada" + (tallaPlayera ? (" — Talla " + tallaPlayera) : ""));
+        if (llevaCasco) doc.text("• Casco personalizado" + (tallaCasco ? (" — Talla " + tallaCasco) : ""));
+      }
+
+      if (extraFotoAgradecimiento || extraDiplomaMarco) {
+        doc.moveDown(0.5);
+        doc.fillColor("#1e3a8a").fontSize(10).text("EXTRAS ADICIONALES CONTRATADOS:");
+        doc.fillColor("#334155").fontSize(10);
+        if (extraFotoAgradecimiento) doc.text("• Foto de agradecimiento con marco");
+        if (extraDiplomaMarco) doc.text("• Diploma con marco adicional");
+      }
+
+      doc.moveDown(1.5);
+      doc.fillColor("#64748b").fontSize(9).text("Gracias por tu pago. Conserva este comprobante oficial para cualquier aclaración.", { align: "center" });
+
+      // ================= PÁGINA 2: CONTROL DE ENTREGA (CHECKLIST) =================
+      doc.addPage();
+      doc.fillColor("#1e3a8a").fontSize(18).text("AB GRADUACIONES", { align: "left" });
+      doc.fillColor("#3b82f6").fontSize(10).text("Control Oficial de Entrega de Artículos y Regalías", { align: "left" });
+      doc.moveDown(0.5);
+      doc.fillColor("#0f172a").fontSize(10).text("Alumno: " + alumno + "   |   Paquete: " + paquete);
+      doc.text("Folio de referencia: " + folio + "   |   Fecha: " + fecha);
+      doc.moveDown();
+
+      const mapEntregas = (entregas && typeof entregas === "object") ? entregas : {};
+      const esEntregado = (claves) => {
+        for (const k of claves) {
+          if (mapEntregas[k] === true) return true;
+        }
+        return false;
+      };
+
+      const listaChecklist = [];
+      if (!esBasic) {
+        listaChecklist.push({ nombre: "Marco y Diploma del Paquete", ok: esEntregado(["Marco y Diploma del Paquete", "Marco y Diploma", "Cuadro y Diploma"]) });
+      } else {
+        listaChecklist.push({ nombre: "Fotografías del Paquete (Línea Basic)", ok: esEntregado(["Fotografías del Paquete (Línea Basic)", "Fotografías del Paquete"]) });
+      }
+      if (tipoPanoramica) {
+        const labelPano = "Panorámica con marco (" + tipoPanoramica + ")";
+        listaChecklist.push({ nombre: labelPano, ok: esEntregado([labelPano, "Panorámica con marco", "Panorámica"]) });
+      }
+      if (!esBasic && eleccionEspecial && eleccionEspecial !== "Sin regalía") {
+        if (eleccionEspecial === "Ambos (Anillo + Personalizador)") {
+          const lblAnillo = "Anillo de Plata 925" + (tallaAnillo ? (" (No. " + tallaAnillo + ")") : "");
+          listaChecklist.push({ nombre: lblAnillo, ok: esEntregado([lblAnillo, "Anillo de Plata 925"]) });
+          listaChecklist.push({ nombre: "Personalizador", ok: esEntregado(["Personalizador"]) });
+        } else if (eleccionEspecial === "Anillo de Plata 925") {
+          const lblAnillo2 = "Anillo de Plata 925" + (tallaAnillo ? (" (No. " + tallaAnillo + ")") : "");
+          listaChecklist.push({ nombre: lblAnillo2, ok: esEntregado([lblAnillo2, "Anillo de Plata 925"]) });
+        } else {
+          listaChecklist.push({ nombre: eleccionEspecial, ok: esEntregado([eleccionEspecial]) });
+        }
+      }
+      if (llevaCamisa) {
+        const lblCam = "Camisa personalizada" + (tallaCamisa ? (" (Talla " + tallaCamisa + ")") : "");
+        listaChecklist.push({ nombre: lblCam, ok: esEntregado([lblCam, "Camisa personalizada"]) });
+      }
+      if (llevaBata) {
+        const lblBata = "Bata personalizada" + (tallaBata ? (" (Talla " + tallaBata + ")") : "");
+        listaChecklist.push({ nombre: lblBata, ok: esEntregado([lblBata, "Bata personalizada"]) });
+      }
+      if (llevaPlayera) {
+        const lblPlay = "Playera personalizada" + (tallaPlayera ? (" (Talla " + tallaPlayera + ")") : "");
+        listaChecklist.push({ nombre: lblPlay, ok: esEntregado([lblPlay, "Playera personalizada"]) });
+      }
+      if (llevaCasco) {
+        const lblCasco = "Casco personalizado" + (tallaCasco ? (" (Talla " + tallaCasco + ")") : "");
+        listaChecklist.push({ nombre: lblCasco, ok: esEntregado([lblCasco, "Casco personalizado"]) });
+      }
+      if (extraFotoAgradecimiento) {
+        listaChecklist.push({ nombre: "Foto de agradecimiento con marco", ok: esEntregado(["Foto de agradecimiento con marco"]) });
+      }
+      if (extraDiplomaMarco) {
+        listaChecklist.push({ nombre: "Diploma con marco adicional", ok: esEntregado(["Diploma con marco adicional"]) });
+      }
+
+      let yChk = doc.y;
+      doc.rect(40, yChk, 515, 22).fill("#1e3a8a");
+      doc.fillColor("#ffffff").fontSize(9);
+      doc.text("ARTÍCULO / PRENDA / REGALÍA CONTRATADA", 48, yChk + 7, { width: 355 });
+      doc.text("ESTATUS DE ENTREGA", 410, yChk + 7, { width: 135, align: "right" });
+      yChk += 28;
+
+      for (const row of listaChecklist) {
+        doc.fillColor("#0f172a").fontSize(10).text("• " + row.nombre, 48, yChk, { width: 350 });
+        if (row.ok) {
+          doc.fillColor("#15803d").fontSize(9).text("[ ENTREGADO ]", 410, yChk, { width: 135, align: "right" });
+        } else {
+          doc.fillColor("#b45309").fontSize(9).text("[ PENDIENTE ]", 410, yChk, { width: 135, align: "right" });
+        }
+        yChk += 22;
+        doc.moveTo(40, yChk - 5).lineTo(555, yChk - 5).strokeColor("#e2e8f0").stroke();
+      }
+
+      doc.moveDown(2.5);
+      doc.fillColor("#475569").fontSize(9).text("Firma de conformidad del alumno: _______________________________", 40);
+      doc.end();
+    } catch (errPdf) {
+      reject(errPdf);
     }
-
-    doc.fillColor('#64748b').fontSize(9).text('Gracias por tu pago. Conserva este comprobante oficial para cualquier aclaración.', { align: 'center' });
-
-    doc.end();
   });
 }
 
