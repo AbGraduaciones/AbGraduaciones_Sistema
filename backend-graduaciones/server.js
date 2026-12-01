@@ -2069,7 +2069,7 @@ app.post('/api/ordenes-compra/preview-grupos', requireAuth, async (req, res) => 
 
         const acabado = String(cta.tipoPanoramica || '').trim();
         const acabadoNorm = normClave(acabado);
-        const modeloMarco = acabado ? `${modeloBase} (${acabado})` : modeloBase;
+        const modeloMarco = modeloBase;
         const colorMarco = String(cta.colorMarco || '').trim();
 
         // A) 1 Marco Triple 8x20 + 2 Diplomas respetando color
@@ -2550,7 +2550,7 @@ app.get('/api/ordenes-compra/:id/pdf', requireAuth, async (req, res) => {
       }
       doc.text(String(item.cantidadPedida), 46, y, { width: 40 });
       doc.text(String(item.tamanoOTalla || ''), 90, y, { width: 95 });
-      doc.text(String(item.nombreProveedor || ''), 190, y, { width: 155 });
+      doc.text(String(item.nombreProveedor || '').replace(/\s*\((?:Con\s+Escultura|Con\s+Placa)\)/gi, '').trim(), 190, y, { width: 155 });
       doc.text(String(item.colorProveedor || '-'), 350, y, { width: 85 });
       doc.text(`$${Number(item.costoUnitario || 0).toLocaleString()}`, 438, y, { width: 55, align: 'right' });
       doc.text(`$${Number(item.subtotal || 0).toLocaleString()}`, 495, y, { width: 55, align: 'right' });
