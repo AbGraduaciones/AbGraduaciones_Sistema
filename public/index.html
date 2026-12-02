@@ -4960,7 +4960,10 @@
       let yaAgregadaAclaracionPendiente = false;
       const esAmbas = saldoObj.eleccionEspecial === 'Ambos (Anillo + Personalizador)';
 
+      window.__cuentaReciboActual = saldoObj;
+
       listaMaterialesPdf.forEach(mat => {
+        if (/camisa personalizada|playera personalizada|bata personalizada|casco personalizado|playera de colores/i.test(mat)) return;
         const esEspecial = !esBasicPdf && (mat === "Anillo de Plata 925" || mat === "Personalizador");
         
         if (esEspecial && !saldoObj.eleccionEspecial) {
@@ -4977,8 +4980,6 @@
         let textoMaterialPdf = mat;
         if (mat === "Panorámica con marco" && saldoObj.tipoPanoramica) {
           textoMaterialPdf += ` (${saldoObj.tipoPanoramica})`;
-        } else if (mat === "Camisa personalizada" && saldoObj.tallaCamisa) {
-          textoMaterialPdf += ` (Talla: ${saldoObj.tallaCamisa})`;
         } else if (mat === "Anillo de Plata 925" && saldoObj.tallaAnillo && !['Sin regalía', 'Personalizador'].includes(saldoObj.eleccionEspecial || '')) {
           textoMaterialPdf += ` (Talla/No.: ${saldoObj.tallaAnillo})`;
         }
@@ -4989,6 +4990,28 @@
           cantEntregados++;
         } else {
           htmlPendientes += `<li style="margin-bottom: 3px;">${textoMaterialPdf}</li>`;
+          cantPendientes++;
+        }
+      });
+
+      // Agregar prendas y extras adicionales reales de saldoObj
+      const itemsRealesCuenta = [];
+      if (!esBasicPdf) {
+        if (saldoObj.incluyeCamisa) itemsRealesCuenta.push({ label: 'Camisa personalizada' + (saldoObj.tallaCamisa ? ` (Talla ${saldoObj.tallaCamisa})` : ''), keys: ['Camisa personalizada'] });
+        if (saldoObj.incluyeBata) itemsRealesCuenta.push({ label: 'Bata personalizada' + (saldoObj.tallaBata ? ` (Talla ${saldoObj.tallaBata})` : ''), keys: ['Bata personalizada'] });
+        if (saldoObj.incluyePlayera) itemsRealesCuenta.push({ label: 'Playera personalizada' + (saldoObj.tallaPlayera ? ` (Talla ${saldoObj.tallaPlayera})` : ''), keys: ['Playera personalizada'] });
+        if (saldoObj.incluyeCasco) itemsRealesCuenta.push({ label: 'Casco personalizado' + (saldoObj.tallaCasco && saldoObj.tallaCasco !== 'ESTANDAR' ? ` (Talla ${saldoObj.tallaCasco})` : ''), keys: ['Casco personalizado'] });
+      }
+      if (saldoObj.extraFotoAgradecimiento) itemsRealesCuenta.push({ label: 'Foto de agradecimiento con marco (Adicional)', keys: ['Foto de agradecimiento con marco'] });
+      if (saldoObj.extraDiplomaMarco) itemsRealesCuenta.push({ label: 'Diploma con marco (Adicional)', keys: ['Diploma con marco adicional', 'Diploma con marco'] });
+
+      itemsRealesCuenta.forEach(it => {
+        const ok = it.keys.some(k => !!entregasObj[k]) || !!entregasObj[it.label];
+        if (ok) {
+          htmlEntregados += `<li style="margin-bottom: 3px;"><strong>${it.label}</strong></li>`;
+          cantEntregados++;
+        } else {
+          htmlPendientes += `<li style="margin-bottom: 3px;">${it.label}</li>`;
           cantPendientes++;
         }
       });
@@ -7981,7 +8004,7 @@
     function sincronizarPlantillaReciboPDF(ctaParam, raizOpcional) {
       try {
         var scope = raizOpcional || document;
-        var cta = resolverCuentaActual(ctaParam, scope);
+        var cta = window.__cuentaReciboActual ? hidratarCuentaCompleta(window.__cuentaReciboActual) : resolverCuentaActual(ctaParam, scope);
         if (!cta) return;
         var itemsAgregar = obtenerPrendasYExtrasAdicionales(cta);
         var entregasObj = (cta.entregas && typeof cta.entregas === "object") ? cta.entregas : {};
