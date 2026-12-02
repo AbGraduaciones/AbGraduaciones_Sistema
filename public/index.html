@@ -5731,6 +5731,20 @@
 
       document.getElementById('pdfReporteTituloGrupo').innerText = `Reporte General del Grupo: ${nombreGrupo}`;
       
+      try {
+        const respDatos = await fetch('/api/datos');
+        if (respDatos.ok) {
+          const dataFresca = await respDatos.json();
+          if (Array.isArray(dataFresca.saldos)) {
+            saldos = dataFresca.saldos;
+            localStorage.setItem('app_saldos_10p', JSON.stringify(saldos));
+          }
+          if (Array.isArray(dataFresca.alumnos)) {
+            alumnos = dataFresca.alumnos;
+          }
+        }
+      } catch (eFetchGrp) {}
+
       const alumnosDelGrupo = obtenerAlumnosFiltrados();
       const saldosDelGrupo = obtenerSaldosFiltrados();
       const tbodyPdf = document.getElementById('pdfCuerpoTablaReporteGrupo');
@@ -5755,14 +5769,17 @@
 
         let detallesExtra = [];
         if (saldoObj.tallaAnillo && saldoObj.tallaAnillo !== '-' && !['Sin regalía', 'Personalizador'].includes(saldoObj.eleccionEspecial || '')) detallesExtra.push(`Anillo: #${saldoObj.tallaAnillo}`);
-        if (saldoObj.tallaCamisa && saldoObj.tallaCamisa !== '-') detallesExtra.push(`Camisa: ${saldoObj.tallaCamisa}`);
+        if ((saldoObj.incluyeCamisa || saldoObj.tallaCamisa) && saldoObj.tallaCamisa !== '-') detallesExtra.push(`Camisa: ${saldoObj.tallaCamisa || 'Sí'}`);
+        if ((saldoObj.incluyeBata || saldoObj.tallaBata) && saldoObj.tallaBata !== '-') detallesExtra.push(`Bata: ${saldoObj.tallaBata || 'Sí'}`);
+        if ((saldoObj.incluyePlayera || saldoObj.tallaPlayera) && saldoObj.tallaPlayera !== '-') detallesExtra.push(`Playera: ${saldoObj.tallaPlayera || 'Sí'}`);
+        if (saldoObj.incluyeCasco) detallesExtra.push(`Casco: ${saldoObj.tallaCasco || 'ESTANDAR'}`);
         if (saldoObj.colorMarco && String(saldoObj.colorMarco).trim() !== '' && saldoObj.colorMarco !== '-') detallesExtra.push(`Color: ${String(saldoObj.colorMarco).trim()}`);
         if (saldoObj.tipoPanoramica) detallesExtra.push(saldoObj.tipoPanoramica);
-        if (saldoObj.extraFotoAgradecimiento && saldoObj.extraDiplomaMarco) {
+        if (Boolean(saldoObj.extraFotoAgradecimiento) && Boolean(saldoObj.extraDiplomaMarco)) {
           detallesExtra.push('Extras: Foto agradecimiento + Diploma con marco');
-        } else if (saldoObj.extraFotoAgradecimiento) {
+        } else if (Boolean(saldoObj.extraFotoAgradecimiento)) {
           detallesExtra.push('Extra: Foto agradecimiento con marco');
-        } else if (saldoObj.extraDiplomaMarco) {
+        } else if (Boolean(saldoObj.extraDiplomaMarco)) {
           detallesExtra.push('Extra: Diploma con marco');
         }
 
