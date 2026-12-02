@@ -6680,8 +6680,7 @@
     function fmtMonedaRent(val) {
       const n = Number(val) || 0;
       const signo = n < 0 ? '-' : '';
-      return signo + '
-</html> + Math.abs(Math.round(n)).toLocaleString('es-MX');
+      return signo + '$' + Math.abs(Math.round(n)).toLocaleString('es-MX');
     }
 
     async function cargarRentabilidadGrupos() {
