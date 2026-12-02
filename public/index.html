@@ -5758,6 +5758,13 @@
         if (saldoObj.tallaCamisa && saldoObj.tallaCamisa !== '-') detallesExtra.push(`Camisa: ${saldoObj.tallaCamisa}`);
         if (saldoObj.colorMarco && String(saldoObj.colorMarco).trim() !== '' && saldoObj.colorMarco !== '-') detallesExtra.push(`Color: ${String(saldoObj.colorMarco).trim()}`);
         if (saldoObj.tipoPanoramica) detallesExtra.push(saldoObj.tipoPanoramica);
+        if (saldoObj.extraFotoAgradecimiento && saldoObj.extraDiplomaMarco) {
+          detallesExtra.push('Extras: Foto agradecimiento + Diploma con marco');
+        } else if (saldoObj.extraFotoAgradecimiento) {
+          detallesExtra.push('Extra: Foto agradecimiento con marco');
+        } else if (saldoObj.extraDiplomaMarco) {
+          detallesExtra.push('Extra: Diploma con marco');
+        }
 
         const extraStr = detallesExtra.length > 0 ? ` (${detallesExtra.join(', ')})` : '';
 
