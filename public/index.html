@@ -6983,7 +6983,8 @@
         const selects = Array.from(modal.querySelectorAll('select'));
         const selPaq = selects.find(function (s) {
           return Array.from(s.options || []).some(function (o) {
-            return /l[ií]neas+(basic|deluxe|prime|elite)/i.test((o.textContent || '') + ' ' + (o.value || ''));
+            const t = ((o.textContent || '') + ' ' + (o.value || '')).toLowerCase();
+            return t.includes('basic') || t.includes('deluxe') || t.includes('prime') || t.includes('elite');
           });
         });
 
@@ -6991,14 +6992,9 @@
         if (selPaq) {
           const opt = selPaq.options[selPaq.selectedIndex];
           txtPaq = ((opt ? opt.textContent : '') + ' ' + (selPaq.value || '')).toLowerCase();
-        } else {
-          const txtModal = (modal.textContent || '').toLowerCase();
-          if (/l[ií]neas+basic/.test(txtModal) && !/l[ií]neas+(deluxe|prime|elite)/.test(txtModal)) {
-            txtPaq = 'linea basic';
-          }
         }
 
-        const esBasic = /l[ií]neas+basic|lineas+basic/.test(txtPaq);
+        const esBasic = txtPaq.includes('basic');
         if (esBasic) {
           panel.style.display = 'none';
           ['Camisa', 'Bata', 'Playera', 'Casco'].forEach(function (p) {
