@@ -6976,6 +6976,53 @@
       }
     }
 
+    function sincronizarVisibilidadPrendasBasic() {
+      document.querySelectorAll('[id^="panel-prendas-"]').forEach(function (panel) {
+        const pref = panel.id.replace('panel-prendas-', '');
+        const modal = panel.closest('.fixed, [role="dialog"], .modal') || document;
+        const selects = Array.from(modal.querySelectorAll('select'));
+        const selPaq = selects.find(function (s) {
+          return Array.from(s.options || []).some(function (o) {
+            return /l[ií]neas+(basic|deluxe|prime|elite)/i.test((o.textContent || '') + ' ' + (o.value || ''));
+          });
+        });
+
+        let txtPaq = '';
+        if (selPaq) {
+          const opt = selPaq.options[selPaq.selectedIndex];
+          txtPaq = ((opt ? opt.textContent : '') + ' ' + (selPaq.value || '')).toLowerCase();
+        } else {
+          const txtModal = (modal.textContent || '').toLowerCase();
+          if (/l[ií]neas+basic/.test(txtModal) && !/l[ií]neas+(deluxe|prime|elite)/.test(txtModal)) {
+            txtPaq = 'linea basic';
+          }
+        }
+
+        const esBasic = /l[ií]neas+basic|lineas+basic/.test(txtPaq);
+        if (esBasic) {
+          panel.style.display = 'none';
+          ['Camisa', 'Bata', 'Playera', 'Casco'].forEach(function (p) {
+            const chk = document.getElementById('chk' + p + '_' + pref);
+            const sel = document.getElementById('selTalla' + p + '_' + pref);
+            if (chk) chk.checked = false;
+            if (sel) {
+              sel.value = p === 'Casco' ? 'ESTANDAR' : '';
+              sel.disabled = true;
+            }
+          });
+        } else {
+          panel.style.display = '';
+        }
+      });
+    }
+
+    document.addEventListener('change', function (e) {
+      if (e.target && e.target.tagName === 'SELECT') {
+        sincronizarVisibilidadPrendasBasic();
+      }
+    }, true);
+    setInterval(sincronizarVisibilidadPrendasBasic, 300);
+
     function validarTallasPrendasVisibles() {
       const prefixes = ['alumno', 'admin', 'modal', 'nuevo', 'editar'];
       const visibles = Array.from(document.querySelectorAll('[id^="bloque-integrado-"]'))
