@@ -3408,10 +3408,13 @@
       }
 
       if (wrapAnillo) {
-        if (eleccion === 'Sin regalía' || eleccion === 'Personalizador') {
-          wrapAnillo.classList.add('opacity-40');
-        } else {
-          wrapAnillo.classList.remove('opacity-40');
+        const selAnilloModal = document.getElementById('selectTallaAnilloAlumnoModal');
+        const sinAnillo = (eleccion === 'Sin regalía' || eleccion === 'Personalizador');
+        wrapAnillo.style.display = sinAnillo ? 'none' : 'block';
+        wrapAnillo.classList.toggle('opacity-40', sinAnillo);
+        if (selAnilloModal) {
+          selAnilloModal.disabled = sinAnillo;
+          if (sinAnillo) selAnilloModal.value = '';
         }
       }
 
@@ -3875,7 +3878,7 @@
                     : 0,
                   tipoPanoramica: document.getElementById('selectTipoPanoramicaAlumnoModal')?.value || "",
                   tallaCamisa: esPaqueteBasic(linea) ? "" : (document.getElementById('selectTallaCamisaAlumnoModal')?.value || ""),
-                  tallaAnillo: esPaqueteBasic(linea) ? "" : (document.getElementById('selectTallaAnilloAlumnoModal')?.value || ""),
+                  tallaAnillo: (esPaqueteBasic(linea) || ['Sin regalía', 'Personalizador'].includes(document.getElementById('selectEleccionAlumnoModal')?.value || '')) ? "" : (document.getElementById('selectTallaAnilloAlumnoModal')?.value || ""),
               esContadoEfectivo,
               grupoId: grupoIdAsignado,
               grupoNombre: gObj ? gObj.nombre : ''
@@ -3993,7 +3996,7 @@
                   : 0;
                 const tipoPanoramicaNueva = document.getElementById('selectTipoPanoramicaAlumnoModal')?.value || "";
                 const tallaCamisaNueva = esBasicNuevo ? "" : (document.getElementById('selectTallaCamisaAlumnoModal')?.value || "");
-                const tallaAnilloNueva = esBasicNuevo ? "" : (document.getElementById('selectTallaAnilloAlumnoModal')?.value || "");
+                const tallaAnilloNueva = (esBasicNuevo || ['Sin regalía', 'Personalizador'].includes(eleccionNueva)) ? "" : (document.getElementById('selectTallaAnilloAlumnoModal')?.value || "");
 
                 saldos.push({
                   id: idCuentaNueva,
@@ -4591,10 +4594,13 @@
     function actualizarControlesRegaliaAdmin(eleccion, cargoExtraActual = 0) {
       const contAnillo = document.getElementById('contenedorTallaAnilloAdmin');
       if (contAnillo) {
-        if (eleccion === 'Sin regalía' || eleccion === 'Personalizador') {
-          contAnillo.classList.add('opacity-40');
-        } else {
-          contAnillo.classList.remove('opacity-40');
+        const selAnilloAdmin = document.getElementById('selectTallaAnilloAdmin');
+        const sinAnilloAdmin = (eleccion === 'Sin regalía' || eleccion === 'Personalizador');
+        contAnillo.style.display = sinAnilloAdmin ? 'none' : 'block';
+        contAnillo.classList.toggle('opacity-40', sinAnilloAdmin);
+        if (selAnilloAdmin) {
+          selAnilloAdmin.disabled = sinAnilloAdmin;
+          if (sinAnilloAdmin) selAnilloAdmin.value = '';
         }
       }
 
@@ -4672,7 +4678,7 @@
 
       saldoObj.tipoPanoramica = selectPanoEl ? selectPanoEl.value : "";
       saldoObj.tallaCamisa = selectCamisaEl ? selectCamisaEl.value : "";
-      saldoObj.tallaAnillo = selectAnilloEl ? selectAnilloEl.value : "";
+      saldoObj.tallaAnillo = ['Sin regalía', 'Personalizador'].includes(saldoObj.eleccionEspecial || '') ? "" : (selectAnilloEl ? selectAnilloEl.value : "");
 
       await guardarEnLocalStorage();
       renderizarItemsModalEntregas(saldoObj);
@@ -4973,7 +4979,7 @@
           textoMaterialPdf += ` (${saldoObj.tipoPanoramica})`;
         } else if (mat === "Camisa personalizada" && saldoObj.tallaCamisa) {
           textoMaterialPdf += ` (Talla: ${saldoObj.tallaCamisa})`;
-        } else if (mat === "Anillo de Plata 925" && saldoObj.tallaAnillo) {
+        } else if (mat === "Anillo de Plata 925" && saldoObj.tallaAnillo && !['Sin regalía', 'Personalizador'].includes(saldoObj.eleccionEspecial || '')) {
           textoMaterialPdf += ` (Talla/No.: ${saldoObj.tallaAnillo})`;
         }
 
@@ -5721,7 +5727,7 @@
         if (regaliaTexto.includes('Ambos')) regaliaTexto = 'Ambos (Anillo + Personalizador)';
 
         let detallesExtra = [];
-        if (saldoObj.tallaAnillo && saldoObj.tallaAnillo !== '-') detallesExtra.push(`Anillo: #${saldoObj.tallaAnillo}`);
+        if (saldoObj.tallaAnillo && saldoObj.tallaAnillo !== '-' && !['Sin regalía', 'Personalizador'].includes(saldoObj.eleccionEspecial || '')) detallesExtra.push(`Anillo: #${saldoObj.tallaAnillo}`);
         if (saldoObj.tallaCamisa && saldoObj.tallaCamisa !== '-') detallesExtra.push(`Camisa: ${saldoObj.tallaCamisa}`);
         if (saldoObj.tipoPanoramica) detallesExtra.push(saldoObj.tipoPanoramica);
 
