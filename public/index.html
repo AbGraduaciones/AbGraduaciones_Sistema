@@ -4875,7 +4875,10 @@
       document.getElementById('pdfAlumnoNombre').innerText = nombreVerificado;
       document.getElementById('pdfAlumnoUniversidad').innerText = `Universidad: ${alumnoObj.universidad || 'No especificada'}`;
       document.getElementById('pdfAlumnoCarrera').innerText = `Carrera/Facultad: ${alumnoObj.escuela || alumnoObj.facultad || 'No especificada'}`;
-      document.getElementById('pdfPaqueteNombre').innerText = saldoObj.paquete;
+      const colorElegidoRecibo = String(saldoObj.colorMarco || '').trim();
+      document.getElementById('pdfPaqueteNombre').innerText = colorElegidoRecibo
+        ? `${saldoObj.paquete} | Color: ${colorElegidoRecibo}`
+        : saldoObj.paquete;
 
       const bloqueObs = document.getElementById('pdfObservacionesBloque');
       const textoObs = document.getElementById('pdfObservacionesTexto');
@@ -4978,8 +4981,9 @@
         if (esEspecial && !esAmbas && saldoObj.eleccionEspecial && saldoObj.eleccionEspecial !== mat) return;
 
         let textoMaterialPdf = mat;
-        if (mat === "Panorámica con marco" && saldoObj.tipoPanoramica) {
-          textoMaterialPdf += ` (${saldoObj.tipoPanoramica})`;
+        if (mat === "Panorámica con marco" && (saldoObj.tipoPanoramica || colorElegidoRecibo)) {
+          const detPano = [saldoObj.tipoPanoramica, colorElegidoRecibo ? `Color: ${colorElegidoRecibo}` : ''].filter(Boolean).join(' · ');
+          textoMaterialPdf += ` (${detPano})`;
         } else if (mat === "Anillo de Plata 925" && saldoObj.tallaAnillo && !['Sin regalía', 'Personalizador'].includes(saldoObj.eleccionEspecial || '')) {
           textoMaterialPdf += ` (Talla/No.: ${saldoObj.tallaAnillo})`;
         }
@@ -5752,6 +5756,7 @@
         let detallesExtra = [];
         if (saldoObj.tallaAnillo && saldoObj.tallaAnillo !== '-' && !['Sin regalía', 'Personalizador'].includes(saldoObj.eleccionEspecial || '')) detallesExtra.push(`Anillo: #${saldoObj.tallaAnillo}`);
         if (saldoObj.tallaCamisa && saldoObj.tallaCamisa !== '-') detallesExtra.push(`Camisa: ${saldoObj.tallaCamisa}`);
+        if (saldoObj.colorMarco && String(saldoObj.colorMarco).trim() !== '' && saldoObj.colorMarco !== '-') detallesExtra.push(`Color: ${String(saldoObj.colorMarco).trim()}`);
         if (saldoObj.tipoPanoramica) detallesExtra.push(saldoObj.tipoPanoramica);
 
         const extraStr = detallesExtra.length > 0 ? ` (${detallesExtra.join(', ')})` : '';
