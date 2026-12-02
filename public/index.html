@@ -6976,6 +6976,45 @@
       }
     }
 
+    function validarTallasPrendasVisibles() {
+      const prefixes = ['alumno', 'admin', 'modal', 'nuevo', 'editar'];
+      const visibles = Array.from(document.querySelectorAll('[id^="bloque-integrado-"]'))
+        .filter(el => el.offsetParent !== null)
+        .map(el => el.id.replace('bloque-integrado-', ''));
+      const lista = visibles.length ? visibles : prefixes;
+
+      for (const pref of lista) {
+        const checks = [
+          { chk: 'chkCamisa_' + pref, sel: 'selTallaCamisa_' + pref, nom: 'Camisa' },
+          { chk: 'chkBata_' + pref, sel: 'selTallaBata_' + pref, nom: 'Bata' },
+          { chk: 'chkPlayera_' + pref, sel: 'selTallaPlayera_' + pref, nom: 'Playera' }
+        ];
+        for (const item of checks) {
+          const chkEl = document.getElementById(item.chk);
+          const selEl = document.getElementById(item.sel);
+          if (chkEl && chkEl.offsetParent !== null && chkEl.checked && selEl && !String(selEl.value || '').trim()) {
+            alert('⚠️ Elegiste ' + item.nom + ', por favor selecciona su talla antes de guardar.');
+            selEl.focus();
+            return false;
+          }
+        }
+      }
+      return true;
+    }
+
+    document.addEventListener('click', function (e) {
+      const btn = e.target && e.target.closest ? e.target.closest('button') : null;
+      if (!btn) return;
+      const txt = (btn.textContent || '').trim();
+      if (!/^(guardar|actualizar|registrar)/i.test(txt)) return;
+      const modal = btn.closest('.fixed, [role="dialog"], .modal');
+      if (!modal || !modal.querySelector('[id^="bloque-integrado-"]')) return;
+      if (!validarTallasPrendasVisibles()) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+      }
+    }, true);
+
     function leerBloque(prefix) {
       var incCam = Boolean(document.getElementById("chkCamisa_" + prefix)?.checked);
       var tCam = incCam ? (document.getElementById("selTallaCamisa_" + prefix)?.value || "") : "";
