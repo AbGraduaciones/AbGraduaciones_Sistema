@@ -3877,7 +3877,7 @@
                     ? (parseFloat(document.getElementById('inputCargoExtraAlumnoModal')?.value) || 0)
                     : 0,
                   tipoPanoramica: document.getElementById('selectTipoPanoramicaAlumnoModal')?.value || "",
-                  tallaCamisa: esPaqueteBasic(linea) ? "" : (document.getElementById('selectTallaCamisaAlumnoModal')?.value || ""),
+                  tallaCamisa: esPaqueteBasic(linea) ? "" : (Array.from(document.querySelectorAll('[id^="selTallaCamisa_"]')).find(s => s.offsetParent !== null)?.value || document.querySelector('[id^="selTallaCamisa_"]')?.value || ""),
                   tallaAnillo: (esPaqueteBasic(linea) || ['Sin regalía', 'Personalizador'].includes(document.getElementById('selectEleccionAlumnoModal')?.value || '')) ? "" : (document.getElementById('selectTallaAnilloAlumnoModal')?.value || ""),
               esContadoEfectivo,
               grupoId: grupoIdAsignado,
@@ -3995,7 +3995,7 @@
                   ? (parseFloat(document.getElementById('inputCargoExtraAlumnoModal')?.value) || 0)
                   : 0;
                 const tipoPanoramicaNueva = document.getElementById('selectTipoPanoramicaAlumnoModal')?.value || "";
-                const tallaCamisaNueva = esBasicNuevo ? "" : (document.getElementById('selectTallaCamisaAlumnoModal')?.value || "");
+                const tallaCamisaNueva = esBasicNuevo ? "" : (Array.from(document.querySelectorAll('[id^="selTallaCamisa_"]')).find(s => s.offsetParent !== null)?.value || document.querySelector('[id^="selTallaCamisa_"]')?.value || "");
                 const tallaAnilloNueva = (esBasicNuevo || ['Sin regalía', 'Personalizador'].includes(eleccionNueva)) ? "" : (document.getElementById('selectTallaAnilloAlumnoModal')?.value || "");
 
                 saldos.push({
