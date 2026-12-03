@@ -3124,7 +3124,8 @@ app.patch('/api/alumnos/prendas', requireAuth, async (req, res) => {
         const prevExtras = (cp.extraFotoAgradecimiento ? (Number(cp.precioFotoAgradecimiento) || 0) : 0) + (cp.extraDiplomaMarco ? (Number(cp.precioDiplomaMarco) || 0) : 0);
         const newExtras = updateFields.precioFotoAgradecimiento + updateFields.precioDiplomaMarco;
         const diffExtras = newExtras - prevExtras;
-        const nuevoMonto = Math.max(0, (Number(cp.monto) || 0) + diffExtras);
+        const montoYaIncluyeExtras = Boolean(req.body && req.body.montoIncluyeExtras);
+        const nuevoMonto = montoYaIncluyeExtras ? Math.max(0, Number(cp.monto) || 0) : Math.max(0, (Number(cp.monto) || 0) + diffExtras);
         await Cuenta.updateOne({ _id: cp._id }, { $set: { ...updateFields, monto: nuevoMonto } });
       }
     }
