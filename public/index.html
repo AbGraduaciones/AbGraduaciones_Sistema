@@ -701,6 +701,13 @@
         </div>
 
         <div>
+          <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Grupo Asociado</label>
+          <select id="egresoGrupo" class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold outline-none focus:border-blue-600">
+            <option value="">General / Estudio (Sin grupo específico)</option>
+          </select>
+        </div>
+
+        <div>
           <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Notas / Observaciones</label>
           <textarea id="egresoNotas" rows="2" placeholder="Detalles opcionales..." class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:border-blue-600"></textarea>
         </div>
@@ -2332,8 +2339,28 @@
     function abrirModalEgreso() {
       document.getElementById('egresoConcepto').value = '';
       document.getElementById('egresoMonto').value = '';
-      document.getElementById('egresoFecha').value = (window.__fechaLocalMX ? window.__fechaLocalMX() : (window.__fechaLocalMX ? window.__fechaLocalMX() : (window.__fechaLocalMX ? window.__fechaLocalMX() : (window.__fechaLocalMX ? window.__fechaLocalMX() : new Date().toISOString().split("T")[0]))));
+      document.getElementById('egresoFecha').value = (window.__fechaLocalMX ? window.__fechaLocalMX() : new Date().toISOString().split("T")[0]);
       document.getElementById('egresoNotas').value = '';
+
+      const selGrupo = document.getElementById('egresoGrupo');
+      if (selGrupo) {
+        const listaGrps = Array.isArray(grupos) ? grupos : [];
+        let opts = '<option value="">General / Estudio (Sin grupo específico)</option>';
+        listaGrps.forEach(g => {
+          const gid = String(g._id || g.id);
+          opts += `<option value="${gid}">📁 ${g.nombre}</option>`;
+        });
+        selGrupo.innerHTML = opts;
+
+        if (grupoSeleccionadoId && listaGrps.some(g => String(g._id || g.id) === String(grupoSeleccionadoId))) {
+          selGrupo.value = String(grupoSeleccionadoId);
+        } else if (listaGrps.length === 1) {
+          selGrupo.value = String(listaGrps[0]._id || listaGrps[0].id);
+        } else {
+          selGrupo.value = '';
+        }
+      }
+
       document.getElementById('modalEgreso').classList.remove('hidden');
     }
 
@@ -2355,14 +2382,16 @@
         btn.innerText = 'Guardando...';
       }
 
-      const gObj = grupos.find(gr => String(gr._id || gr.id) === String(grupoSeleccionadoId));
+      const selGrupoEl = document.getElementById('egresoGrupo');
+      const grupoIdElegido = selGrupoEl ? (selGrupoEl.value || null) : (grupoSeleccionadoId || null);
+      const gObj = grupos.find(gr => String(gr._id || gr.id) === String(grupoIdElegido));
       const payload = {
         concepto,
         monto,
         categoria,
         fecha,
-        grupoId: grupoSeleccionadoId || null,
-        grupoNombre: gObj ? gObj.nombre : '',
+        grupoId: grupoIdElegido,
+        grupoNombre: gObj ? gObj.nombre : 'General / Estudio',
         notas
       };
 
