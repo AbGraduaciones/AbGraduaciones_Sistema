@@ -6928,7 +6928,10 @@
     window.onToggleExtraMarco = function (prefix, tipo) {
       var chk = document.getElementById("chkExtra" + tipo + "_" + prefix);
       var inp = document.getElementById("precioExtra" + tipo + "_" + prefix);
-      if (inp) inp.disabled = false;
+      if (inp) {
+        inp.disabled = !(chk && chk.checked);
+        inp.style.display = "";
+      }
       if (chk && chk.checked && inp) inp.focus();
       else if (chk && !chk.checked && inp) inp.value = "";
       recalcularTotalConExtras(prefix);
@@ -8026,10 +8029,7 @@
           }
         });
 
-        Array.from(document.querySelectorAll("input[placeholder*='Precio extra'], input[id*='precio-foto'], input[id*='precio-diploma']")).forEach(function (inp) {
-          inp.value = "0";
-          inp.style.display = "none";
-        });
+        // Casillas de precio editable en Extras Adicionales habilitadas
 
         Array.from(document.querySelectorAll("span, div")).forEach(function (el) {
           if (el.children.length === 0) {
