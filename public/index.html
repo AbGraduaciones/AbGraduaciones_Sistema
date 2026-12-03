@@ -117,6 +117,10 @@
             <span class="text-[10px] bg-white/20 px-1.5 py-0.5 rounded-full" id="conteoGrupo_todos">0</span>
           </button>
         </div>
+        <button onclick="abrirModalGruposArchivados()" class="mt-2 w-full text-left px-3 py-1.5 rounded-xl text-[11px] font-semibold text-slate-400 hover:text-white hover:bg-slate-800/80 transition flex items-center justify-between border border-slate-800">
+          <span>📦 Grupos Entregados / Historial</span>
+          <span>↗</span>
+        </button>
       </div>
 
       <!-- NAVEGACIÓN ALUMNO -->
@@ -174,7 +178,7 @@
           ⚙️ Editar Tarifas / Nombre
         </button>
         <button id="btnEliminarGrupoBanner" onclick="eliminarGrupoActivo()" class="px-3 py-1.5 bg-red-600/90 hover:bg-red-700 text-white text-xs font-bold rounded-xl transition border border-red-400/30 shadow hidden">
-          🗑️ Eliminar Grupo
+          📦 Archivar Grupo Entregado
         </button>
         <button onclick="seleccionarGrupo(null)" class="px-3 py-1.5 bg-white text-slate-900 text-xs font-bold rounded-xl transition hover:bg-slate-100 shadow">
           Ver Todo
@@ -1958,8 +1962,9 @@
       const nombreG = g ? g.nombre : 'este grupo';
 
       const confirmar = confirm(
-        `⚠️ ¿ESTÁS SEGURO DE ELIMINAR EL GRUPO "${nombreG}"?\n\n` +
-        `• El grupo se borrará de la barra lateral.\n` +
+        `📦 ¿ARCHIVAR EL GRUPO ENTREGADO "${nombreG}"?\n\n` +
+        `• Saldrá de la barra lateral y sus saldos, pagos y egresos dejarán de sumarse en el Dashboard activo.\n` +
+        `• Su historial NO se pierde: podrás consultarlo o reactivarlo cuando lo necesites.\n` +
         `• Los alumnos y saldos que estaban dentro pasarán a "Sin Grupo (General)" para que no pierdas su historial.`
       );
       if (!confirmar) return;
@@ -8521,5 +8526,78 @@
 })();
 </script>
 
+
+  <!-- MODAL GRUPOS ENTREGADOS / ARCHIVADOS -->
+  <div id="modalGruposArchivados" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden border border-slate-200">
+      <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <div>
+          <h3 class="font-extrabold text-base">📦 Grupos Entregados / Archivados</h3>
+          <p class="text-xs text-slate-300">Aislados del Dashboard activo para no mezclar generaciones</p>
+        </div>
+        <button onclick="cerrarModalGruposArchivados()" class="text-slate-300 hover:text-white text-xl font-bold">&times;</button>
+      </div>
+      <div id="contenidoGruposArchivados" class="p-6 max-h-96 overflow-y-auto space-y-2 text-sm">
+        <p class="text-slate-400 text-center py-4">Cargando...</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    async function abrirModalGruposArchivados() {
+      const modal = document.getElementById('modalGruposArchivados');
+      const cont = document.getElementById('contenidoGruposArchivados');
+      if (!modal || !cont) return;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      cont.innerHTML = '<p class="text-slate-400 text-center py-4">Cargando grupos archivados...</p>';
+      try {
+        const res = await fetch('/api/grupos-archivados');
+        const data = await res.json();
+        const lista = (data && data.grupos) || [];
+        if (lista.length === 0) {
+          cont.innerHTML = '<p class="text-slate-500 text-center py-6">No hay grupos archivados aún.</p>';
+          return;
+        }
+        cont.innerHTML = lista.map(g => `
+          <div class="flex items-center justify-between p-3 rounded-xl border border-slate-200 bg-slate-50">
+            <div>
+              <div class="font-bold text-slate-900">📁 ${g.nombre}</div>
+              <div class="text-xs text-slate-500">${[g.institucion, g.carrera].filter(Boolean).join(' · ') || 'Grupo entregado'}</div>
+            </div>
+            <button onclick="reactivarGrupoArchivado('${g._id}', '${String(g.nombre || '').replace(/'/g, '')}')" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg transition">
+              ♻️ Reactivar
+            </button>
+          </div>
+        `).join('');
+      } catch (e) {
+        cont.innerHTML = '<p class="text-red-500 text-center py-4">Error al cargar grupos archivados.</p>';
+      }
+    }
+
+    function cerrarModalGruposArchivados() {
+      const modal = document.getElementById('modalGruposArchivados');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+    }
+
+    async function reactivarGrupoArchivado(idGrupo, nombre) {
+      if (!confirm(`¿Reactivar el grupo "${nombre}" para volver a verlo en la barra lateral y el Dashboard?`)) return;
+      try {
+        const res = await fetch('/api/grupos/' + idGrupo + '/reactivar', { method: 'PUT' });
+        const data = await res.json();
+        if (data && data.ok) {
+          cerrarModalGruposArchivados();
+          location.reload();
+        } else {
+          alert('No se pudo reactivar el grupo.');
+        }
+      } catch (e) {
+        alert('Error de conexión al reactivar.');
+      }
+    }
+  </script>
 </body>
 </html>

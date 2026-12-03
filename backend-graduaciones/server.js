@@ -378,11 +378,32 @@ async function sincronizarMemoriaDesdeBD() {
   try {
     await sanearPagosAnonimosEnBD();
 
-    const clientesBD = await Cliente.find().lean();
-    const cuentasBD = await Cuenta.find().lean();
-    const pagosBD = await Pago.find().sort({ fecha: -1, createdAt: -1 }).lean();
-    const gruposBD = await Grupo.find({ activo: true }).sort({ createdAt: 1 }).lean();
-    const egresosBD = await Egreso.find().sort({ fecha: -1, createdAt: -1 }).lean();
+    const gruposTodosBD = await Grupo.find().sort({ createdAt: 1 }).lean();
+    const gruposBD = gruposTodosBD.filter(g => g.activo !== false);
+    const idsGruposArchivados = new Set(gruposTodosBD.filter(g => g.activo === false).map(g => String(g._id)));
+    const nombresGruposArchivados = new Set(gruposTodosBD.filter(g => g.activo === false).map(g => String(g.nombre || '').trim().toLowerCase()).filter(Boolean));
+    const esDeGrupoArchivado = (doc) => {
+      if (!doc) return false;
+      if (doc.grupoId && idsGruposArchivados.has(String(doc.grupoId))) return true;
+      const gNom = String(doc.grupoNombre || doc.escuela || '').trim().toLowerCase();
+      if (gNom && nombresGruposArchivados.has(gNom)) return true;
+      return false;
+    };
+
+    const clientesBD = (await Cliente.find().lean()).filter(c => !esDeGrupoArchivado(c));
+    const cuentasBD = (await Cuenta.find().lean()).filter(c => !esDeGrupoArchivado(c));
+    const idsCuentasActivas = new Set(cuentasBD.map(c => String(c._id)));
+    const idsStrCuentasActivas = new Set(cuentasBD.map(c => String(c.id || '')).filter(Boolean));
+    const nombresAlumnosActivos = new Set(cuentasBD.map(c => String(c.alumno || '').trim().toLowerCase()).filter(Boolean));
+    const pagosBD = (await Pago.find().sort({ fecha: -1, createdAt: -1 }).lean()).filter(p => {
+      if (esDeGrupoArchivado(p)) return false;
+      if (p.cuenta && !idsCuentasActivas.has(String(p.cuenta)) && !idsStrCuentasActivas.has(String(p.cuenta))) {
+        const nomP = String(p.alumno || '').trim().toLowerCase();
+        if (nomP && !nombresAlumnosActivos.has(nomP)) return false;
+      }
+      return true;
+    });
+    const egresosBD = (await Egreso.find().sort({ fecha: -1, createdAt: -1 }).lean()).filter(e => !esDeGrupoArchivado(e));
 
     global.datosCompartidos.grupos = gruposBD.map(g => ({
       _id: String(g._id),
@@ -866,7 +887,18 @@ app.delete('/api/saldos/:id', async (req, res) => {
       if (mongoose.Types.ObjectId.isValid(id)) {
         orFiltro.push({ _id: new mongoose.Types.ObjectId(id) });
       }
+      const ctasDel = await Cuenta.find({ $or: orFiltro }).lean();
       await Cuenta.deleteMany({ $or: orFiltro });
+      for (const cDel of ctasDel) {
+        const filtrosPago = [{ cuenta: String(cDel._id) }];
+        if (cDel.id) filtrosPago.push({ cuenta: String(cDel.id) });
+        if (cDel.cliente) filtrosPago.push({ cliente: String(cDel.cliente) });
+        if (cDel.alumno && String(cDel.alumno).trim()) {
+          const esc = String(cDel.alumno).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          filtrosPago.push({ alumno: new RegExp('^' + esc + '$', 'i') });
+        }
+        await Pago.deleteMany({ $or: filtrosPago });
+      }
       await sincronizarMemoriaDesdeBD();
     } else {
       global.datosCompartidos.saldos = global.datosCompartidos.saldos.filter(s => String(s.id || s._id) !== String(id));
@@ -886,7 +918,31 @@ app.delete('/api/alumnos/:id', async (req, res) => {
       if (mongoose.Types.ObjectId.isValid(id)) {
         orFiltro.push({ _id: new mongoose.Types.ObjectId(id) });
       }
+      const clisDel = await Cliente.find({ $or: orFiltro }).lean();
       await Cliente.deleteMany({ $or: orFiltro });
+      for (const cliDel of clisDel) {
+        const filtrosCta = [];
+        if (cliDel.id) filtrosCta.push({ cliente: String(cliDel.id) });
+        filtrosCta.push({ cliente: String(cliDel._id) });
+        if (cliDel.nombre && String(cliDel.nombre).trim()) {
+          const esc = String(cliDel.nombre).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          filtrosCta.push({ alumno: new RegExp('^' + esc + '$', 'i') });
+        }
+        const ctasCli = await Cuenta.find({ $or: filtrosCta }).lean();
+        await Cuenta.deleteMany({ $or: filtrosCta });
+        const filtrosPago = [];
+        if (cliDel.id) filtrosPago.push({ cliente: String(cliDel.id) });
+        filtrosPago.push({ cliente: String(cliDel._id) });
+        if (cliDel.nombre && String(cliDel.nombre).trim()) {
+          const esc = String(cliDel.nombre).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          filtrosPago.push({ alumno: new RegExp('^' + esc + '$', 'i') });
+        }
+        for (const cc of ctasCli) {
+          filtrosPago.push({ cuenta: String(cc._id) });
+          if (cc.id) filtrosPago.push({ cuenta: String(cc.id) });
+        }
+        await Pago.deleteMany({ $or: filtrosPago });
+      }
       await sincronizarMemoriaDesdeBD();
     } else {
       global.datosCompartidos.alumnos = global.datosCompartidos.alumnos.filter(a => String(a.id || a._id) !== String(id));
@@ -1683,6 +1739,32 @@ app.put('/api/grupos/:id', requireAuth, async (req, res) => {
       }
       res.json({ ok: true, grupo: global.datosCompartidos.grupos[idx] });
     }
+  } catch (err) {
+    res.status(500).json({ ok: false, error: err.message });
+  }
+});
+
+app.get('/api/grupos-archivados', requireAuth, async (req, res) => {
+  try {
+    if (mongoose.connection.readyState === 1) {
+      const archivados = await Grupo.find({ activo: false }).sort({ updatedAt: -1 }).lean();
+      res.json({ ok: true, grupos: archivados });
+    } else {
+      res.json({ ok: true, grupos: [] });
+    }
+  } catch (err) {
+    res.status(500).json({ ok: false, error: err.message });
+  }
+});
+
+app.put('/api/grupos/:id/reactivar', requireAuth, async (req, res) => {
+  try {
+    const { id } = req.params;
+    if (mongoose.connection.readyState === 1 && mongoose.Types.ObjectId.isValid(id)) {
+      await Grupo.findByIdAndUpdate(id, { activo: true });
+      await sincronizarMemoriaDesdeBD();
+    }
+    res.json({ ok: true, mensaje: 'Grupo reactivado correctamente' });
   } catch (err) {
     res.status(500).json({ ok: false, error: err.message });
   }
