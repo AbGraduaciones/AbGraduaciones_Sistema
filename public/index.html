@@ -1086,6 +1086,7 @@
             <div style="font-size: 14px; font-weight: bold; color: #1e3a8a;" id="pdfPaqueteNombre">Línea Basic 1 Solo Fotos - Modelo Bandera</div>
             <div id="pdfModalidadPagoAviso" style="font-size: 11px; color: #16a34a; font-weight: bold; margin-top: 2px; display: none;">🏷️ Modalidad: Pago Contado Efectivo (-5% Descuento Aplicado)</div>
             <div id="pdfCargoExtraRegaliaAviso" style="font-size: 11px; color: #4338ca; font-weight: bold; margin-top: 2px; display: none;">✨ Incluye 2da Regalía Adicional (+$0.00)</div>
+            <div id="pdfExtrasAdicionalesAviso" style="font-size: 11px; color: #047857; font-weight: bold; margin-top: 2px; display: none;"></div>
             <div style="font-size: 11px; color: #334155; margin-top: 4px;">Monto Total Contratado: <span id="pdfMontoTotalHeader" style="font-weight: bold; color: #0f172a;">$0.00</span></div>
             <div id="pdfObservacionesBloque" style="font-size: 11px; color: #334155; margin-top: 6px; padding-top: 5px; border-top: 1px dashed #cbd5e1; display: none;">
               <strong style="color: #0284c7;">Modificaciones / Observaciones:</strong> <span id="pdfObservacionesTexto">-</span>
@@ -4909,6 +4910,25 @@
         }
       }
 
+      const avisoExtras = document.getElementById('pdfExtrasAdicionalesAviso');
+      if (avisoExtras) {
+        const lineasExtras = [];
+        if (saldoObj.extraFotoAgradecimiento) {
+          const pFoto = Number(saldoObj.precioFotoAgradecimiento) || 0;
+          lineasExtras.push(`🖼️ Extra: Foto de agradecimiento con marco${pFoto > 0 ? ` (+$${pFoto.toLocaleString()} MXN)` : ''}`);
+        }
+        if (saldoObj.extraDiplomaMarco) {
+          const pDip = Number(saldoObj.precioDiplomaMarco) || 0;
+          lineasExtras.push(`📜 Extra: Diploma con marco${pDip > 0 ? ` (+$${pDip.toLocaleString()} MXN)` : ''}`);
+        }
+        if (lineasExtras.length > 0) {
+          avisoExtras.innerHTML = lineasExtras.join('<br>');
+          avisoExtras.style.display = 'block';
+        } else {
+          avisoExtras.style.display = 'none';
+        }
+      }
+
       document.getElementById('pdfPag2Alumno').innerText = nombreVerificado;
       document.getElementById('pdfPag2Paquete').innerText = saldoObj.paquete;
       document.getElementById('pdfFirmaNombreAlumno').innerText = `Firma del Alumno (${nombreVerificado})`;
@@ -5028,6 +5048,15 @@
     }
 
     async function descargarReciboPDF(pagoObj) {
+      try {
+        const rFresca = await fetch('/api/datos?t=' + Date.now());
+        if (rFresca.ok) {
+          const dFresca = await rFresca.json();
+          if (Array.isArray(dFresca.saldos)) saldos = dFresca.saldos;
+          if (Array.isArray(dFresca.alumnos)) alumnos = dFresca.alumnos;
+          if (Array.isArray(dFresca.pagos)) pagos = dFresca.pagos;
+        }
+      } catch (eSync) {}
       prepararPlantillaRecibo(pagoObj);
       await new Promise(r => setTimeout(r, 300));
 
