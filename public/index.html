@@ -5836,15 +5836,49 @@
       await new Promise(r => setTimeout(r, 300));
 
       const elemento = document.getElementById('plantillaPdfReporteGrupo');
+      const wrapperOculto = elemento ? elemento.parentElement : null;
+      const esMovil = window.innerWidth < 768;
+
+      if (wrapperOculto) {
+        wrapperOculto.style.position = 'fixed';
+        wrapperOculto.style.left = '0px';
+        wrapperOculto.style.top = '0px';
+        wrapperOculto.style.zIndex = '-1';
+        wrapperOculto.style.pointerEvents = 'none';
+      }
+
+      await new Promise(r => setTimeout(r, 120));
+
+      const configHtml2Canvas = {
+        scale: 2,
+        useCORS: true,
+        logging: false,
+        scrollX: 0,
+        scrollY: 0
+      };
+      if (esMovil) {
+        configHtml2Canvas.windowWidth = 800;
+      }
+
       const opciones = {
         margin:       [6, 6, 6, 6],
         filename:     `Reporte_Grupo_${nombreGrupo.replace(/\s+/g, '_')}.pdf`,
         image:        { type: 'jpeg', quality: 0.98 },
-        html2canvas:  { scale: 2, useCORS: true },
+        html2canvas:  configHtml2Canvas,
         jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' }
       };
 
-      return html2pdf().set(opciones).from(elemento).save();
+      try {
+        return await html2pdf().set(opciones).from(elemento).save();
+      } finally {
+        if (wrapperOculto) {
+          wrapperOculto.style.position = 'absolute';
+          wrapperOculto.style.left = '-9999px';
+          wrapperOculto.style.top = '0px';
+          wrapperOculto.style.zIndex = '';
+          wrapperOculto.style.pointerEvents = '';
+        }
+      }
     }
 
     function abrirModalCambiarMiPassword() {
