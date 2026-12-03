@@ -1757,6 +1757,90 @@ app.get('/api/grupos-archivados', requireAuth, async (req, res) => {
   }
 });
 
+app.delete('/api/grupos/:id/definitivo', requireAuth, async (req, res) => {
+  try {
+    const { id } = req.params;
+    if (mongoose.connection.readyState !== 1 || !mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({ ok: false, error: 'ID de grupo inválido o sin conexión a MongoDB.' });
+    }
+
+    const grupoObj = await Grupo.findById(id).lean();
+    if (!grupoObj) {
+      return res.status(404).json({ ok: false, error: 'Grupo no encontrado.' });
+    }
+
+    const gidStr = String(grupoObj._id);
+    const nomEsc = String(grupoObj.nombre || '').trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const regNombre = nomEsc ? new RegExp('^' + nomEsc + '$', 'i') : null;
+
+    const filtroGrupo = regNombre
+      ? { $or: [{ grupoId: gidStr }, { grupoId: grupoObj._id }, { grupoNombre: regNombre }, { escuela: regNombre }] }
+      : { $or: [{ grupoId: gidStr }, { grupoId: grupoObj._id }] };
+
+    const clientesGrp = await Cliente.find(filtroGrupo).lean();
+    const cuentasGrp = await Cuenta.find(filtroGrupo).lean();
+
+    const filtrosPago = [
+      { grupoId: gidStr },
+      { grupoId: grupoObj._id }
+    ];
+    for (const c of cuentasGrp) {
+      filtrosPago.push({ cuenta: String(c._id) });
+      if (c.id) filtrosPago.push({ cuenta: String(c.id) });
+      if (c.alumno && String(c.alumno).trim()) {
+        const escAl = String(c.alumno).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        filtrosPago.push({ alumno: new RegExp('^' + escAl + '$', 'i') });
+      }
+    }
+    for (const cli of clientesGrp) {
+      filtrosPago.push({ cliente: String(cli._id) });
+      if (cli.id) filtrosPago.push({ cliente: String(cli.id) });
+    }
+
+    const pagosGrp = await Pago.find({ $or: filtrosPago }).lean();
+    const egresosGrp = await Egreso.find(
+      regNombre
+        ? { $or: [{ grupoId: gidStr }, { grupoId: grupoObj._id }, { grupoNombre: regNombre }] }
+        : { $or: [{ grupoId: gidStr }, { grupoId: grupoObj._id }] }
+    ).lean();
+
+    const respaldo = {
+      exportadoEn: new Date().toISOString(),
+      grupo: grupoObj,
+      alumnos: clientesGrp,
+      cuentas: cuentasGrp,
+      pagos: pagosGrp,
+      egresos: egresosGrp
+    };
+
+    await Pago.deleteMany({ $or: filtrosPago });
+    await Cuenta.deleteMany(filtroGrupo);
+    await Cliente.deleteMany(filtroGrupo);
+    await Egreso.deleteMany(
+      regNombre
+        ? { $or: [{ grupoId: gidStr }, { grupoId: grupoObj._id }, { grupoNombre: regNombre }] }
+        : { $or: [{ grupoId: gidStr }, { grupoId: grupoObj._id }] }
+    );
+    await Grupo.findByIdAndDelete(id);
+    await sincronizarMemoriaDesdeBD();
+
+    res.json({
+      ok: true,
+      mensaje: 'Grupo y todos sus registros eliminados definitivamente.',
+      respaldo,
+      eliminados: {
+        alumnos: clientesGrp.length,
+        cuentas: cuentasGrp.length,
+        pagos: pagosGrp.length,
+        egresos: egresosGrp.length
+      }
+    });
+  } catch (err) {
+    console.error('Error en borrado definitivo de grupo:', err.message);
+    res.status(500).json({ ok: false, error: err.message });
+  }
+});
+
 app.put('/api/grupos/:id/reactivar', requireAuth, async (req, res) => {
   try {
     const { id } = req.params;

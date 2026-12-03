@@ -8594,9 +8594,14 @@
               <div class="font-bold text-slate-900">📁 ${g.nombre}</div>
               <div class="text-xs text-slate-500">${[g.institucion, g.carrera].filter(Boolean).join(' · ') || 'Grupo entregado'}</div>
             </div>
-            <button onclick="reactivarGrupoArchivado('${g._id}', '${String(g.nombre || '').replace(/'/g, '')}')" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg transition">
-              ♻️ Reactivar
-            </button>
+            <div class="flex items-center gap-2 shrink-0">
+              <button onclick="reactivarGrupoArchivado('${g._id}', '${String(g.nombre || '').replace(/'/g, '')}')" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg transition">
+                ♻️ Reactivar
+              </button>
+              <button onclick="eliminarGrupoArchivadoDefinitivo('${g._id}', '${String(g.nombre || '').replace(/'/g, '')}')" class="px-3 py-1.5 bg-red-600 hover:bg-red-700 text-white text-xs font-bold rounded-lg transition" title="Eliminar grupo y todos sus registros de MongoDB">
+                🗑️ Eliminar
+              </button>
+            </div>
           </div>
         `).join('');
       } catch (e) {
@@ -8609,6 +8614,39 @@
       if (modal) {
         modal.classList.add('hidden');
         modal.classList.remove('flex');
+      }
+    }
+
+    async function eliminarGrupoArchivadoDefinitivo(idGrupo, nombre) {
+      if (!confirm(`⚠️ BORRADO DEFINITIVO DEL GRUPO "${nombre}"\n\nSe eliminarán permanentemente de la base de datos:\n• El grupo "${nombre}"\n• Todos sus alumnos, cuentas, pagos y egresos vinculados.\n\nAntes de borrarlo se descargará automáticamente un respaldo (.json) en tu computadora.\n\n¿Deseas continuar?`)) return;
+      const confirmNombre = prompt(`Para confirmar la depuración definitiva, escribe el nombre exacto del grupo: ${nombre}`);
+      if (confirmNombre === null) return;
+      if (confirmNombre.trim().toLowerCase() !== String(nombre || '').trim().toLowerCase()) {
+        alert('El nombre no coincide. No se eliminó nada.');
+        return;
+      }
+      try {
+        const res = await fetch('/api/grupos/' + idGrupo + '/definitivo', { method: 'DELETE' });
+        const data = await res.json();
+        if (data && data.ok) {
+          if (data.respaldo) {
+            const blob = new Blob([JSON.stringify(data.respaldo, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Respaldo_Grupo_${String(nombre || 'Archivado').replace(/[^a-zA-Z0-9_-]+/g, '_')}_${new Date().toISOString().slice(0, 10)}.json`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+          }
+          alert(`✅ Grupo "${nombre}" depurado definitivamente (Respaldo descargado).\nEliminados: ${data.eliminados.alumnos} alumnos, ${data.eliminados.cuentas} cuentas, ${data.eliminados.pagos} pagos y ${data.eliminados.egresos} egresos.`);
+          abrirModalGruposArchivados();
+        } else {
+          alert(data.error || 'No se pudo eliminar el grupo.');
+        }
+      } catch (e) {
+        alert('Error de conexión al eliminar el grupo.');
       }
     }
 
