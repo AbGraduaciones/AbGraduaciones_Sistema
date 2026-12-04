@@ -2983,7 +2983,19 @@ app.get('/api/rentabilidad-grupos', requireAuth, async (req, res) => {
       const gid = String(item.grupoId || "").trim();
       const gnom = normClave(item.grupoNombre || item.escuela || "");
       const arrGrps = Array.isArray(item.grupos) ? item.grupos : [];
+      const arrInc = Array.isArray(item.gruposIncluidos) ? item.gruposIncluidos : [];
+      const arrItems = Array.isArray(item.items) ? item.items : [];
 
+      if (arrInc.length > 0) {
+        const matchInc = arrInc.some((ref) => {
+          const s = String(ref || "").trim();
+          const n = normClave(s);
+          if (!n) return false;
+          if (n === "todos los grupos") return idsGruposActivos.size > 0;
+          return idsGruposActivos.has(s) || nombresGruposActivos.has(n);
+        });
+        if (matchInc) return true;
+      }
       if (arrGrps.length > 0) {
         return arrGrps.some((gr) => {
           const idSub = String(gr.grupoId || gr._id || gr.id || "").trim();
@@ -2991,7 +3003,15 @@ app.get('/api/rentabilidad-grupos', requireAuth, async (req, res) => {
           return (idSub && idsGruposActivos.has(idSub)) || (nomSub && nombresGruposActivos.has(nomSub));
         });
       }
-      if (!gid && !gnom) return Boolean(permitirSinGrupo);
+      if (arrItems.length > 0) {
+        const matchItem = arrItems.some((it) => {
+          const idIt = String(it.grupoId || "").trim();
+          const nomIt = normClave(it.grupoNombre || it.grupo || "");
+          return (idIt && idsGruposActivos.has(idIt)) || (nomIt && nombresGruposActivos.has(nomIt));
+        });
+        if (matchItem) return true;
+      }
+      if (!gid && !gnom && arrInc.length === 0) return Boolean(permitirSinGrupo);
       if (gid && idsGruposActivos.has(gid)) return true;
       if (gnom && nombresGruposActivos.has(gnom)) return true;
       return false;
