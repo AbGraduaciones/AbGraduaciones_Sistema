@@ -2339,6 +2339,15 @@ app.post('/api/ordenes-compra/preview-grupos', requireAuth, async (req, res) => 
         // B) Insumos para armado de marcos por alumno
         sumar('otro', 'PORTA RETRATO 8X10', '8X10', 1, 'PORTA RETRATO 8X10');
 
+        // B2) Impresión de fotografías por paquete contratado (todas las medidas activas)
+        sumar('otro', 'IMPRESION FOTOGRAFICA 5X7', '5X7', 1, 'IMPRESION FOTOGRAFICA 5X7');
+        sumar('otro', 'IMPRESION FOTOGRAFICA 6X8', '6X8', 1, 'IMPRESION FOTOGRAFICA 6X8');
+        sumar('otro', 'IMPRESION FOTOGRAFICA 8X10', '8X10', 1, 'IMPRESION FOTOGRAFICA 8X10');
+        sumar('otro', 'IMPRESION FOTOGRAFICA 8X15', '8X15', 1, 'IMPRESION FOTOGRAFICA 8X15');
+        sumar('otro', 'IMPRESION FOTOGRAFICA 8X16', '8X16', 1, 'IMPRESION FOTOGRAFICA 8X16');
+        sumar('otro', 'IMPRESION FOTOGRAFICA 8X20', '8X20', 1, 'IMPRESION FOTOGRAFICA 8X20');
+        sumar('otro', 'IMPRESION FOTOGRAFICA 11X14', '11X14', 1, 'IMPRESION FOTOGRAFICA 11X14');
+
         if (acabadoNorm.includes('escultura')) {
           sumar('otro', 'ESCULTURA', 'ESTANDAR', 1, 'ESCULTURA');
         } else if (acabadoNorm.includes('placa')) {
@@ -2931,6 +2940,7 @@ app.get('/api/rentabilidad-grupos', requireAuth, async (req, res) => {
       'tomas',
       'zacarias',
       'insumos para armado de marcos',
+      'impresion de fotografias',
       'gastos por calendas'
     ];
     const pesoProveedor = (nom) => {
@@ -3048,7 +3058,8 @@ app.get('/api/rentabilidad-grupos', requireAuth, async (req, res) => {
       const desglose = clasificarOrden(ord);
       const provNomStr = (ord.proveedorId && ord.proveedorId.nombre) || ord.proveedorNombre || 'Proveedor';
       const provNormCheck = normClave(provNomStr);
-      const ES_OFICIAL_ORD = ['d luxe', 'aluram', 'tomas', 'zacarias', 'insumos para armado de marcos', 'gastos por calendas'].some((k) => provNormCheck.includes(k));
+      const ES_OFICIAL_ORD = ['d luxe', 'aluram', 'tomas', 'zacarias', 'insumos para armado de marcos',
+      'impresion de fotografias', 'gastos por calendas'].some((k) => provNormCheck.includes(k));
       if (!ES_OFICIAL_ORD || provNormCheck.includes('accesorios y personalizados')) continue;
       const provIdStr = (ord.proveedorId && ord.proveedorId._id)
         ? String(ord.proveedorId._id)
@@ -3203,6 +3214,7 @@ app.get('/api/rentabilidad-grupos', requireAuth, async (req, res) => {
       'tomas',
       'zacarias',
       'insumos para armado de marcos',
+      'impresion de fotografias',
       'gastos por calendas'
     ];
     const esOficial6 = (nom) => {
