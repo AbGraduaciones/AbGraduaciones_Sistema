@@ -1123,8 +1123,9 @@
 
       <div style="padding: 14px; background-color: #f8fafc; border-radius: 10px; border: 1px solid #e2e8f0; font-size: 12px; margin-bottom: 20px;">
         <table style="width: 100%; border-collapse: collapse;">
+          <tbody id="pdfDesgloseConceptosBody" style="display: none;"></tbody>
           <tr>
-            <td style="color: #475569; padding: 3px 0;">Monto Total del Paquete:</td>
+            <td style="color: #475569; padding: 3px 0; font-weight: 600;">Monto Total Contratado:</td>
             <td style="text-align: right; font-weight: 600; color: #0f172a;" id="pdfMontoTotal">$0.00</td>
           </tr>
           <tr>
@@ -4950,6 +4951,47 @@
           avisoCargoRegalia.style.display = 'block';
         } else {
           avisoCargoRegalia.style.display = 'none';
+        }
+      }
+
+      const cuerpoDesglosePdf = document.getElementById('pdfDesgloseConceptosBody');
+      if (cuerpoDesglosePdf) {
+        const cargoRegPdf = (!esBasicPdf && saldoObj.eleccionEspecial === 'Ambos (Anillo + Personalizador)')
+          ? (Number(saldoObj.cargoExtraRegalia) || 0)
+          : 0;
+        const pFotoPdf = saldoObj.extraFotoAgradecimiento ? (Number(saldoObj.precioFotoAgradecimiento) || 0) : 0;
+        const pDipPdf = saldoObj.extraDiplomaMarco ? (Number(saldoObj.precioDiplomaMarco) || 0) : 0;
+        const totalExtrasPdf = cargoRegPdf + pFotoPdf + pDipPdf;
+        const totalContratadoPdf = Number(saldoObj.monto) || 0;
+        const esContadoPdf = Boolean(saldoObj.esContadoEfectivo);
+
+        if (esContadoPdf || totalExtrasPdf > 0) {
+          const baseNetaPdf = Math.max(0, totalContratadoPdf - totalExtrasPdf);
+          const precioListaPdf = esContadoPdf && baseNetaPdf > 0 ? Math.round(baseNetaPdf / 0.95) : baseNetaPdf;
+          const desc5Pdf = esContadoPdf ? Math.max(0, precioListaPdf - baseNetaPdf) : 0;
+          const fmtPdf = (n) => "\x24" + Number(n || 0).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+          let filasDesglose = '';
+          filasDesglose += '<tr><td style="color: #475569; padding: 2px 0;">Paquete Base (Precio de Lista):</td><td style="text-align: right; color: #334155;">' + fmtPdf(precioListaPdf) + '</td></tr>';
+          if (esContadoPdf && desc5Pdf > 0) {
+            filasDesglose += '<tr><td style="color: #16a34a; padding: 2px 0;">Descuento 5% Contado <span style="font-size: 10px; color: #64748b;">(solo sobre paquete base)</span>:</td><td style="text-align: right; color: #16a34a; font-weight: 600;">-' + fmtPdf(desc5Pdf) + '</td></tr>';
+          }
+          if (cargoRegPdf > 0) {
+            filasDesglose += '<tr><td style="color: #4338ca; padding: 2px 0;">+ 2da Regalía (Anillo + Personalizador):</td><td style="text-align: right; color: #4338ca; font-weight: 600;">+' + fmtPdf(cargoRegPdf) + '</td></tr>';
+          }
+          if (pFotoPdf > 0) {
+            filasDesglose += '<tr><td style="color: #047857; padding: 2px 0;">+ Foto de agradecimiento con marco:</td><td style="text-align: right; color: #047857; font-weight: 600;">+' + fmtPdf(pFotoPdf) + '</td></tr>';
+          }
+          if (pDipPdf > 0) {
+            filasDesglose += '<tr><td style="color: #047857; padding: 2px 0;">+ Diploma con marco:</td><td style="text-align: right; color: #047857; font-weight: 600;">+' + fmtPdf(pDipPdf) + '</td></tr>';
+          }
+          filasDesglose += '<tr><td colspan="2" style="border-bottom: 1px dashed #cbd5e1; padding-bottom: 4px;"></td></tr>';
+
+          cuerpoDesglosePdf.innerHTML = filasDesglose;
+          cuerpoDesglosePdf.style.display = 'table-row-group';
+        } else {
+          cuerpoDesglosePdf.innerHTML = '';
+          cuerpoDesglosePdf.style.display = 'none';
         }
       }
 
