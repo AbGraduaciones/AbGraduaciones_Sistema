@@ -7122,6 +7122,21 @@
           const opt = selPaq.options[selPaq.selectedIndex];
           txtPaq = ((opt ? opt.textContent : '') + ' ' + (selPaq.value || '')).toLowerCase();
         }
+        if (!txtPaq) {
+          const inpPaq = Array.from(modal.querySelectorAll('input')).find(function (inp) {
+            const v = String(inp.value || '').toLowerCase();
+            return v.includes('basic') || v.includes('deluxe') || v.includes('prime') || v.includes('elite');
+          });
+          if (inpPaq) txtPaq = String(inpPaq.value || '').toLowerCase();
+        }
+        if (!txtPaq && typeof buscarRegistroPorInputsOMemoria === 'function') {
+          const reg = buscarRegistroPorInputsOMemoria(modal);
+          if (reg && reg.paquete) txtPaq = String(reg.paquete).toLowerCase();
+        }
+        if (!txtPaq) {
+          const txtMod = String(modal.textContent || '').toLowerCase();
+          if (/l[ií]nea\s*basic/.test(txtMod)) txtPaq = 'linea basic';
+        }
 
         const esBasic = txtPaq.includes('basic');
         if (esBasic) {
