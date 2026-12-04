@@ -117,7 +117,7 @@
             <span class="text-[10px] bg-white/20 px-1.5 py-0.5 rounded-full" id="conteoGrupo_todos">0</span>
           </button>
         </div>
-        <button onclick="abrirModalGruposArchivados()" class="mt-2 w-full text-left px-3 py-1.5 rounded-xl text-[11px] font-semibold text-slate-400 hover:text-white hover:bg-slate-800/80 transition flex items-center justify-between border border-slate-800">
+        <button id="btnGruposArchivadosSidebar" onclick="abrirModalGruposArchivados()" class="hidden mt-2 w-full text-left px-3 py-1.5 rounded-xl text-[11px] font-semibold text-slate-400 hover:text-white hover:bg-slate-800/80 transition flex items-center justify-between border border-slate-800">
           <span>📦 Grupos Entregados / Historial</span>
           <span>↗</span>
         </button>
@@ -1768,6 +1768,7 @@
         'btnEditarTarifasBanner',
         'btnEliminarGrupoBanner'
       ];
+      if (!linksSoloAdmin.includes('btnGruposArchivadosSidebar')) linksSoloAdmin.push('btnGruposArchivadosSidebar');
       linksSoloAdmin.forEach(idLink => {
         const el = document.getElementById(idLink);
         if (el) {
@@ -8984,6 +8985,10 @@
 
   <script>
     async function abrirModalGruposArchivados() {
+      if (rolUsuarioConectado !== 'admin') {
+        alert('🔒 Acceso restringido: solo el Administrador puede consultar los grupos entregados e historial.');
+        return;
+      }
       const modal = document.getElementById('modalGruposArchivados');
       const cont = document.getElementById('contenidoGruposArchivados');
       if (!modal || !cont) return;
