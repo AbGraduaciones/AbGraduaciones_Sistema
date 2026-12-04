@@ -1813,6 +1813,12 @@ app.delete('/api/grupos/:id/definitivo', requireAuth, async (req, res) => {
       egresos: egresosGrp
     };
 
+    const filtroOrdenesGrp = regNombre
+      ? { $or: [{ grupoId: gidStr }, { grupoId: grupoObj._id }, { grupoNombre: regNombre }, { "grupos.grupoId": gidStr }, { "grupos.nombre": regNombre }] }
+      : { $or: [{ grupoId: gidStr }, { grupoId: grupoObj._id }, { "grupos.grupoId": gidStr }] };
+    const ordenesGrp = (typeof OrdenCompra !== "undefined") ? await OrdenCompra.find(filtroOrdenesGrp).lean().catch(() => []) : [];
+    respaldo.ordenesCompra = ordenesGrp;
+
     await Pago.deleteMany({ $or: filtrosPago });
     await Cuenta.deleteMany(filtroGrupo);
     await Cliente.deleteMany(filtroGrupo);
@@ -1821,6 +1827,9 @@ app.delete('/api/grupos/:id/definitivo', requireAuth, async (req, res) => {
         ? { $or: [{ grupoId: gidStr }, { grupoId: grupoObj._id }, { grupoNombre: regNombre }] }
         : { $or: [{ grupoId: gidStr }, { grupoId: grupoObj._id }] }
     );
+    if (typeof OrdenCompra !== "undefined") {
+      await OrdenCompra.deleteMany(filtroOrdenesGrp);
+    }
     await Grupo.findByIdAndDelete(id);
     await sincronizarMemoriaDesdeBD();
 
@@ -2920,17 +2929,42 @@ app.get('/api/rentabilidad-grupos', requireAuth, async (req, res) => {
       ? gruposRaw.filter((g) => g.activo !== false)
       : (datosDoc && Array.isArray(datosDoc.grupos) ? datosDoc.grupos : []);
 
-    const cuentasBD = (Array.isArray(cuentasRaw) && cuentasRaw.length)
+    const idsGruposActivos = new Set(gruposBD.map((g) => String(g._id || g.id)).filter(Boolean));
+    const nombresGruposActivos = new Set(gruposBD.map((g) => normClave(g.nombre)).filter(Boolean));
+
+    const perteneceAGrupoActivo = (item, permitirSinGrupo) => {
+      if (!item || typeof item !== "object") return false;
+      const gid = String(item.grupoId || "").trim();
+      const gnom = normClave(item.grupoNombre || item.escuela || "");
+      const arrGrps = Array.isArray(item.grupos) ? item.grupos : [];
+
+      if (arrGrps.length > 0) {
+        return arrGrps.some((gr) => {
+          const idSub = String(gr.grupoId || gr._id || gr.id || "").trim();
+          const nomSub = normClave(gr.nombre || gr.grupoNombre || "");
+          return (idSub && idsGruposActivos.has(idSub)) || (nomSub && nombresGruposActivos.has(nomSub));
+        });
+      }
+      if (!gid && !gnom) return Boolean(permitirSinGrupo);
+      if (gid && idsGruposActivos.has(gid)) return true;
+      if (gnom && nombresGruposActivos.has(gnom)) return true;
+      return false;
+    };
+
+    const cuentasBD = ((Array.isArray(cuentasRaw) && cuentasRaw.length)
       ? cuentasRaw
-      : (datosDoc && Array.isArray(datosDoc.saldos) ? datosDoc.saldos : []);
+      : (datosDoc && Array.isArray(datosDoc.saldos) ? datosDoc.saldos : []))
+      .filter((c) => perteneceAGrupoActivo(c, false));
 
-    const ordenesBD = (Array.isArray(ordenesRaw) && ordenesRaw.length)
+    const ordenesBD = ((Array.isArray(ordenesRaw) && ordenesRaw.length)
       ? ordenesRaw.filter((o) => String(o.estatus || '').toLowerCase() !== 'cancelado')
-      : (datosDoc && Array.isArray(datosDoc.ordenes) ? datosDoc.ordenes.filter((o) => String(o.estatus || '').toLowerCase() !== 'cancelado') : []);
+      : (datosDoc && Array.isArray(datosDoc.ordenes) ? datosDoc.ordenes.filter((o) => String(o.estatus || '').toLowerCase() !== 'cancelado') : []))
+      .filter((o) => perteneceAGrupoActivo(o, false));
 
-    const egresosBD = (Array.isArray(egresosRaw) && egresosRaw.length)
+    const egresosBD = ((Array.isArray(egresosRaw) && egresosRaw.length)
       ? egresosRaw
-      : (datosDoc && Array.isArray(datosDoc.egresos) ? datosDoc.egresos : []);
+      : (datosDoc && Array.isArray(datosDoc.egresos) ? datosDoc.egresos : []))
+      .filter((e) => perteneceAGrupoActivo(e, true));
 
     const ORDEN_PROVEEDORES = [
       'd luxe',
