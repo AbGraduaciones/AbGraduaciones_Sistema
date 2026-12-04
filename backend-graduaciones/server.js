@@ -563,6 +563,7 @@ app.use('/api/datos', async (req, res, next) => {
           const idsBorrar = ctasABorrar.map((c) => c._id);
           if (idsBorrar.length > 0) {
             await Cuenta.deleteMany({ _id: { $in: idsBorrar } });
+            await limpiarOrdenesSiGrupoVacio();
             if (typeof OrdenCompra !== 'undefined') {
               const gruposAfectados = new Set(
                 ctasABorrar.map((c) => String(c.grupoNombre || '').trim()).filter(Boolean)
@@ -947,33 +948,36 @@ app.get('/api/bitacora-bajas', requireAuth, requireAdmin, async (req, res) => {
   }
 });
 
-async function limpiarOrdenesSiGrupoVacio(posiblesIds = [], posiblesNombres = []) {
+async function limpiarOrdenesSiGrupoVacio() {
   try {
     if (typeof OrdenCompra === "undefined" || mongoose.connection.readyState !== 1) return;
-    const nombres = new Set((posiblesNombres || []).map((n) => String(n || "").trim()).filter(Boolean));
-    const ids = new Set((posiblesIds || []).map((id) => String(id || "").trim()).filter(Boolean));
-    for (const gid of ids) {
-      if (mongoose.Types.ObjectId.isValid(gid)) {
-        const gDoc = await Grupo.findById(gid).lean().catch(() => null);
-        if (gDoc && gDoc.nombre) nombres.add(String(gDoc.nombre).trim());
-      }
-    }
-    for (const gNom of nombres) {
-      const escG = gNom.replace(/[.*+?^${}()|[\]\\]/g, "\\app.delete('/api/saldos/:id'");
-      const regG = new RegExp("^" + escG + "$", "i");
-      const gDoc = await Grupo.findOne({ nombre: regG }).lean().catch(() => null);
-      const filtroRestantes = gDoc
-        ? { $or: [{ grupoNombre: regG }, { grupoId: String(gDoc._id) }, { grupoId: gDoc._id }] }
-        : { grupoNombre: regG };
-      const restantes = await Cuenta.countDocuments(filtroRestantes);
+    const todosGrupos = await Grupo.find({}).lean();
+    for (const g of todosGrupos) {
+      const nom = String(g.nombre || "").trim();
+      const gid = String(g._id || "").trim();
+      if (!nom && !gid) continue;
+      const escG = nom.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const regG = escG ? new RegExp("^\\s*" + escG + "\\s*$", "i") : null;
+      const orCtas = [];
+      if (gid) { orCtas.push({ grupoId: gid }); orCtas.push({ grupoId: g._id }); }
+      if (regG) { orCtas.push({ grupoNombre: regG }); orCtas.push({ escuela: regG }); }
+      const restantes = await Cuenta.countDocuments({ $or: orCtas });
       if (restantes === 0) {
-        const tags = [regG];
-        if (gDoc) tags.push(String(gDoc._id));
-        await OrdenCompra.deleteMany({
-          gruposIncluidos: { $size: 1, $in: tags },
+        const todasOrdenes = await OrdenCompra.find({
           estatus: "pendiente",
           $or: [{ montoPagado: { $exists: false } }, { montoPagado: { $lte: 0 } }]
-        });
+        }).lean();
+        const idsBorrar = todasOrdenes
+          .filter((o) => {
+            const arr = Array.isArray(o.gruposIncluidos) ? o.gruposIncluidos : [];
+            if (arr.length !== 1) return false;
+            const tag = String(arr[0] || "").trim();
+            return (nom && tag.toLowerCase() === nom.toLowerCase()) || (gid && tag === gid);
+          })
+          .map((o) => o._id);
+        if (idsBorrar.length > 0) {
+          await OrdenCompra.deleteMany({ _id: { $in: idsBorrar } });
+        }
       }
     }
   } catch (e) {
