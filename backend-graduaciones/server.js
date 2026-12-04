@@ -2315,7 +2315,6 @@ app.post('/api/ordenes-compra/preview-grupos', requireAuth, async (req, res) => 
     };
 
     let hayCalendaEnGrupo = false;
-    let hayAfterEnGrupo = false;
 
     for (const cta of cuentas) {
       const paqueteRaw = String(cta.paquete || '').trim();
@@ -2368,8 +2367,10 @@ app.post('/api/ordenes-compra/preview-grupos', requireAuth, async (req, res) => 
         if (paqNorm.includes('cena')) {
           sumar('otro', 'CENA DE GALA', 'POR ALUMNO', 1, 'CENA DE GALA');
         }
+        if (paqNorm.includes('after')) {
+          sumar('otro', 'AFTER', 'POR ALUMNO', 1, 'AFTER');
+        }
         if (paqNorm.includes('calenda')) hayCalendaEnGrupo = true;
-        if (paqNorm.includes('after')) hayAfterEnGrupo = true;
       }
 
       // D) Prendas y Casco independientes por alumno (aplica en todas las líneas excepto Línea Basic)
@@ -2446,9 +2447,6 @@ app.post('/api/ordenes-compra/preview-grupos', requireAuth, async (req, res) => 
     }
 
     // F) Gastos fijos por generación
-    if (hayAfterEnGrupo) {
-      sumar('otro', 'AFTER', 'GENERACION', 1, 'AFTER');
-    }
     if (hayCalendaEnGrupo) {
       sumar('otro', 'CALENDA DE GRADUACION', 'GENERACION', 1, 'CALENDA DE GRADUACION');
       sumar('otro', 'FIANZA MUNICIPIO', 'GENERACION', 1, 'FIANZA MUNICIPIO');
