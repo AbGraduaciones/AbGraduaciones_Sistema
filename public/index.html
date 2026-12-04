@@ -3491,8 +3491,17 @@
         }
       }
 
+      const precioBaseConDescuento = esContado ? Math.round(precioBase * 0.95) : precioBase;
       if (inputMonto) inputMonto.value = precioFinal;
-      if (esContado && inputPrimerPago) inputPrimerPago.value = precioFinal;
+      if (esContado && inputPrimerPago) {
+        const valActual = Number(inputPrimerPago.value) || 0;
+        if (valActual === 0 || valActual === precioBase || valActual === precioBaseConDescuento || inputPrimerPago.dataset.autoContado === '1') {
+          inputPrimerPago.value = precioBaseConDescuento;
+          inputPrimerPago.dataset.autoContado = '1';
+        }
+      } else if (inputPrimerPago) {
+        delete inputPrimerPago.dataset.autoContado;
+      }
     }
 
     function construirCamposFormulario(datos = {}) {
@@ -6992,7 +7001,7 @@
         '        <span id="resumen-total-' + prefix + '">$0</span>',
         '      </div>',
         '      <div class="flex justify-between items-center text-emerald-300 font-bold">',
-        '        <span id="resumen-lbl-pago-' + prefix + '">Primer pago (anticipo):</span>',
+        '        <span class="flex items-center gap-2"><span id="resumen-lbl-pago-' + prefix + '">Primer pago (anticipo):</span><button type="button" onclick="liquidarTotalEnPrimerPago(this)" class="text-[10px] bg-emerald-600 hover:bg-emerald-500 text-white px-2 py-0.5 rounded font-bold cursor-pointer">Liquidar todo</button></span>',
         '        <span id="resumen-pago-' + prefix + '">$0</span>',
         '      </div>',
         '      <div class="flex justify-between items-center text-sm font-extrabold pt-1 border-t border-slate-700/80">',
@@ -7184,6 +7193,17 @@
     }, true);
     setInterval(sincronizarVisibilidadPrendasBasic, 300);
 
+    function liquidarTotalEnPrimerPago(btn) {
+      const modal = btn.closest('.fixed, [role="dialog"], .modal') || document;
+      const inpMonto = modal.querySelector('#inputMontoAlumnoModal, #inputMontoModal');
+      const inpPrimer = modal.querySelector('#fPrimerPagoAlumno');
+      if (inpMonto && inpPrimer) {
+        delete inpPrimer.dataset.autoContado;
+        inpPrimer.value = Number(inpMonto.value) || 0;
+        inpPrimer.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+    }
+
     function actualizarDesgloseCobroModal() {
       document.querySelectorAll('[id^="resumen-cobro-"]').forEach(function (box) {
         const pref = box.id.replace('resumen-cobro-', '');
@@ -7320,7 +7340,12 @@
       });
     }
 
-    document.addEventListener('input', actualizarDesgloseCobroModal, true);
+    document.addEventListener('input', function (e) {
+      if (e.target && e.target.id === 'fPrimerPagoAlumno') {
+        delete e.target.dataset.autoContado;
+      }
+      actualizarDesgloseCobroModal();
+    }, true);
     document.addEventListener('change', actualizarDesgloseCobroModal, true);
     setInterval(actualizarDesgloseCobroModal, 350);
 
