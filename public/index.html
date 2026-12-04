@@ -4028,7 +4028,7 @@
               if (linea && modelo && montoSaldo > 0) {
                 const esContado = document.getElementById('checkContadoEfectivoAlumno')?.checked || false;
                 const primerAbonoInput = parseFloat(document.getElementById('fPrimerPagoAlumno')?.value) || 0;
-                const primerAbono = esContado ? montoSaldo : Math.min(primerAbonoInput, montoSaldo);
+                const primerAbono = Math.max(0, Math.min(primerAbonoInput, montoSaldo));
                 const obsSaldo = document.getElementById('fObservacionesAlumnoSaldo')?.value.trim() || '';
                 const colorMarcoNuevo = document.getElementById('fColorMarcoAlumno')?.value.trim() || '';
                 const idCuentaNueva = 'CTA-' + Date.now();
