@@ -2644,6 +2644,26 @@ app.post('/api/ordenes-compra', requireAuth, async (req, res) => {
       return res.status(400).json({ ok: false, error: 'Debe haber al menos un artículo con cantidad mayor a 0.' });
     }
 
+    // Reemplazar automáticamente órdenes previas en estado "pendiente" y sin pago ($0) del mismo proveedor y grupo(s)
+    if (Array.isArray(gruposIncluidos) && gruposIncluidos.length > 0) {
+      const previasPendientes = await OrdenCompra.find({
+        proveedorId,
+        estatus: 'pendiente',
+        $or: [{ montoPagado: { $exists: false } }, { montoPagado: { $lte: 0 } }]
+      }).lean();
+      const setNuevos = new Set(gruposIncluidos.map(g => String(g || '').trim().toLowerCase()).filter(Boolean));
+      const idsABorrar = previasPendientes
+        .filter(prev => {
+          const arrPrev = Array.isArray(prev.gruposIncluidos) ? prev.gruposIncluidos : [];
+          if (arrPrev.length !== setNuevos.size) return false;
+          return arrPrev.every(g => setNuevos.has(String(g || '').trim().toLowerCase()));
+        })
+        .map(prev => prev._id);
+      if (idsABorrar.length > 0) {
+        await OrdenCompra.deleteMany({ _id: { $in: idsABorrar } });
+      }
+    }
+
     const anio = new Date().getFullYear();
     const conteo = await OrdenCompra.countDocuments();
     const sufijo = Math.floor(10 + Math.random() * 90);

@@ -2510,6 +2510,7 @@
     }
 
     async function cargarContenido(vista) {
+      setTimeout(renderBannerDesfaseOrdenes, 150);
       const vistasRestringidasAdmin = ['dashboard', 'egresos', 'compras', 'usuarios'];
       if (vistasRestringidasAdmin.includes(vista) && rolUsuarioConectado !== 'admin') {
         alert('🔒 Acceso restringido: esta sección está reservada exclusivamente para el Administrador.');
@@ -8984,6 +8985,63 @@
   </div>
 
   <script>
+    
+    function marcarDesfaseOrdenesGrupo(grupoNombreOId) {
+      try {
+        const gObj = (typeof grupos !== 'undefined' && Array.isArray(grupos))
+          ? grupos.find(g => String(g._id || g.id) === String(grupoNombreOId) || String(g.nombre) === String(grupoNombreOId))
+          : null;
+        const nombreG = gObj ? gObj.nombre : String(grupoNombreOId || '').trim();
+        if (!nombreG) return;
+        const raw = JSON.parse(localStorage.getItem('ab_grupos_desfase_ordenes') || '[]');
+        if (!raw.includes(nombreG)) {
+          raw.push(nombreG);
+          localStorage.setItem('ab_grupos_desfase_ordenes', JSON.stringify(raw));
+        }
+        renderBannerDesfaseOrdenes();
+      } catch (e) {}
+    }
+
+    function limpiarDesfaseOrdenesGrupo(gruposLimpiar) {
+      try {
+        if (!gruposLimpiar || gruposLimpiar.length === 0) {
+          localStorage.removeItem('ab_grupos_desfase_ordenes');
+        } else {
+          const raw = JSON.parse(localStorage.getItem('ab_grupos_desfase_ordenes') || '[]');
+          const setL = new Set(gruposLimpiar.map(x => String(x || '').trim().toLowerCase()));
+          const rest = raw.filter(n => !setL.has(String(n || '').trim().toLowerCase()));
+          localStorage.setItem('ab_grupos_desfase_ordenes', JSON.stringify(rest));
+        }
+        renderBannerDesfaseOrdenes();
+      } catch (e) {}
+    }
+
+    function renderBannerDesfaseOrdenes() {
+      const viejo = document.getElementById('bannerDesfaseOrdenesGlobal');
+      if (viejo) viejo.remove();
+      let lista = [];
+      try { lista = JSON.parse(localStorage.getItem('ab_grupos_desfase_ordenes') || '[]'); } catch (e) {}
+      if (!Array.isArray(lista) || lista.length === 0) return;
+      const mainCont = document.querySelector('main') || document.body;
+      const div = document.createElement('div');
+      div.id = 'bannerDesfaseOrdenesGlobal';
+      div.className = 'mb-4 p-3.5 bg-amber-50 border-2 border-amber-400 rounded-2xl flex flex-wrap items-center justify-between gap-3 shadow-sm';
+      div.innerHTML = `
+        <div class="flex items-center gap-2.5 text-amber-950 text-xs sm:text-sm">
+          <span class="text-lg">⚠️</span>
+          <div>
+            <strong>Pedidos modificados en grupo(s): ${lista.join(', ')}.</strong>
+            <span class="block text-xs text-amber-800">Se cambiaron paquetes, regalías o extras. Recalcula y guarda las órdenes en <b>Proveedores y Compras</b> para mantener los egresos exactos.</span>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="cargarContenido('compras')" class="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold rounded-xl transition">🔄 Ir a Actualizar Órdenes</button>
+          <button type="button" onclick="limpiarDesfaseOrdenesGrupo([])" class="px-2.5 py-1.5 bg-white border border-amber-300 text-amber-800 text-xs font-bold rounded-xl hover:bg-amber-100">Ocultar</button>
+        </div>
+      `;
+      mainCont.prepend(div);
+    }
+
     async function abrirModalGruposArchivados() {
       if (rolUsuarioConectado !== 'admin') {
         alert('🔒 Acceso restringido: solo el Administrador puede consultar los grupos entregados e historial.');
