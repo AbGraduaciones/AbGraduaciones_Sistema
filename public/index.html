@@ -6980,6 +6980,27 @@
         '      </div>',
         '    </div>',
         '  </div>',
+        '  <div id="resumen-cobro-' + prefix + '" class="p-3.5 bg-gradient-to-br from-slate-900 to-slate-800 text-white rounded-xl border border-slate-700 shadow-sm space-y-1.5 text-xs">',
+        '    <div class="flex items-center justify-between border-b border-slate-700 pb-1.5">',
+        '      <span class="font-extrabold uppercase tracking-wider text-amber-300">🧾 Desglose de Cobro y Saldo</span>',
+        '      <span id="resumen-badge-' + prefix + '" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-700 text-slate-200">En parcialidades</span>',
+        '    </div>',
+        '    <div id="resumen-lineas-' + prefix + '" class="space-y-1 text-slate-200"></div>',
+        '    <div class="border-t border-slate-700 pt-1.5 mt-1 space-y-1">',
+        '      <div class="flex justify-between items-center text-sm font-extrabold text-white">',
+        '        <span>Total a pagar:</span>',
+        '        <span id="resumen-total-' + prefix + '">$0</span>',
+        '      </div>',
+        '      <div class="flex justify-between items-center text-emerald-300 font-bold">',
+        '        <span id="resumen-lbl-pago-' + prefix + '">Primer pago (anticipo):</span>',
+        '        <span id="resumen-pago-' + prefix + '">$0</span>',
+        '      </div>',
+        '      <div class="flex justify-between items-center text-sm font-extrabold pt-1 border-t border-slate-700/80">',
+        '        <span class="text-slate-200">Saldo restante:</span>',
+        '        <span id="resumen-saldo-' + prefix + '" class="text-amber-300">$0</span>',
+        '      </div>',
+        '    </div>',
+        '  </div>',
         '</div>'
       ].join("\n");
     }
@@ -7162,6 +7183,146 @@
       }
     }, true);
     setInterval(sincronizarVisibilidadPrendasBasic, 300);
+
+    function actualizarDesgloseCobroModal() {
+      document.querySelectorAll('[id^="resumen-cobro-"]').forEach(function (box) {
+        const pref = box.id.replace('resumen-cobro-', '');
+        const modal = box.closest('.fixed, [role="dialog"], .modal') || document;
+        const fmt = function (n) { return "\x24" + Math.round(Number(n) || 0).toLocaleString('es-MX'); };
+
+        // Detectar paquete base y descuento 5% contado
+        const selModAlumno = modal.querySelector('#selectModeloAlumnoModal');
+        const selModSaldo = modal.querySelector('#selectModeloModal');
+        const optSel = (selModAlumno && selModAlumno.options[selModAlumno.selectedIndex]) ||
+                       (selModSaldo && selModSaldo.options[selModSaldo.selectedIndex]) || null;
+
+        const chkContado = modal.querySelector('#checkContadoEfectivoAlumno, #checkContadoEfectivo');
+        const esContado = Boolean(chkContado && chkContado.checked);
+
+        // Detectar 2da regalía
+        const selElec = modal.querySelector('#selectEleccionAlumnoModal, #selectEleccionAdmin');
+        const inpCargoReg = modal.querySelector('#inputCargoExtraAlumnoModal, #inputCargoExtraAdmin');
+        const cargoReg = (selElec && selElec.value === 'Ambos (Anillo + Personalizador)')
+          ? (Number(inpCargoReg && inpCargoReg.value) || 0)
+          : 0;
+
+        // Detectar extras con marco
+        const chkEF = document.getElementById('chkExtraFoto_' + pref);
+        const inpEF = document.getElementById('precioExtraFoto_' + pref);
+        const montoEF = (chkEF && chkEF.checked) ? (Number(inpEF && inpEF.value) || 0) : 0;
+
+        const chkED = document.getElementById('chkExtraDiploma_' + pref);
+        const inpED = document.getElementById('precioExtraDiploma_' + pref);
+        const montoED = (chkED && chkED.checked) ? (Number(inpED && inpED.value) || 0) : 0;
+
+        const totalExtras = cargoReg + montoEF + montoED;
+
+        // Monto total actual en el input del modal
+        const inpMonto = modal.querySelector('#inputMontoAlumnoModal, #inputMontoModal') ||
+                         (typeof buscarInputMontoTotal === 'function' ? buscarInputMontoTotal(modal) : null);
+        const totalFinal = Number(inpMonto && inpMonto.value) || 0;
+
+        // Calcular precio lista del paquete base y descuento 5% exclusivo sobre paquete base
+        let precioListaBase = optSel && optSel.dataset && optSel.dataset.precio ? Number(optSel.dataset.precio) : 0;
+        let descuento5 = 0;
+
+        if (precioListaBase > 0) {
+          descuento5 = esContado ? Math.round(precioListaBase * 0.05) : 0;
+        } else {
+          const baseNeta = Math.max(0, totalFinal - totalExtras);
+          if (esContado && baseNeta > 0) {
+            precioListaBase = Math.round(baseNeta / 0.95);
+            descuento5 = Math.max(0, precioListaBase - baseNeta);
+          } else {
+            precioListaBase = baseNeta;
+          }
+        }
+
+        // Detectar primer pago / abonos realizados
+        let pagoActual = 0;
+        let etiquetaPago = 'Primer pago (anticipo):';
+        const inpPrimerPago = modal.querySelector('#fPrimerPagoAlumno');
+        if (inpPrimerPago) {
+          pagoActual = Number(inpPrimerPago.value) || 0;
+        } else {
+          const inputsAbonos = Array.from(modal.querySelectorAll('input[id^="pago"], input[name^="pago"], .input-abono-modal'));
+          if (inputsAbonos.length > 0) {
+            pagoActual = inputsAbonos.reduce(function (acc, el) { return acc + (Number(el.value) || 0); }, 0);
+            etiquetaPago = 'Total abonado registrado:';
+          } else if (typeof buscarRegistroPorInputsOMemoria === 'function') {
+            const reg = buscarRegistroPorInputsOMemoria(modal);
+            if (reg && Array.isArray(reg.pagos)) {
+              pagoActual = reg.pagos.reduce(function (a, b) { return a + (Number(b) || 0); }, 0);
+              etiquetaPago = 'Total abonado a la fecha:';
+            }
+          }
+        }
+
+        const saldoRestante = Math.max(0, totalFinal - pagoActual);
+
+        // Construir filas del desglose
+        const lineas = [];
+        lineas.push('<div class="flex justify-between"><span>Paquete base (precio de lista):</span><span class="font-bold">' + fmt(precioListaBase) + '</span></div>');
+
+        if (esContado && descuento5 > 0) {
+          lineas.push('<div class="flex justify-between text-emerald-300"><span>Descuento 5% contado <em class="text-[10px] text-emerald-200/80">(solo sobre paquete base)</em>:</span><span class="font-bold">-' + fmt(descuento5) + '</span></div>');
+        } else if (precioListaBase > 0) {
+          const ahorroPotencial = Math.round(precioListaBase * 0.05);
+          lineas.push('<div class="text-[11px] text-slate-400 italic">💡 Si liquida de contado hoy: 5% desc. solo sobre paquete base (-' + fmt(ahorroPotencial) + ')</div>');
+        }
+
+        if (cargoReg > 0) {
+          lineas.push('<div class="flex justify-between text-sky-300"><span>+ 2da Regalía (Anillo + Personalizador):</span><span class="font-bold">+' + fmt(cargoReg) + '</span></div>');
+        }
+        if (montoEF > 0) {
+          lineas.push('<div class="flex justify-between text-sky-300"><span>+ Foto de agradecimiento con marco:</span><span class="font-bold">+' + fmt(montoEF) + '</span></div>');
+        }
+        if (montoED > 0) {
+          lineas.push('<div class="flex justify-between text-sky-300"><span>+ Diploma con marco:</span><span class="font-bold">+' + fmt(montoED) + '</span></div>');
+        }
+        if (totalExtras === 0) {
+          lineas.push('<div class="flex justify-between text-slate-400"><span>Extras adicionales:</span><span>$0</span></div>');
+        }
+
+        const elLineas = document.getElementById('resumen-lineas-' + pref);
+        const elTotal = document.getElementById('resumen-total-' + pref);
+        const elLblPago = document.getElementById('resumen-lbl-pago-' + pref);
+        const elPago = document.getElementById('resumen-pago-' + pref);
+        const elSaldo = document.getElementById('resumen-saldo-' + pref);
+        const elBadge = document.getElementById('resumen-badge-' + pref);
+
+        if (elLineas) elLineas.innerHTML = lineas.join('');
+        if (elTotal) elTotal.textContent = fmt(totalFinal);
+        if (elLblPago) elLblPago.textContent = etiquetaPago;
+        if (elPago) elPago.textContent = fmt(pagoActual);
+
+        if (elSaldo) {
+          if (totalFinal > 0 && saldoRestante === 0) {
+            elSaldo.textContent = '$0 — ¡CUENTA LIQUIDADA!';
+            elSaldo.className = 'text-emerald-400 font-extrabold';
+          } else {
+            elSaldo.textContent = fmt(saldoRestante);
+            elSaldo.className = 'text-amber-300 font-extrabold';
+          }
+        }
+        if (elBadge) {
+          if (esContado) {
+            elBadge.textContent = 'Contado (-5% en base)';
+            elBadge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-600/40 text-emerald-200 border border-emerald-500/40';
+          } else if (totalFinal > 0 && saldoRestante === 0) {
+            elBadge.textContent = 'Liquidado';
+            elBadge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-600/40 text-emerald-200';
+          } else {
+            elBadge.textContent = 'En parcialidades';
+            elBadge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-700 text-slate-200';
+          }
+        }
+      });
+    }
+
+    document.addEventListener('input', actualizarDesgloseCobroModal, true);
+    document.addEventListener('change', actualizarDesgloseCobroModal, true);
+    setInterval(actualizarDesgloseCobroModal, 350);
 
     function validarTallasPrendasVisibles() {
       const prefixes = ['alumno', 'admin', 'modal', 'nuevo', 'editar'];
