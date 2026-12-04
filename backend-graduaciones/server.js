@@ -548,15 +548,37 @@ app.use('/api/datos', async (req, res, next) => {
       if (Array.isArray(req.body.saldos)) {
         if (req.body.saldos.length === 0) {
           await Cuenta.deleteMany({});
+          if (typeof OrdenCompra !== 'undefined') {
+            await OrdenCompra.deleteMany({
+              estatus: 'pendiente',
+              $or: [{ montoPagado: { $exists: false } }, { montoPagado: { $lte: 0 } }]
+            });
+          }
         } else {
           const idsVivos = new Set(req.body.saldos.map((s) => String(s.id || s._id || '')).filter(Boolean));
           const nombresVivos = new Set(req.body.saldos.map((s) => String(s.alumno || '').trim().toLowerCase()).filter(Boolean));
-          const todasCtas = await Cuenta.find({}, { _id: 1, alumno: 1 }).lean();
-          const idsBorrar = todasCtas
-            .filter((c) => !idsVivos.has(String(c._id)) && !nombresVivos.has(String(c.alumno || '').trim().toLowerCase()))
-            .map((c) => c._id);
+          const todasCtas = await Cuenta.find({}, { _id: 1, alumno: 1, grupoId: 1, grupoNombre: 1 }).lean();
+          const ctasABorrar = todasCtas
+            .filter((c) => !idsVivos.has(String(c._id)) && !nombresVivos.has(String(c.alumno || '').trim().toLowerCase()));
+          const idsBorrar = ctasABorrar.map((c) => c._id);
           if (idsBorrar.length > 0) {
             await Cuenta.deleteMany({ _id: { $in: idsBorrar } });
+            if (typeof OrdenCompra !== 'undefined') {
+              const gruposAfectados = new Set(
+                ctasABorrar.map((c) => String(c.grupoNombre || '').trim()).filter(Boolean)
+              );
+              for (const gNom of gruposAfectados) {
+                const escG = gNom.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+                const restantes = await Cuenta.countDocuments({ grupoNombre: new RegExp('^' + escG + '$', 'i') });
+                if (restantes === 0) {
+                  await OrdenCompra.deleteMany({
+                    gruposIncluidos: { $size: 1, $elemMatch: { $regex: new RegExp('^' + escG + '$', 'i') } },
+                    estatus: 'pendiente',
+                    $or: [{ montoPagado: { $exists: false } }, { montoPagado: { $lte: 0 } }]
+                  });
+                }
+              }
+            }
           }
         }
       }
@@ -1860,8 +1882,8 @@ app.delete('/api/grupos/:id/definitivo', requireAuth, async (req, res) => {
     };
 
     const filtroOrdenesGrp = regNombre
-      ? { $or: [{ grupoId: gidStr }, { grupoId: grupoObj._id }, { grupoNombre: regNombre }, { "grupos.grupoId": gidStr }, { "grupos.nombre": regNombre }] }
-      : { $or: [{ grupoId: gidStr }, { grupoId: grupoObj._id }, { "grupos.grupoId": gidStr }] };
+      ? { $or: [{ grupoId: gidStr }, { grupoId: grupoObj._id }, { grupoNombre: regNombre }, { gruposIncluidos: regNombre }, { gruposIncluidos: gidStr }, { "grupos.grupoId": gidStr }, { "grupos.nombre": regNombre }] }
+      : { $or: [{ grupoId: gidStr }, { grupoId: grupoObj._id }, { gruposIncluidos: gidStr }, { "grupos.grupoId": gidStr }] };
     const ordenesGrp = (typeof OrdenCompra !== "undefined") ? await OrdenCompra.find(filtroOrdenesGrp).lean().catch(() => []) : [];
     respaldo.ordenesCompra = ordenesGrp;
 
