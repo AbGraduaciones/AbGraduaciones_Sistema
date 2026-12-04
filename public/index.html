@@ -3504,13 +3504,20 @@
         ? (parseFloat(document.getElementById('inputCargoExtraAlumnoModal')?.value) || 0)
         : 0;
 
-      const precioFinal = (esContado ? Math.round(precioBase * 0.95) : precioBase) + cargoExtra;
+      const modalAl = selectModelo.closest(".fixed, [role='dialog'], .modal") || document;
+      const chkEFAl = modalAl.querySelector("[id^='chkExtraFoto_']");
+      const inpEFAl = modalAl.querySelector("[id^='precioExtraFoto_']");
+      const chkEDAl = modalAl.querySelector("[id^='chkExtraDiploma_']");
+      const inpEDAl = modalAl.querySelector("[id^='precioExtraDiploma_']");
+      const extraMarcosAl = (chkEFAl && chkEFAl.checked ? (Number(inpEFAl && inpEFAl.value) || 0) : 0) +
+                            (chkEDAl && chkEDAl.checked ? (Number(inpEDAl && inpEDAl.value) || 0) : 0);
+      const precioFinal = (esContado ? Math.round(precioBase * 0.95) : precioBase) + cargoExtra + extraMarcosAl;
 
       if (labelDescuento) {
         if (esContado) {
-          labelDescuento.innerText = `(Lista: $${precioBase.toLocaleString()} - 5% Contado${cargoExtra > 0 ? ' + $' + cargoExtra.toLocaleString() + ' 2da regalía' : ''} = $${precioFinal.toLocaleString()})`;
-        } else if (cargoExtra > 0) {
-          labelDescuento.innerText = `(Incluye +$${cargoExtra.toLocaleString()} por 2da regalía)`;
+          labelDescuento.innerText = `(Lista: $${precioBase.toLocaleString()} - 5% Contado${cargoExtra > 0 ? ' + $' + cargoExtra.toLocaleString() + ' 2da regalía' : ''}${extraMarcosAl > 0 ? ' + $' + extraMarcosAl.toLocaleString() + ' extras marco' : ''} = $${precioFinal.toLocaleString()})`;
+        } else if (cargoExtra > 0 || extraMarcosAl > 0) {
+          labelDescuento.innerText = `(Incluye${cargoExtra > 0 ? ' +$' + cargoExtra.toLocaleString() + ' 2da regalía' : ''}${extraMarcosAl > 0 ? ' +$' + extraMarcosAl.toLocaleString() + ' extras marco' : ''} = $${precioFinal.toLocaleString()})`;
         } else {
           labelDescuento.innerText = '';
         }
@@ -7105,6 +7112,13 @@
     };
 
     function recalcularTotalConExtras(prefix) {
+      var bloqueAl = document.getElementById("bloque-integrado-" + prefix);
+      var modalAl = bloqueAl ? bloqueAl.closest(".fixed, [role='dialog'], .modal") : null;
+      if (modalAl && modalAl.querySelector("#inputModeloAlumnoModal") && !modalAl.querySelector("#inputModeloAlumnoModal").closest(".hidden") && typeof actualizarPrecioAlumnoModal === "function") {
+        actualizarPrecioAlumnoModal();
+        if (typeof actualizarDesgloseCobroModal === "function") actualizarDesgloseCobroModal();
+        return;
+      }
       var chkF = document.getElementById("chkExtraFoto_" + prefix);
       var inpF = document.getElementById("precioExtraFoto_" + prefix);
       var chkD = document.getElementById("chkExtraDiploma_" + prefix);
@@ -7280,32 +7294,35 @@
       document.querySelectorAll("[id^='resumen-cobro-']").forEach(function (box) {
         const pref = box.id.replace("resumen-cobro-", "");
         const modal = box.closest(".fixed, [role='dialog'], .modal") || document;
+        const esVisible = el => Boolean(el && !el.closest(".hidden"));
         const fmt = n => "\x24" + Math.round(Number(n) || 0).toLocaleString("es-MX");
         const regMem = (typeof buscarRegistroPorInputsOMemoria === "function") ? buscarRegistroPorInputsOMemoria(modal) : null;
-        const secCrear = modal.querySelector("#seccionCrearSaldoAlumno");
-        const esAltaAlumno = Boolean(secCrear && !secCrear.classList.contains("hidden") && secCrear.offsetParent !== null);
 
-        const selLA = esAltaAlumno ? modal.querySelector("#inputLineaAlumnoModal") : null;
-        const selMA = esAltaAlumno ? modal.querySelector("#inputModeloAlumnoModal") : null;
+        const selLA = modal.querySelector("#inputLineaAlumnoModal");
+        const selMA = modal.querySelector("#inputModeloAlumnoModal");
         const selLS = modal.querySelector("#selectLineaModal");
         const selMS = modal.querySelector("#selectModeloModal");
-        const optSel = (selMA && selMA.options && selMA.options[selMA.selectedIndex]) || (selMS && selMS.options && selMS.options[selMS.selectedIndex]) || null;
+        const usaSelectAlumno = esVisible(selLA) && esVisible(selMA) && Boolean(selLA.value && selMA.value);
+        const usaSelectSaldo = esVisible(selLS) && esVisible(selMS) && Boolean(selLS.value && selMS.value);
+        const optSel = usaSelectAlumno
+          ? (selMA.options && selMA.options[selMA.selectedIndex])
+          : (usaSelectSaldo ? (selMS.options && selMS.options[selMS.selectedIndex]) : null);
 
         let paqFull = "";
-        if (selLA && selMA && selLA.value && selMA.value) paqFull = selLA.value + " - " + selMA.value;
-        else if (selLS && selMS && selLS.value && selMS.value) paqFull = selLS.value + " - " + selMS.value;
+        if (usaSelectAlumno) paqFull = selLA.value + " - " + selMA.value;
+        else if (usaSelectSaldo) paqFull = selLS.value + " - " + selMS.value;
         else if (regMem && regMem.paquete) paqFull = regMem.paquete;
         else {
-          const ip = Array.from(modal.querySelectorAll("input[readonly], input[disabled]")).find(el => el.offsetParent !== null && String(el.value || "").includes(" - "));
+          const ip = Array.from(modal.querySelectorAll("input[readonly], input[disabled]")).find(el => esVisible(el) && String(el.value || "").includes(" - "));
           if (ip) paqFull = ip.value;
         }
 
-        const chkC = esAltaAlumno ? modal.querySelector("#checkContadoEfectivoAlumno") : modal.querySelector("#checkContadoEfectivo");
-        const esContado = (chkC && chkC.offsetParent !== null) ? Boolean(chkC.checked) : Boolean(regMem && regMem.esContadoEfectivo);
+        const chkC = usaSelectAlumno ? modal.querySelector("#checkContadoEfectivoAlumno") : modal.querySelector("#checkContadoEfectivo");
+        const esContado = esVisible(chkC) ? Boolean(chkC.checked) : Boolean(regMem && regMem.esContadoEfectivo);
 
-        const selE = modal.querySelector("#selectEleccionAlumnoModal, #selectEleccionAdmin");
-        const inpCR = modal.querySelector("#inputCargoExtraAlumnoModal, #inputCargoExtraAdmin");
-        const cargoReg = (selE && selE.offsetParent !== null)
+        const selE = usaSelectAlumno ? modal.querySelector("#selectEleccionAlumnoModal") : modal.querySelector("#selectEleccionAdmin");
+        const inpCR = usaSelectAlumno ? modal.querySelector("#inputCargoExtraAlumnoModal") : modal.querySelector("#inputCargoExtraAdmin");
+        const cargoReg = esVisible(selE)
           ? ((selE.value === "Ambos (Anillo + Personalizador)") ? (Number(inpCR && inpCR.value) || 0) : 0)
           : ((regMem && regMem.eleccionEspecial === "Ambos (Anillo + Personalizador)") ? (Number(regMem.cargoExtraRegalia) || 0) : 0);
 
@@ -7320,14 +7337,14 @@
           : obtenerPrecioListaPaquete(paqFull, regMem && regMem.grupoId);
         const descuento5 = (esContado && precioListaBase > 0) ? Math.round(precioListaBase * 0.05) : 0;
 
-        const inpMonto = esAltaAlumno
+        const inpMonto = usaSelectAlumno
           ? modal.querySelector("#inputMontoAlumnoModal")
           : (modal.querySelector("#inputMontoModal") || (typeof buscarInputMontoTotal === "function" ? buscarInputMontoTotal(modal) : null));
 
         let totalFinal = 0;
-        if (inpMonto && inpMonto.offsetParent !== null && Number(inpMonto.value) > 0) {
+        if (esVisible(inpMonto) && Number(inpMonto.value) > 0) {
           totalFinal = Number(inpMonto.value) || 0;
-        } else if (regMem && !esAltaAlumno) {
+        } else if (regMem && !usaSelectAlumno && !usaSelectSaldo) {
           const prevM = (regMem.extraFotoAgradecimiento ? (Number(regMem.precioFotoAgradecimiento) || 0) : 0) +
                         (regMem.extraDiplomaMarco ? (Number(regMem.precioDiplomaMarco) || 0) : 0);
           totalFinal = Math.max(0, (Number(regMem.monto) || 0) - prevM + montoEF + montoED);
@@ -7337,11 +7354,11 @@
         }
 
         let pagoActual = 0, etqPago = "Primer pago (anticipo):";
-        const inpPP = esAltaAlumno ? modal.querySelector("#fPrimerPagoAlumno") : null;
-        if (inpPP && inpPP.offsetParent !== null) {
+        const inpPP = usaSelectAlumno ? modal.querySelector("#fPrimerPagoAlumno") : null;
+        if (esVisible(inpPP)) {
           pagoActual = Number(inpPP.value) || 0;
         } else {
-          const ab = Array.from(modal.querySelectorAll("input[id^='pago'], input[name^='pago'], .input-abono-modal")).filter(el => el.offsetParent !== null);
+          const ab = Array.from(modal.querySelectorAll("input[id^='pago'], input[name^='pago'], .input-abono-modal")).filter(el => esVisible(el));
           if (ab.length > 0) {
             pagoActual = ab.reduce((a, el) => a + (Number(el.value) || 0), 0);
             etqPago = "Total abonado registrado:";
