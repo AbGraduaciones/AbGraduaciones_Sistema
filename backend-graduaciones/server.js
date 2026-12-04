@@ -947,6 +947,40 @@ app.get('/api/bitacora-bajas', requireAuth, requireAdmin, async (req, res) => {
   }
 });
 
+async function limpiarOrdenesSiGrupoVacio(posiblesIds = [], posiblesNombres = []) {
+  try {
+    if (typeof OrdenCompra === "undefined" || mongoose.connection.readyState !== 1) return;
+    const nombres = new Set((posiblesNombres || []).map((n) => String(n || "").trim()).filter(Boolean));
+    const ids = new Set((posiblesIds || []).map((id) => String(id || "").trim()).filter(Boolean));
+    for (const gid of ids) {
+      if (mongoose.Types.ObjectId.isValid(gid)) {
+        const gDoc = await Grupo.findById(gid).lean().catch(() => null);
+        if (gDoc && gDoc.nombre) nombres.add(String(gDoc.nombre).trim());
+      }
+    }
+    for (const gNom of nombres) {
+      const escG = gNom.replace(/[.*+?^${}()|[\]\\]/g, "\\app.delete('/api/saldos/:id'");
+      const regG = new RegExp("^" + escG + "$", "i");
+      const gDoc = await Grupo.findOne({ nombre: regG }).lean().catch(() => null);
+      const filtroRestantes = gDoc
+        ? { $or: [{ grupoNombre: regG }, { grupoId: String(gDoc._id) }, { grupoId: gDoc._id }] }
+        : { grupoNombre: regG };
+      const restantes = await Cuenta.countDocuments(filtroRestantes);
+      if (restantes === 0) {
+        const tags = [regG];
+        if (gDoc) tags.push(String(gDoc._id));
+        await OrdenCompra.deleteMany({
+          gruposIncluidos: { $size: 1, $in: tags },
+          estatus: "pendiente",
+          $or: [{ montoPagado: { $exists: false } }, { montoPagado: { $lte: 0 } }]
+        });
+      }
+    }
+  } catch (e) {
+    console.error("Error en limpiarOrdenesSiGrupoVacio:", e.message);
+  }
+}
+
 app.delete('/api/saldos/:id', requireAuth, requireAdmin, async (req, res) => {
   try {
     const { id } = req.params;
@@ -957,6 +991,7 @@ app.delete('/api/saldos/:id', requireAuth, requireAdmin, async (req, res) => {
       }
       const ctasDel = await Cuenta.find({ $or: orFiltro }).lean();
       await Cuenta.deleteMany({ $or: orFiltro });
+      await limpiarOrdenesSiGrupoVacio(ctasDel.map(c => c.grupoId), ctasDel.map(c => c.grupoNombre));
       for (const cDel of ctasDel) {
         const filtrosPago = [{ cuenta: String(cDel._id) }];
         if (cDel.id) filtrosPago.push({ cuenta: String(cDel.id) });
@@ -998,6 +1033,7 @@ app.delete('/api/alumnos/:id', async (req, res) => {
         }
         const ctasCli = await Cuenta.find({ $or: filtrosCta }).lean();
         await Cuenta.deleteMany({ $or: filtrosCta });
+        await limpiarOrdenesSiGrupoVacio([cliDel.grupoId, ...ctasCli.map(c => c.grupoId)], [cliDel.grupoNombre, ...ctasCli.map(c => c.grupoNombre)]);
         const filtrosPago = [];
         if (cliDel.id) filtrosPago.push({ cliente: String(cliDel.id) });
         filtrosPago.push({ cliente: String(cliDel._id) });
