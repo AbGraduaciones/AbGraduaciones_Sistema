@@ -2362,7 +2362,7 @@ app.post('/api/ordenes-compra/preview-grupos', requireAuth, async (req, res) => 
         }
 
         // C) Gastos por Calendas/Cena y After (Por alumno)
-        if (paqNorm.includes('calenda') || paqNorm.includes('after')) {
+        if (paqNorm.includes('calenda')) {
           sumar('otro', 'CHAROLA DE CERVEZA', 'POR ALUMNO', 1, 'CHAROLA DE CERVEZA');
         }
         if (paqNorm.includes('cena')) {
