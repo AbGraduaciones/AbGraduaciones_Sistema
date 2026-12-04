@@ -946,6 +946,12 @@ app.get('/api/bitacora-bajas', requireAuth, requireAdmin, async (req, res) => {
   }
 });
 
+if (typeof mongoose !== 'undefined' && mongoose.connection) {
+  mongoose.connection.once('open', () => {
+    setTimeout(() => limpiarOrdenesSiGrupoVacio(), 2500);
+  });
+}
+
 async function limpiarOrdenesSiGrupoVacio() {
   try {
     if (typeof OrdenCompra === "undefined" || mongoose.connection.readyState !== 1) return;
@@ -2995,6 +3001,7 @@ app.delete('/api/ordenes-compra/:id', requireAuth, requireAdmin, async (req, res
 // ==========================================
 app.get('/api/rentabilidad-grupos', requireAuth, async (req, res) => {
   try {
+    await limpiarOrdenesSiGrupoVacio();
     const normClave = (txt) => String(txt || '')
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '')
