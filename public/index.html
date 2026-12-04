@@ -3343,6 +3343,7 @@
 
     function actualizarPrecioModeloModal() {
       const selectModelo = document.getElementById('inputModeloModal');
+      if (!selectModelo) return;
       const option = selectModelo.options[selectModelo.selectedIndex];
       const inputMonto = document.getElementById('inputMontoModal');
       const checkContado = document.getElementById('checkContadoEfectivo');
@@ -3359,38 +3360,63 @@
       if (selColSaldo && !selColSaldo.dataset.manual) poblarSelectColorMarco("fColorMarcoSaldo", lineaActual, option.value);
       const selColAlu = document.getElementById("fColorMarcoAlumno");
       if (selColAlu && !selColAlu.dataset.manual) poblarSelectColorMarco("fColorMarcoAlumno", document.getElementById("inputLineaAlumnoModal")?.value || "", option.value);
+
       const precioBase = parseFloat(option.dataset.precio) || 0;
-      const esContado = checkContado && checkContado.checked;
+      const esContado = Boolean(checkContado && checkContado.checked);
 
       let cargoExtraActual = 0;
-      if (indiceEdicion !== null && saldos[indiceEdicion] && saldos[indiceEdicion].eleccionEspecial === 'Ambos (Anillo + Personalizador)') {
+      const selElecAdm = document.getElementById('selectEleccionAdmin');
+      const inpCargoAdm = document.getElementById('inputCargoExtraAdmin');
+      if (selElecAdm) {
+        cargoExtraActual = (selElecAdm.value === 'Ambos (Anillo + Personalizador)') ? (Number(inpCargoAdm && inpCargoAdm.value) || 0) : 0;
+      } else if (indiceEdicion !== null && saldos[indiceEdicion] && saldos[indiceEdicion].eleccionEspecial === 'Ambos (Anillo + Personalizador)') {
         cargoExtraActual = Number(saldos[indiceEdicion].cargoExtraRegalia) || 0;
       }
 
-      let precioFinal = precioBase + cargoExtraActual;
-      if (esContado) {
-        precioFinal = Math.round(precioBase * 0.95) + cargoExtraActual;
-        if (labelDescuento) {
-          labelDescuento.innerText = `(Precio lista: $${precioBase.toLocaleString()} - 5% Descuento Efectivo Contado = $${precioFinal.toLocaleString()})`;
-        }
-      } else {
-        if (labelDescuento) {
-          labelDescuento.innerText = cargoExtraActual > 0 ? `(Incluye +$${cargoExtraActual.toLocaleString()} por 2da regalía)` : '';
+      const modalSal = selectModelo.closest(".fixed, [role='dialog'], .modal") || document;
+      const chkEFS = modalSal.querySelector("[id^='chkExtraFoto_']");
+      const inpEFS = modalSal.querySelector("[id^='precioExtraFoto_']");
+      const chkEDS = modalSal.querySelector("[id^='chkExtraDiploma_']");
+      const inpEDS = modalSal.querySelector("[id^='precioExtraDiploma_']");
+      const extraMarcosSal = (chkEFS && chkEFS.checked ? (Number(inpEFS && inpEFS.value) || 0) : 0) +
+                             (chkEDS && chkEDS.checked ? (Number(inpEDS && inpEDS.value) || 0) : 0);
+
+      const precioBaseConDesc = esContado ? Math.round(precioBase * 0.95) : precioBase;
+      const precioFinal = precioBaseConDesc + cargoExtraActual + extraMarcosSal;
+
+      if (labelDescuento) {
+        if (esContado) {
+          labelDescuento.innerText = `(Lista: $${precioBase.toLocaleString()} - 5% Contado${cargoExtraActual > 0 ? ' + $' + cargoExtraActual.toLocaleString() + ' 2da regalía' : ''}${extraMarcosSal > 0 ? ' + $' + extraMarcosSal.toLocaleString() + ' extras marco' : ''} = $${precioFinal.toLocaleString()})`;
+        } else if (cargoExtraActual > 0 || extraMarcosSal > 0) {
+          labelDescuento.innerText = `(Incluye${cargoExtraActual > 0 ? ' +$' + cargoExtraActual.toLocaleString() + ' 2da regalía' : ''}${extraMarcosSal > 0 ? ' +$' + extraMarcosSal.toLocaleString() + ' extras marco' : ''} = $${precioFinal.toLocaleString()})`;
+        } else {
+          labelDescuento.innerText = '';
         }
       }
 
-      if (inputMonto) {
-        inputMonto.value = precioFinal;
-      }
+      if (inputMonto) inputMonto.value = precioFinal;
 
-      if (esContado) {
-        const primerPago = document.getElementById('fPagoItem_0');
-        if (primerPago) primerPago.value = precioFinal;
-        for (let i = 1; i < 10; i++) {
-          const pagoEl = document.getElementById(`fPagoItem_${i}`);
-          if (pagoEl) pagoEl.value = 0;
+      const primerPago = document.getElementById('fPagoItem_0');
+      if (primerPago && checkContado) {
+        if (primerPago.dataset.origVal === undefined) {
+          primerPago.dataset.origVal = primerPago.value || '0';
         }
+        const prevContado = checkContado.dataset.prevContado === '1';
+        if (esContado && !prevContado) {
+          primerPago.dataset.origVal = primerPago.value || '0';
+          if ((Number(primerPago.value) || 0) === 0) {
+            primerPago.value = precioBaseConDesc;
+            primerPago.dataset.autoContado = '1';
+          }
+        } else if (!esContado && prevContado) {
+          if (primerPago.dataset.autoContado === '1' || Number(primerPago.value) === precioBaseConDesc || Number(primerPago.value) === Math.round(precioBase * 0.95) + cargoExtraActual) {
+            primerPago.value = primerPago.dataset.origVal || '0';
+          }
+          delete primerPago.dataset.autoContado;
+        }
+        checkContado.dataset.prevContado = esContado ? '1' : '0';
       }
+      if (typeof actualizarDesgloseCobroModal === "function") actualizarDesgloseCobroModal();
     }
 
     function toggleSeccionSaldoAlumno() {
@@ -3670,7 +3696,28 @@
           opcionesLineasHtml += `<option value="${lin}">${lin}</option>`;
         });
 
-        const bloquePaqueteNuevoAlumno = esNuevoAlumno ? `
+        const normAlCmp = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+        const saldoVinculado = !esNuevoAlumno
+          ? (saldos.find(s => normAlCmp(s.alumno) === normAlCmp(datos.nombre) && (!datos.grupoId || !s.grupoId || String(s.grupoId) === String(datos.grupoId)))
+             || saldos.find(s => normAlCmp(s.alumno) === normAlCmp(datos.nombre)))
+          : null;
+        const idSaldoVinc = saldoVinculado ? String(saldoVinculado.id || saldoVinculado._id || '').replace(/'/g, "\\'") : '';
+        const abonadoVinc = saldoVinculado && Array.isArray(saldoVinculado.pagos) ? saldoVinculado.pagos.reduce((a, b) => a + (Number(b) || 0), 0) : 0;
+
+        const bloquePaqueteNuevoAlumno = !esNuevoAlumno ? `
+          <div class="pt-4 mt-2 border-t border-slate-200">
+            <div class="p-4 bg-slate-50 border border-slate-200 rounded-xl flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p class="text-[11px] font-extrabold uppercase tracking-wider text-blue-800">📦 Paquete y Estado de Cuenta</p>
+                <p class="text-sm font-bold text-slate-800 mt-0.5">${saldoVinculado ? saldoVinculado.paquete : 'Sin paquete asignado todavía'}</p>
+                ${saldoVinculado ? `<p class="text-xs text-slate-600 mt-0.5">Total: <strong>$${(Number(saldoVinculado.monto) || 0).toLocaleString()}</strong> · Abonado: <strong class="text-emerald-700">$${abonadoVinc.toLocaleString()}</strong> · Restante: <strong class="text-amber-700">$${Math.max(0, (Number(saldoVinculado.monto) || 0) - abonadoVinc).toLocaleString()}</strong></p>` : ''}
+              </div>
+              <button type="button" onclick="cerrarModal(); cargarContenido('saldos'); ${idSaldoVinc ? `setTimeout(() => editarRegistroPorId('${idSaldoVinc}'), 150);` : ''}" class="px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl shadow-sm transition">
+                ${saldoVinculado ? 'Editar Paquete y Abonos →' : 'Asignar Paquete en Saldos →'}
+              </button>
+            </div>
+          </div>
+        ` : `
           <div class="pt-4 mt-2 border-t border-slate-200">
             <label class="flex items-center gap-2.5 cursor-pointer mb-3">
               <input type="checkbox" id="checkCrearSaldoConAlumno" onchange="toggleSeccionSaldoAlumno()" checked class="w-4 h-4 text-blue-600 rounded">
@@ -3786,7 +3833,7 @@
 </div>
 </div>
               </div>
-        ` : '';
+`;
 
         contenedor.innerHTML = `
           <div class="grid grid-cols-3 gap-4">
@@ -7169,7 +7216,10 @@
       var modalAl = bloqueAl ? bloqueAl.closest(".fixed, [role='dialog'], .modal") : null;
       if (modalAl && modalAl.querySelector("#inputModeloAlumnoModal") && !modalAl.querySelector("#inputModeloAlumnoModal").closest(".hidden") && typeof actualizarPrecioAlumnoModal === "function") {
         actualizarPrecioAlumnoModal();
-        if (typeof actualizarDesgloseCobroModal === "function") actualizarDesgloseCobroModal();
+        return;
+      }
+      if (modalAl && modalAl.querySelector("#inputModeloModal") && !modalAl.querySelector("#inputModeloModal").closest(".hidden") && typeof actualizarPrecioModeloModal === "function") {
+        actualizarPrecioModeloModal();
         return;
       }
       var chkF = document.getElementById("chkExtraFoto_" + prefix);
@@ -7353,8 +7403,8 @@
 
         const selLA = modal.querySelector("#inputLineaAlumnoModal");
         const selMA = modal.querySelector("#inputModeloAlumnoModal");
-        const selLS = modal.querySelector("#selectLineaModal");
-        const selMS = modal.querySelector("#selectModeloModal");
+        const selLS = modal.querySelector("#inputLineaModal, #selectLineaModal");
+        const selMS = modal.querySelector("#inputModeloModal, #selectModeloModal");
         const usaSelectAlumno = esVisible(selLA) && esVisible(selMA) && Boolean(selLA.value && selMA.value);
         const usaSelectSaldo = esVisible(selLS) && esVisible(selMS) && Boolean(selLS.value && selMS.value);
         const optSel = usaSelectAlumno
@@ -7411,7 +7461,7 @@
         if (esVisible(inpPP)) {
           pagoActual = Number(inpPP.value) || 0;
         } else {
-          const ab = Array.from(modal.querySelectorAll("input[id^='pago'], input[name^='pago'], .input-abono-modal")).filter(el => esVisible(el));
+          const ab = Array.from(modal.querySelectorAll("input[id^='fPagoItem_'], input[id^='pago'], input[name^='pago'], .input-abono-modal")).filter(el => esVisible(el));
           if (ab.length > 0) {
             pagoActual = ab.reduce((a, el) => a + (Number(el.value) || 0), 0);
             etqPago = "Total abonado registrado:";
