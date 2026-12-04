@@ -7282,45 +7282,75 @@
         const modal = box.closest(".fixed, [role='dialog'], .modal") || document;
         const fmt = n => "\x24" + Math.round(Number(n) || 0).toLocaleString("es-MX");
         const regMem = (typeof buscarRegistroPorInputsOMemoria === "function") ? buscarRegistroPorInputsOMemoria(modal) : null;
-        const selLA = modal.querySelector("#selectLineaAlumnoModal, #inputLineaAlumnoModal");
-        const selMA = modal.querySelector("#selectModeloAlumnoModal, #inputModeloAlumnoModal");
+        const secCrear = modal.querySelector("#seccionCrearSaldoAlumno");
+        const esAltaAlumno = Boolean(secCrear && !secCrear.classList.contains("hidden") && secCrear.offsetParent !== null);
+
+        const selLA = esAltaAlumno ? modal.querySelector("#inputLineaAlumnoModal") : null;
+        const selMA = esAltaAlumno ? modal.querySelector("#inputModeloAlumnoModal") : null;
         const selLS = modal.querySelector("#selectLineaModal");
         const selMS = modal.querySelector("#selectModeloModal");
         const optSel = (selMA && selMA.options && selMA.options[selMA.selectedIndex]) || (selMS && selMS.options && selMS.options[selMS.selectedIndex]) || null;
+
         let paqFull = "";
         if (selLA && selMA && selLA.value && selMA.value) paqFull = selLA.value + " - " + selMA.value;
         else if (selLS && selMS && selLS.value && selMS.value) paqFull = selLS.value + " - " + selMS.value;
         else if (regMem && regMem.paquete) paqFull = regMem.paquete;
-        else { const ip = Array.from(modal.querySelectorAll("input[readonly], input[disabled]")).find(el => String(el.value || "").includes(" - ")); if (ip) paqFull = ip.value; }
-        const chkC = modal.querySelector("#checkContadoEfectivoAlumno, #checkContadoEfectivo");
-        const esContado = chkC ? Boolean(chkC.checked) : Boolean(regMem && regMem.esContadoEfectivo);
+        else {
+          const ip = Array.from(modal.querySelectorAll("input[readonly], input[disabled]")).find(el => el.offsetParent !== null && String(el.value || "").includes(" - "));
+          if (ip) paqFull = ip.value;
+        }
+
+        const chkC = esAltaAlumno ? modal.querySelector("#checkContadoEfectivoAlumno") : modal.querySelector("#checkContadoEfectivo");
+        const esContado = (chkC && chkC.offsetParent !== null) ? Boolean(chkC.checked) : Boolean(regMem && regMem.esContadoEfectivo);
+
         const selE = modal.querySelector("#selectEleccionAlumnoModal, #selectEleccionAdmin");
         const inpCR = modal.querySelector("#inputCargoExtraAlumnoModal, #inputCargoExtraAdmin");
-        const cargoReg = selE ? ((selE.value === "Ambos (Anillo + Personalizador)") ? (Number(inpCR && inpCR.value) || 0) : 0) : ((regMem && regMem.eleccionEspecial === "Ambos (Anillo + Personalizador)") ? (Number(regMem.cargoExtraRegalia) || 0) : 0);
+        const cargoReg = (selE && selE.offsetParent !== null)
+          ? ((selE.value === "Ambos (Anillo + Personalizador)") ? (Number(inpCR && inpCR.value) || 0) : 0)
+          : ((regMem && regMem.eleccionEspecial === "Ambos (Anillo + Personalizador)") ? (Number(regMem.cargoExtraRegalia) || 0) : 0);
+
         const chkEF = document.getElementById("chkExtraFoto_" + pref), inpEF = document.getElementById("precioExtraFoto_" + pref);
         const montoEF = (chkEF && chkEF.checked) ? (Number(inpEF && inpEF.value) || 0) : 0;
         const chkED = document.getElementById("chkExtraDiploma_" + pref), inpED = document.getElementById("precioExtraDiploma_" + pref);
         const montoED = (chkED && chkED.checked) ? (Number(inpED && inpED.value) || 0) : 0;
         const totalExtras = cargoReg + montoEF + montoED;
-        let precioListaBase = (optSel && optSel.dataset && optSel.dataset.precio) ? Number(optSel.dataset.precio) : obtenerPrecioListaPaquete(paqFull, regMem && regMem.grupoId);
+
+        let precioListaBase = (optSel && optSel.dataset && optSel.dataset.precio)
+          ? Number(optSel.dataset.precio)
+          : obtenerPrecioListaPaquete(paqFull, regMem && regMem.grupoId);
         const descuento5 = (esContado && precioListaBase > 0) ? Math.round(precioListaBase * 0.05) : 0;
-        const inpMonto = modal.querySelector("#inputMontoAlumnoModal, #inputMontoModal") || (typeof buscarInputMontoTotal === "function" ? buscarInputMontoTotal(modal) : null);
+
+        const inpMonto = esAltaAlumno
+          ? modal.querySelector("#inputMontoAlumnoModal")
+          : (modal.querySelector("#inputMontoModal") || (typeof buscarInputMontoTotal === "function" ? buscarInputMontoTotal(modal) : null));
+
         let totalFinal = 0;
-        if (inpMonto && Number(inpMonto.value) > 0) totalFinal = Number(inpMonto.value) || 0;
-        else if (precioListaBase > 0) totalFinal = (precioListaBase - descuento5) + totalExtras;
-        else if (regMem) {
-          const prevM = (regMem.extraFotoAgradecimiento ? (Number(regMem.precioFotoAgradecimiento) || 0) : 0) + (regMem.extraDiplomaMarco ? (Number(regMem.precioDiplomaMarco) || 0) : 0);
+        if (inpMonto && inpMonto.offsetParent !== null && Number(inpMonto.value) > 0) {
+          totalFinal = Number(inpMonto.value) || 0;
+        } else if (regMem && !esAltaAlumno) {
+          const prevM = (regMem.extraFotoAgradecimiento ? (Number(regMem.precioFotoAgradecimiento) || 0) : 0) +
+                        (regMem.extraDiplomaMarco ? (Number(regMem.precioDiplomaMarco) || 0) : 0);
           totalFinal = Math.max(0, (Number(regMem.monto) || 0) - prevM + montoEF + montoED);
-          precioListaBase = Math.max(0, totalFinal - totalExtras + descuento5);
+          if (precioListaBase <= 0) precioListaBase = Math.max(0, totalFinal - totalExtras + descuento5);
+        } else if (precioListaBase > 0) {
+          totalFinal = (precioListaBase - descuento5) + totalExtras;
         }
+
         let pagoActual = 0, etqPago = "Primer pago (anticipo):";
-        const inpPP = modal.querySelector("#fPrimerPagoAlumno");
-        if (inpPP) pagoActual = Number(inpPP.value) || 0;
-        else {
-          const ab = Array.from(modal.querySelectorAll("input[id^='pago'], input[name^='pago'], .input-abono-modal"));
-          if (ab.length > 0) { pagoActual = ab.reduce((a, el) => a + (Number(el.value) || 0), 0); etqPago = "Total abonado registrado:"; }
-          else if (regMem && Array.isArray(regMem.pagos)) { pagoActual = regMem.pagos.reduce((a, b) => a + (Number(b) || 0), 0); etqPago = "Total abonado a la fecha:"; }
+        const inpPP = esAltaAlumno ? modal.querySelector("#fPrimerPagoAlumno") : null;
+        if (inpPP && inpPP.offsetParent !== null) {
+          pagoActual = Number(inpPP.value) || 0;
+        } else {
+          const ab = Array.from(modal.querySelectorAll("input[id^='pago'], input[name^='pago'], .input-abono-modal")).filter(el => el.offsetParent !== null);
+          if (ab.length > 0) {
+            pagoActual = ab.reduce((a, el) => a + (Number(el.value) || 0), 0);
+            etqPago = "Total abonado registrado:";
+          } else if (regMem && Array.isArray(regMem.pagos)) {
+            pagoActual = regMem.pagos.reduce((a, b) => a + (Number(b) || 0), 0);
+            etqPago = "Total abonado a la fecha:";
+          }
         }
+
         const saldo = Math.max(0, totalFinal - pagoActual);
         const lineas = ["<div class='flex justify-between'><span>Paquete base (precio de lista):</span><span class='font-bold'>" + fmt(precioListaBase) + "</span></div>"];
         if (esContado && descuento5 > 0) lineas.push("<div class='flex justify-between text-emerald-300'><span>Descuento 5% contado <em class='text-[10px] text-emerald-200/80'>(solo sobre paquete base)</em>:</span><span class='font-bold'>-" + fmt(descuento5) + "</span></div>");
@@ -7329,6 +7359,7 @@
         if (montoEF > 0) lineas.push("<div class='flex justify-between text-sky-300'><span>+ Foto de agradecimiento con marco:</span><span class='font-bold'>+" + fmt(montoEF) + "</span></div>");
         if (montoED > 0) lineas.push("<div class='flex justify-between text-sky-300'><span>+ Diploma con marco:</span><span class='font-bold'>+" + fmt(montoED) + "</span></div>");
         if (totalExtras === 0) lineas.push("<div class='flex justify-between text-slate-400'><span>Extras adicionales:</span><span>$0</span></div>");
+
         const elL = document.getElementById("resumen-lineas-" + pref), elT = document.getElementById("resumen-total-" + pref), elLP = document.getElementById("resumen-lbl-pago-" + pref), elP = document.getElementById("resumen-pago-" + pref), elS = document.getElementById("resumen-saldo-" + pref), elB = document.getElementById("resumen-badge-" + pref);
         if (elL) elL.innerHTML = lineas.join(""); if (elT) elT.textContent = fmt(totalFinal); if (elLP) elLP.textContent = etqPago; if (elP) elP.textContent = fmt(pagoActual);
         if (elS) { elS.textContent = (totalFinal > 0 && saldo === 0) ? "$0 — ¡CUENTA LIQUIDADA!" : fmt(saldo); elS.className = (totalFinal > 0 && saldo === 0) ? "text-emerald-400 font-extrabold" : "text-amber-300 font-extrabold"; }
