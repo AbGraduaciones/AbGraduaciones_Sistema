@@ -2357,7 +2357,7 @@ app.post('/api/ordenes-compra/preview-grupos', requireAuth, async (req, res) => 
           } else {
             sumar('otro', 'LAMINA BRONCE', '30X60', 1, 'LAMINA BRONCE');
           }
-          sumar('otro', 'BOTON GRABADO', 'ESTANDAR', 1, 'BOTON GRABADO');
+          sumar('otro', 'BOTON GRABADO', 'ESTANDAR', 2, 'BOTON GRABADO');
         }
 
         // C) Gastos por Calendas/Cena y After (Por alumno)
