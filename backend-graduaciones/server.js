@@ -879,7 +879,53 @@ app.delete('/api/historial-pagos-vaciar-todo', requireAuth, async (req, res) => 
   }
 });
 
-app.delete('/api/saldos/:id', async (req, res) => {
+const bitacoraBajaSchema = new mongoose.Schema({
+  tipo: { type: String, default: 'alumno_o_saldo' },
+  alumno: { type: String, default: '' },
+  grupoNombre: { type: String, default: '' },
+  paquete: { type: String, default: '' },
+  montoTotal: { type: Number, default: 0 },
+  totalAbonado: { type: Number, default: 0 },
+  motivo: { type: String, required: true },
+  usuarioEjecutor: { type: String, default: 'admin' },
+  respaldoRegistro: { type: mongoose.Schema.Types.Mixed, default: null },
+  createdAt: { type: Date, default: Date.now }
+});
+const BitacoraBaja = mongoose.models.BitacoraBaja || mongoose.model('BitacoraBaja', bitacoraBajaSchema);
+
+app.post('/api/bitacora-bajas', requireAuth, requireAdmin, async (req, res) => {
+  try {
+    const { tipo, alumno, grupoNombre, paquete, montoTotal, totalAbonado, motivo, respaldoRegistro } = req.body || {};
+    if (!motivo || String(motivo).trim().length < 4) {
+      return res.status(400).json({ ok: false, error: 'El motivo de baja es obligatorio (mínimo 4 caracteres).' });
+    }
+    const doc = await BitacoraBaja.create({
+      tipo: String(tipo || 'alumno'),
+      alumno: String(alumno || ''),
+      grupoNombre: String(grupoNombre || ''),
+      paquete: String(paquete || ''),
+      montoTotal: Number(montoTotal) || 0,
+      totalAbonado: Number(totalAbonado) || 0,
+      motivo: String(motivo).trim(),
+      usuarioEjecutor: (req.usuarioAuth && (req.usuarioAuth.usuario || req.usuarioAuth.nombre)) || 'admin',
+      respaldoRegistro: respaldoRegistro || null
+    });
+    res.json({ ok: true, registro: doc });
+  } catch (err) {
+    res.status(500).json({ ok: false, error: err.message });
+  }
+});
+
+app.get('/api/bitacora-bajas', requireAuth, requireAdmin, async (req, res) => {
+  try {
+    const historial = await BitacoraBaja.find({}).sort({ createdAt: -1 }).limit(200).lean();
+    res.json({ ok: true, historial });
+  } catch (err) {
+    res.status(500).json({ ok: false, error: err.message });
+  }
+});
+
+app.delete('/api/saldos/:id', requireAuth, requireAdmin, async (req, res) => {
   try {
     const { id } = req.params;
     if (mongoose.connection.readyState === 1) {

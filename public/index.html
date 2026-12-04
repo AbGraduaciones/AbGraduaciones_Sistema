@@ -4165,39 +4165,73 @@
 
     async function eliminarRegistroPorId(identificador) {
       if (rolUsuarioConectado !== 'admin') {
-        alert('🔒 Acceso restringido: solo el Administrador puede eliminar registros (alumnos o saldos).');
-        return;
-      }
-
-      if (!confirm('¿Estás seguro de que deseas eliminar permanentemente este registro?')) {
+        alert('🔒 Acceso restringido: solo el Administrador puede dar de baja o eliminar registros.');
         return;
       }
 
       const idStr = String(identificador || '').trim().toLowerCase();
+      const itemSaldo = saldos.find(s => String(s.id || s._id || '').trim().toLowerCase() === idStr);
+      const itemAlumno = alumnos.find(a => String(a.id || a._id || '').trim().toLowerCase() === idStr);
+      const refReg = itemSaldo || itemAlumno;
+      if (!refReg) return;
+
+      const nombreAl = refReg.alumno || refReg.nombre || 'Sin nombre';
+      const gObj = grupos.find(gr => String(gr._id || gr.id) === String(refReg.grupoId));
+      const grupoNom = gObj ? gObj.nombre : (refReg.grupoNombre || refReg.escuela || 'General');
+      const paqueteNom = (itemSaldo && itemSaldo.paquete) || refReg.paquete || 'Sin paquete';
+      const montoTot = Number((itemSaldo && itemSaldo.monto) || refReg.monto || 0);
+      const pagosArr = Array.isArray(itemSaldo && itemSaldo.pagos) ? itemSaldo.pagos : (Array.isArray(refReg.pagos) ? refReg.pagos : []);
+      const abonadoTot = pagosArr.reduce((acc, p) => acc + (Number(p) || 0), 0);
+
+      const avisoAbono = abonadoTot > 0
+        ? `\n⚠️ ATENCIÓN: Este alumno ya tiene $${abonadoTot.toLocaleString()} abonados registrados.`
+        : '';
+
+      const motivo = prompt(
+        `🗑️ BAJA / ELIMINACIÓN DE REGISTRO (SOLO ADMINISTRADOR)\n\n` +
+        `Alumno: ${nombreAl}\n` +
+        `Grupo: ${grupoNom}\n` +
+        `Paquete: ${paqueteNom}\n` +
+        `Total: $${montoTot.toLocaleString()} | Abonado: $${abonadoTot.toLocaleString()}${avisoAbono}\n\n` +
+        `Escribe OBLIGATORIAMENTE el motivo de la baja (ej. "Registro duplicado", "Cancelación del alumno", "Cambio de grupo"):`
+      );
+
+      if (motivo === null) return;
+      if (String(motivo).trim().length < 4) {
+        alert('⚠️ Debes escribir un motivo válido (mínimo 4 caracteres) para registrar la baja en la bitácora.');
+        return;
+      }
 
       try {
-        if (vistaActual === 'saldos') {
-          const itemReal = saldos.find(s => String(s.id || s._id || '').trim().toLowerCase() === idStr);
-          if (!itemReal) return;
-          const idABorrar = itemReal.id || itemReal._id;
+        await fetch('/api/bitacora-bajas', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            tipo: vistaActual || 'alumno',
+            alumno: nombreAl,
+            grupoNombre: grupoNom,
+            paquete: paqueteNom,
+            montoTotal: montoTot,
+            totalAbonado: abonadoTot,
+            motivo: String(motivo).trim(),
+            respaldoRegistro: refReg
+          })
+        });
 
+        if (vistaActual === 'saldos' && itemSaldo) {
+          const idABorrar = itemSaldo.id || itemSaldo._id;
           if (idABorrar) {
             await fetch(`/api/saldos/${encodeURIComponent(idABorrar)}`, { method: 'DELETE' });
           }
-
-          const idxReal = saldos.indexOf(itemReal);
+          const idxReal = saldos.indexOf(itemSaldo);
           if (idxReal !== -1) saldos.splice(idxReal, 1);
 
-        } else if (vistaActual === 'alumnos') {
-          const itemReal = alumnos.find(a => String(a.id || a._id || '').trim().toLowerCase() === idStr);
-          if (!itemReal) return;
-          const idABorrar = itemReal.id || itemReal._id;
-
+        } else if (vistaActual === 'alumnos' && itemAlumno) {
+          const idABorrar = itemAlumno.id || itemAlumno._id;
           if (idABorrar) {
             await fetch(`/api/alumnos/${encodeURIComponent(idABorrar)}`, { method: 'DELETE' });
           }
-
-          const idxReal = alumnos.indexOf(itemReal);
+          const idxReal = alumnos.indexOf(itemAlumno);
           if (idxReal !== -1) alumnos.splice(idxReal, 1);
           actualizarDatalistAlumnos();
           actualizarOpcionesFiltroEscuelas();
@@ -4207,6 +4241,7 @@
         await guardarEnLocalStorage();
         await sincronizarDesdeServidor();
         cargarContenido(vistaActual);
+        alert(`✅ Registro eliminado y guardado en la Bitácora de Auditoría.\nMotivo: ${String(motivo).trim()}`);
       } catch (errDel) {
         console.error('Error al eliminar:', errDel);
         alert('Error al eliminar el registro: ' + errDel.message);
@@ -4305,7 +4340,7 @@
           <td class="p-3"><span class="px-2.5 py-1 rounded-full text-xs ${estadoClase}">${estadoTexto}</span></td>
           <td class="p-3 text-center">
             <button type="button" onclick="editarRegistroPorId('${idItem}')" class="text-blue-600 hover:text-blue-800 font-bold text-xs mr-2 cursor-pointer">Editar</button>
-            <button type="button" onclick="eliminarRegistroPorId('${idItem}')" class="text-red-500 hover:text-red-700 font-bold text-xs cursor-pointer">Eliminar</button>
+            ${rolUsuarioConectado === 'admin' ? `<button type="button" onclick="eliminarRegistroPorId('${idItem}')" class="text-red-500 hover:text-red-700 font-bold text-xs cursor-pointer">Eliminar</button>` : ''}
           </td>
         </tr>`;
 
@@ -4364,7 +4399,7 @@
             <td class="p-4 text-slate-600">${item.facultad || item.escuela || '-'}</td>
             <td class="p-4 text-center">
               <button type="button" onclick="editarRegistroPorId('${idItem}')" class="text-blue-600 hover:text-blue-800 font-bold text-xs mr-2 cursor-pointer">Editar</button>
-              <button type="button" onclick="eliminarRegistroPorId('${idItem}')" class="text-red-500 hover:text-red-700 font-bold text-xs cursor-pointer">Eliminar</button>
+              ${rolUsuarioConectado === 'admin' ? `<button type="button" onclick="eliminarRegistroPorId('${idItem}')" class="text-red-500 hover:text-red-700 font-bold text-xs cursor-pointer">Eliminar</button>` : ''}
             </td>
           </tr>`;
       });
