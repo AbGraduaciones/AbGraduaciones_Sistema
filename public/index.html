@@ -4170,17 +4170,34 @@
       }
 
       const idStr = String(identificador || '').trim().toLowerCase();
-      const itemSaldo = saldos.find(s => String(s.id || s._id || '').trim().toLowerCase() === idStr);
-      const itemAlumno = alumnos.find(a => String(a.id || a._id || '').trim().toLowerCase() === idStr);
+      const normTxt = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+
+      let itemSaldo = saldos.find(s => String(s.id || s._id || '').trim().toLowerCase() === idStr);
+      let itemAlumno = alumnos.find(a => String(a.id || a._id || '').trim().toLowerCase() === idStr);
+
+      if (itemAlumno && !itemSaldo) {
+        const nomAl = normTxt(itemAlumno.nombre);
+        const gidAl = String(itemAlumno.grupoId || '');
+        itemSaldo = saldos.find(s => normTxt(s.alumno) === nomAl && (!gidAl || !s.grupoId || String(s.grupoId) === gidAl))
+                 || saldos.find(s => normTxt(s.alumno) === nomAl);
+      }
+      if (itemSaldo && !itemAlumno) {
+        const nomSal = normTxt(itemSaldo.alumno);
+        const gidSal = String(itemSaldo.grupoId || '');
+        itemAlumno = alumnos.find(a => normTxt(a.nombre) === nomSal && (!gidSal || !a.grupoId || String(a.grupoId) === gidSal))
+                  || alumnos.find(a => normTxt(a.nombre) === nomSal);
+      }
+
       const refReg = itemSaldo || itemAlumno;
       if (!refReg) return;
 
-      const nombreAl = refReg.alumno || refReg.nombre || 'Sin nombre';
-      const gObj = grupos.find(gr => String(gr._id || gr.id) === String(refReg.grupoId));
-      const grupoNom = gObj ? gObj.nombre : (refReg.grupoNombre || refReg.escuela || 'General');
-      const paqueteNom = (itemSaldo && itemSaldo.paquete) || refReg.paquete || 'Sin paquete';
-      const montoTot = Number((itemSaldo && itemSaldo.monto) || refReg.monto || 0);
-      const pagosArr = Array.isArray(itemSaldo && itemSaldo.pagos) ? itemSaldo.pagos : (Array.isArray(refReg.pagos) ? refReg.pagos : []);
+      const nombreAl = (itemAlumno && itemAlumno.nombre) || (itemSaldo && itemSaldo.alumno) || 'Sin nombre';
+      const gidRef = (itemSaldo && itemSaldo.grupoId) || (itemAlumno && itemAlumno.grupoId);
+      const gObj = grupos.find(gr => String(gr._id || gr.id) === String(gidRef));
+      const grupoNom = gObj ? gObj.nombre : ((itemSaldo && itemSaldo.grupoNombre) || (itemAlumno && itemAlumno.grupoNombre) || refReg.escuela || 'General');
+      const paqueteNom = (itemSaldo && itemSaldo.paquete) || (itemAlumno && itemAlumno.paquete) || 'Sin paquete';
+      const montoTot = Number((itemSaldo && itemSaldo.monto) || (itemAlumno && itemAlumno.monto) || 0);
+      const pagosArr = Array.isArray(itemSaldo && itemSaldo.pagos) ? itemSaldo.pagos : (Array.isArray(itemAlumno && itemAlumno.pagos) ? itemAlumno.pagos : []);
       const abonadoTot = pagosArr.reduce((acc, p) => acc + (Number(p) || 0), 0);
 
       const avisoAbono = abonadoTot > 0
@@ -4214,25 +4231,26 @@
             montoTotal: montoTot,
             totalAbonado: abonadoTot,
             motivo: String(motivo).trim(),
-            respaldoRegistro: refReg
+            respaldoRegistro: { alumno: itemAlumno || null, saldo: itemSaldo || null }
           })
         });
 
-        if (vistaActual === 'saldos' && itemSaldo) {
-          const idABorrar = itemSaldo.id || itemSaldo._id;
-          if (idABorrar) {
-            await fetch(`/api/saldos/${encodeURIComponent(idABorrar)}`, { method: 'DELETE' });
+        if (itemSaldo) {
+          const idSalBorrar = itemSaldo.id || itemSaldo._id;
+          if (idSalBorrar) {
+            await fetch(`/api/saldos/${encodeURIComponent(idSalBorrar)}`, { method: 'DELETE' });
           }
-          const idxReal = saldos.indexOf(itemSaldo);
-          if (idxReal !== -1) saldos.splice(idxReal, 1);
+          const idxSal = saldos.indexOf(itemSaldo);
+          if (idxSal !== -1) saldos.splice(idxSal, 1);
+        }
 
-        } else if (vistaActual === 'alumnos' && itemAlumno) {
-          const idABorrar = itemAlumno.id || itemAlumno._id;
-          if (idABorrar) {
-            await fetch(`/api/alumnos/${encodeURIComponent(idABorrar)}`, { method: 'DELETE' });
+        if (vistaActual === 'alumnos' && itemAlumno) {
+          const idAlBorrar = itemAlumno.id || itemAlumno._id;
+          if (idAlBorrar) {
+            await fetch(`/api/alumnos/${encodeURIComponent(idAlBorrar)}`, { method: 'DELETE' });
           }
-          const idxReal = alumnos.indexOf(itemAlumno);
-          if (idxReal !== -1) alumnos.splice(idxReal, 1);
+          const idxAl = alumnos.indexOf(itemAlumno);
+          if (idxAl !== -1) alumnos.splice(idxAl, 1);
           actualizarDatalistAlumnos();
           actualizarOpcionesFiltroEscuelas();
           renderizarGruposSidebar();
