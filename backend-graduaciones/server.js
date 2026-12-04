@@ -550,8 +550,7 @@ app.use('/api/datos', async (req, res, next) => {
           await Cuenta.deleteMany({});
           if (typeof OrdenCompra !== 'undefined') {
             await OrdenCompra.deleteMany({
-              estatus: 'pendiente',
-              $or: [{ montoPagado: { $exists: false } }, { montoPagado: { $lte: 0 } }]
+              estatus: { $in: ['borrador', 'pendiente'] }, $or: [{ totalPagado: { $exists: false } }, { totalPagado: { $lte: 0 } }]
             });
           }
         } else {
@@ -574,8 +573,7 @@ app.use('/api/datos', async (req, res, next) => {
                 if (restantes === 0) {
                   await OrdenCompra.deleteMany({
                     gruposIncluidos: { $size: 1, $elemMatch: { $regex: new RegExp('^' + escG + '$', 'i') } },
-                    estatus: 'pendiente',
-                    $or: [{ montoPagado: { $exists: false } }, { montoPagado: { $lte: 0 } }]
+                    estatus: { $in: ['borrador', 'pendiente'] }, $or: [{ totalPagado: { $exists: false } }, { totalPagado: { $lte: 0 } }]
                   });
                 }
               }
@@ -964,8 +962,8 @@ async function limpiarOrdenesSiGrupoVacio() {
       const restantes = await Cuenta.countDocuments({ $or: orCtas });
       if (restantes === 0) {
         const todasOrdenes = await OrdenCompra.find({
-          estatus: "pendiente",
-          $or: [{ montoPagado: { $exists: false } }, { montoPagado: { $lte: 0 } }]
+          estatus: { $in: ["borrador", "pendiente"] },
+          $or: [{ totalPagado: { $exists: false } }, { totalPagado: { $lte: 0 } }]
         }).lean();
         const idsBorrar = todasOrdenes
           .filter((o) => {
@@ -977,6 +975,7 @@ async function limpiarOrdenesSiGrupoVacio() {
           .map((o) => o._id);
         if (idsBorrar.length > 0) {
           await OrdenCompra.deleteMany({ _id: { $in: idsBorrar } });
+          console.log("🧹 Órdenes borrador sin pago eliminadas por grupo vacío (" + nom + "):", idsBorrar.length);
         }
       }
     }
@@ -2710,8 +2709,7 @@ app.post('/api/ordenes-compra', requireAuth, async (req, res) => {
     if (Array.isArray(gruposIncluidos) && gruposIncluidos.length > 0) {
       const previasPendientes = await OrdenCompra.find({
         proveedorId,
-        estatus: 'pendiente',
-        $or: [{ montoPagado: { $exists: false } }, { montoPagado: { $lte: 0 } }]
+        estatus: { $in: ['borrador', 'pendiente'] }, $or: [{ totalPagado: { $exists: false } }, { totalPagado: { $lte: 0 } }]
       }).lean();
       const setNuevos = new Set(gruposIncluidos.map(g => String(g || '').trim().toLowerCase()).filter(Boolean));
       const idsABorrar = previasPendientes
