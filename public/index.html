@@ -9672,6 +9672,9 @@
       document.getElementById('crError').classList.add('hidden');
 
       const modal = document.getElementById('modalCobroRapido');
+      if (modal) {
+        modal.querySelectorAll('[id^="bloque-integrado-"]').forEach(el => el.remove());
+      }
       modal.classList.remove('hidden');
       modal.classList.add('flex');
       setTimeout(() => inpMonto.focus(), 50);
