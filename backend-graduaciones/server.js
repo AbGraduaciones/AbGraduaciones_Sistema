@@ -55,6 +55,7 @@ const Cliente = cargarModelo(['./models/Cliente', './models/cliente', './models/
   universidad: String,
   facultad: String,
   escuela: String,
+  generacion: { type: String, default: '' },
   grupoId: { type: mongoose.Schema.Types.Mixed, default: null },
   grupoNombre: { type: String, default: '' }
 }, { strict: false, timestamps: true }));
@@ -72,6 +73,9 @@ const Cuenta = cargarModelo(['./models/Cuenta', './models/cuenta', './models/Cue
   entregas: mongoose.Schema.Types.Mixed,
   eleccionEspecial: String,
   cargoExtraRegalia: { type: Number, default: 0 },
+  generacion: { type: String, default: '' },
+  especialidadEscultura: { type: String, default: '' },
+  modeloAnillo: { type: String, default: '' },
   tipoPanoramica: { type: String, default: '' },
   tipoPrenda: { type: String, default: 'Camisa Personalizada' },
   incluyePlayera: { type: Boolean, default: false },
@@ -423,6 +427,7 @@ async function sincronizarMemoriaDesdeBD() {
       universidad: c.universidad || '',
       facultad: c.facultad || '',
       escuela: c.facultad || c.universidad || c.escuela || '',
+      generacion: c.generacion || '',
       grupoId: c.grupoId ? String(c.grupoId) : null,
       grupoNombre: c.grupoNombre || ''
     }));
@@ -448,6 +453,9 @@ async function sincronizarMemoriaDesdeBD() {
         entregas: cta.entregas || {},
         eleccionEspecial: cta.eleccionEspecial || '',
         cargoExtraRegalia: Number(cta.cargoExtraRegalia) || 0,
+        generacion: cta.generacion || '',
+        especialidadEscultura: cta.especialidadEscultura || '',
+        modeloAnillo: cta.modeloAnillo || '',
         tipoPanoramica: cta.tipoPanoramica || '',
         tipoPrenda: cta.tipoPrenda || 'Camisa Personalizada',
         incluyePlayera: Boolean(cta.incluyePlayera),
@@ -625,6 +633,7 @@ app.post('/api/datos', async (req, res) => {
               universidad: a.universidad,
               facultad: a.facultad || a.escuela,
               escuela: a.escuela || a.facultad,
+              generacion: a.generacion !== undefined ? String(a.generacion || '').trim() : '',
               grupoId: a.grupoId || null,
               grupoNombre: a.grupoNombre || ''
             },
@@ -686,6 +695,9 @@ app.post('/api/datos', async (req, res) => {
               entregas: s.entregas || {},
               eleccionEspecial: s.eleccionEspecial !== undefined ? s.eleccionEspecial : (cuentaExistente ? cuentaExistente.eleccionEspecial : ''),
               cargoExtraRegalia: s.cargoExtraRegalia !== undefined ? Number(s.cargoExtraRegalia) : (cuentaExistente ? Number(cuentaExistente.cargoExtraRegalia || 0) : 0),
+              generacion: s.generacion !== undefined ? String(s.generacion || '').trim() : (cuentaExistente ? (cuentaExistente.generacion || '') : ''),
+              especialidadEscultura: s.especialidadEscultura !== undefined ? String(s.especialidadEscultura || '').trim() : (cuentaExistente ? (cuentaExistente.especialidadEscultura || '') : ''),
+              modeloAnillo: s.modeloAnillo !== undefined ? String(s.modeloAnillo || '').trim() : (cuentaExistente ? (cuentaExistente.modeloAnillo || '') : ''),
               tipoPanoramica: s.tipoPanoramica !== undefined ? s.tipoPanoramica : (cuentaExistente ? cuentaExistente.tipoPanoramica : ''),
               tipoPrenda: s.tipoPrenda !== undefined ? s.tipoPrenda : (cuentaExistente ? (cuentaExistente.tipoPrenda || 'Camisa Personalizada') : 'Camisa Personalizada'),
               incluyePlayera: s.incluyePlayera !== undefined ? Boolean(s.incluyePlayera) : Boolean(cuentaExistente && cuentaExistente.incluyePlayera),
@@ -1207,6 +1219,9 @@ function generarReciboPDFBuffer(datos = {}) {
         extraFotoAgradecimiento = false,
         extraDiplomaMarco = false,
         tallaAnillo = "",
+        modeloAnillo = "",
+        especialidadEscultura = "",
+        generacion = "",
         eleccionEspecial = "",
         cargoExtraRegalia = 0,
         entregas = {}
@@ -1231,7 +1246,7 @@ function generarReciboPDFBuffer(datos = {}) {
       doc.rect(40, doc.y, 515, 75).fillAndStroke("#f0f9ff", "#bae6fd");
       doc.fillColor("#0369a1").fontSize(9).text("DATOS DEL ALUMNO Y PAQUETE", 50, doc.y + 10);
       doc.fillColor("#0f172a").fontSize(12).text("Alumno: " + alumno, 50);
-      doc.fontSize(10).text("Carrera / Institución: " + carrera + " - " + universidad, 50);
+      doc.fontSize(10).text("Carrera / Institución: " + carrera + " - " + universidad + (generacion ? ("  |  Generación: " + generacion) : ""), 50);
       doc.text("Paquete: " + paquete, 50);
       doc.moveDown(2);
 
@@ -1257,17 +1272,21 @@ function generarReciboPDFBuffer(datos = {}) {
       if (tipoPanoramica) doc.text("• Panorámica con marco: " + tipoPanoramica);
 
       if (!esBasic) {
+        const detAnilloPdf = [tallaAnillo ? ("No. " + tallaAnillo) : "", modeloAnillo ? ("Modelo: " + modeloAnillo) : ""].filter(Boolean).join(" · ");
+        const detEsculturaPdf = especialidadEscultura ? (" (" + especialidadEscultura + ")") : "";
         if (eleccionEspecial === "Sin regalía") {
           doc.text("• Regalía Especial: El alumno optó por no recibir regalía");
         } else if (eleccionEspecial === "Ambos (Anillo + Personalizador)") {
-          const extraAnillo = tallaAnillo ? (" - Número " + tallaAnillo) : "";
+          const extraAnillo = detAnilloPdf ? (" [" + detAnilloPdf + "]") : "";
           const extraMonto = Number(cargoExtraRegalia) > 0 ? (" (+$" + Number(cargoExtraRegalia).toLocaleString("es-MX") + " MXN adicionales incluidos)") : "";
-          doc.text("• Regalía Especial: Ambas regalías incluidas (Anillo de Plata 925" + extraAnillo + " y Personalizador)" + extraMonto);
+          doc.text("• Regalía Especial: Ambas regalías incluidas (Anillo de Plata 925" + extraAnillo + " y Personalizador" + detEsculturaPdf + ")" + extraMonto);
         } else if (eleccionEspecial) {
-          const extraAnillo = (eleccionEspecial === "Anillo de Plata 925" && tallaAnillo) ? (" (Número " + tallaAnillo + ")") : "";
-          doc.text("• Regalía Especial: " + eleccionEspecial + extraAnillo);
-        } else if (tallaAnillo) {
-          doc.text("• Talla Anillo: Número " + tallaAnillo);
+          const extraSel = eleccionEspecial === "Anillo de Plata 925"
+            ? (detAnilloPdf ? (" (" + detAnilloPdf + ")") : "")
+            : (eleccionEspecial.toLowerCase().includes("personalizador") ? detEsculturaPdf : "");
+          doc.text("• Regalía Especial: " + eleccionEspecial + extraSel);
+        } else if (detAnilloPdf) {
+          doc.text("• Anillo de Plata 925: " + detAnilloPdf);
         }
       }
 
@@ -1320,13 +1339,17 @@ function generarReciboPDFBuffer(datos = {}) {
         listaChecklist.push({ nombre: labelPano, ok: esEntregado([labelPano, "Panorámica con marco", "Panorámica"]) });
       }
       if (!esBasic && eleccionEspecial && eleccionEspecial !== "Sin regalía") {
+        const detAnilloChk = [tallaAnillo ? ("No. " + tallaAnillo) : "", modeloAnillo ? ("Modelo: " + modeloAnillo) : ""].filter(Boolean).join(" · ");
+        const lblEsculturaChk = "Personalizador" + (especialidadEscultura ? (" (" + especialidadEscultura + ")") : "");
         if (eleccionEspecial === "Ambos (Anillo + Personalizador)") {
-          const lblAnillo = "Anillo de Plata 925" + (tallaAnillo ? (" (No. " + tallaAnillo + ")") : "");
+          const lblAnillo = "Anillo de Plata 925" + (detAnilloChk ? (" (" + detAnilloChk + ")") : "");
           listaChecklist.push({ nombre: lblAnillo, ok: esEntregado([lblAnillo, "Anillo de Plata 925"]) });
-          listaChecklist.push({ nombre: "Personalizador", ok: esEntregado(["Personalizador"]) });
+          listaChecklist.push({ nombre: lblEsculturaChk, ok: esEntregado([lblEsculturaChk, "Personalizador"]) });
         } else if (eleccionEspecial === "Anillo de Plata 925") {
-          const lblAnillo2 = "Anillo de Plata 925" + (tallaAnillo ? (" (No. " + tallaAnillo + ")") : "");
+          const lblAnillo2 = "Anillo de Plata 925" + (detAnilloChk ? (" (" + detAnilloChk + ")") : "");
           listaChecklist.push({ nombre: lblAnillo2, ok: esEntregado([lblAnillo2, "Anillo de Plata 925"]) });
+        } else if (eleccionEspecial.toLowerCase().includes("personalizador")) {
+          listaChecklist.push({ nombre: lblEsculturaChk, ok: esEntregado([lblEsculturaChk, "Personalizador"]) });
         } else {
           listaChecklist.push({ nombre: eleccionEspecial, ok: esEntregado([eleccionEspecial]) });
         }
@@ -2542,19 +2565,23 @@ app.post('/api/ordenes-compra/preview-grupos', requireAuth, async (req, res) => 
         sumar('diploma', _modeloD3, 'DIPLOMA', 1, _modeloD3, _colorD3);
       }
 
-      // E) Regalías especiales por alumno
+      // E) Regalías especiales por alumno (incluye modelo de anillo y especialidad de escultura)
       const eleccion = String(cta.eleccionEspecial || '').trim();
       const tallaAnillo = String(cta.tallaAnillo || '').trim();
+      const modeloAnillo = String(cta.modeloAnillo || '').trim();
+      const espEscultura = String(cta.especialidadEscultura || '').trim();
+      const espAnilloProveedor = [tallaAnillo || 'SIN MEDIDA', modeloAnillo ? ('MODELO ' + modeloAnillo.toUpperCase()) : ''].filter(Boolean).join(' - ');
+      const espEsculturaProveedor = espEscultura ? espEscultura.toUpperCase() : 'ESTANDAR';
 
       if (eleccion === 'Ambos (Anillo + Personalizador)') {
-        sumar('anillo', 'ANILLO DE PLATA 925', tallaAnillo || 'SIN MEDIDA', 1, 'ANILLO DE PLATA 925');
-        sumar('personalizador', 'PERSONALIZADOR', 'ESTANDAR', 1, 'PERSONALIZADOR');
+        sumar('anillo', 'ANILLO DE PLATA 925', espAnilloProveedor, 1, 'ANILLO DE PLATA 925');
+        sumar('personalizador', 'PERSONALIZADOR', espEsculturaProveedor, 1, 'PERSONALIZADOR');
       } else if (eleccion === 'Anillo de Plata 925') {
-        sumar('anillo', 'ANILLO DE PLATA 925', tallaAnillo || 'SIN MEDIDA', 1, 'ANILLO DE PLATA 925');
+        sumar('anillo', 'ANILLO DE PLATA 925', espAnilloProveedor, 1, 'ANILLO DE PLATA 925');
       } else if (eleccion.toLowerCase().includes('personalizador')) {
-        sumar('personalizador', 'PERSONALIZADOR', 'ESTANDAR', 1, 'PERSONALIZADOR');
-      } else if (eleccion !== 'Sin regalía' && tallaAnillo !== '' && tallaAnillo !== '-') {
-        sumar('anillo', 'ANILLO DE PLATA 925', tallaAnillo, 1, 'ANILLO DE PLATA 925');
+        sumar('personalizador', 'PERSONALIZADOR', espEsculturaProveedor, 1, 'PERSONALIZADOR');
+      } else if (eleccion !== 'Sin regalía' && (tallaAnillo !== '' && tallaAnillo !== '-' || modeloAnillo !== '')) {
+        sumar('anillo', 'ANILLO DE PLATA 925', espAnilloProveedor, 1, 'ANILLO DE PLATA 925');
       }
     }
 
