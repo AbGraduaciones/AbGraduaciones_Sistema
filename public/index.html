@@ -8034,6 +8034,7 @@
     function procesarModalesVisibles() {
       var candidatos = Array.from(document.querySelectorAll(".fixed, [role='dialog'], .modal")).filter(esVisible);
       candidatos.forEach(function (modal) {
+        if (modal.id === "modalCobroRapido" || modal.dataset.sinBloqueIntegrado === "1") return;
         if (!esModalDeAlumnoOSaldo(modal)) return;
 
         var bloque = modal.querySelector("[id^='bloque-integrado-']");
@@ -9554,7 +9555,7 @@
   </script>
 
   <!-- MINI-MODAL COBRO RÁPIDO DEL SIGUIENTE PAGO -->
-  <div id="modalCobroRapido" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+  <div id="modalCobroRapido" data-sin-bloque-integrado="1" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
     <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden border border-slate-200">
       <div class="px-6 py-4 bg-emerald-700 text-white flex items-center justify-between">
         <div>
