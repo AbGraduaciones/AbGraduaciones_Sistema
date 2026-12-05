@@ -845,7 +845,7 @@ app.delete('/api/egresos/:id', requireAuth, async (req, res) => {
   }
 });
 
-app.delete('/api/historial-pagos-alumno/:nombreAlumno', async (req, res) => {
+app.delete('/api/historial-pagos-alumno/:nombreAlumno', requireAuth, async (req, res) => {
   try {
     const nombre = decodeURIComponent(req.params.nombreAlumno || '').trim();
     if (!nombre) {
@@ -1034,7 +1034,7 @@ app.delete('/api/saldos/:id', requireAuth, requireAdmin, async (req, res) => {
   }
 });
 
-app.delete('/api/alumnos/:id', async (req, res) => {
+app.delete('/api/alumnos/:id', requireAuth, async (req, res) => {
   try {
     const { id } = req.params;
     if (mongoose.connection.readyState === 1) {
@@ -1079,7 +1079,7 @@ app.delete('/api/alumnos/:id', async (req, res) => {
   }
 });
 
-app.delete('/api/historial-pagos/:id', async (req, res) => {
+app.delete('/api/historial-pagos/:id', requireAuth, async (req, res) => {
   try {
     const { id } = req.params;
     if (mongoose.connection.readyState === 1) {
@@ -1124,7 +1124,7 @@ app.delete('/api/historial-pagos/:id', async (req, res) => {
   }
 });
 
-app.put('/api/historial-pagos/:id', async (req, res) => {
+app.put('/api/historial-pagos/:id', requireAuth, async (req, res) => {
   try {
     const { id } = req.params;
     const { alumno, concepto, monto, fecha, metodo } = req.body;
