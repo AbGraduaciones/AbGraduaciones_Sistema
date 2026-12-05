@@ -3896,23 +3896,9 @@
                   <input type="text" id="inputEspecialidadEsculturaAlumnoModal" placeholder="Ej: Medicina, Arquitectura, Derecho..." class="w-full p-2 bg-white border border-indigo-300 rounded-lg text-xs font-bold text-slate-800 outline-none focus:border-indigo-600">
                 </div>
 
-                <div id="wrapperModeloAnilloAlumnoModal" class="hidden p-2.5 bg-blue-50/90 border border-blue-200 rounded-xl">
-                  <label class="block text-[11px] font-extrabold uppercase text-blue-950 mb-1">💍 Modelo de Anillo elegido</label>
-                  <input type="text" id="inputModeloAnilloAlumnoModal" placeholder="Ej: Clásico, Sello, Modelo #..." class="w-full p-2 bg-white border border-blue-300 rounded-lg text-xs font-bold text-slate-800 outline-none focus:border-blue-600">
-                </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <div id="wrapperTallaAnilloAlumnoModal" class="p-2.5 bg-blue-50/60 border border-blue-200 rounded-xl space-y-2">
                   <div>
-                    <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">🖼️ Panorámica</label>
-                    <select id="selectTipoPanoramicaAlumnoModal" onchange="cambiarPanoramicaAlumnoModal()" class="w-full p-2 bg-white border border-slate-200 rounded-xl text-xs font-semibold outline-none focus:border-blue-600">
-                      <option value="">Sin especificar</option>
-                      <option value="Con Placa">🏅 Con Placa</option>
-                      <option value="Con Escultura">🗿 Con Escultura</option>
-                    </select>
-                  </div>
-                  <input type="hidden" id="selectTallaCamisaAlumnoModal" value="" />
-                  <div id="wrapperTallaAnilloAlumnoModal">
-                    <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">💍 Talla Anillo</label>
+                    <label class="block text-[11px] font-bold uppercase text-blue-950 mb-1">💍 Talla Anillo</label>
                     <select id="selectTallaAnilloAlumnoModal" class="w-full p-2 bg-white border border-slate-200 rounded-xl text-xs font-semibold outline-none focus:border-blue-600">
                       <option value="">Sin especificar</option>
                       <option value="4">No. 4</option>
@@ -3936,6 +3922,20 @@
                       <option value="13">No. 13</option>
                     </select>
                   </div>
+                  <div id="wrapperModeloAnilloAlumnoModal" class="hidden">
+                    <label class="block text-[11px] font-extrabold uppercase text-blue-950 mb-1">💍 Modelo de Anillo elegido</label>
+                    <input type="text" id="inputModeloAnilloAlumnoModal" placeholder="Ej: Clásico, Sello, Modelo #..." class="w-full p-2 bg-white border border-blue-300 rounded-lg text-xs font-bold text-slate-800 outline-none focus:border-blue-600">
+                  </div>
+                </div>
+
+                <input type="hidden" id="selectTallaCamisaAlumnoModal" value="" />
+                <div>
+                  <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">🖼️ Panorámica</label>
+                  <select id="selectTipoPanoramicaAlumnoModal" onchange="cambiarPanoramicaAlumnoModal()" class="w-full p-2 bg-white border border-slate-200 rounded-xl text-xs font-semibold outline-none focus:border-blue-600">
+                    <option value="">Sin especificar</option>
+                    <option value="Con Placa">🏅 Con Placa</option>
+                    <option value="Con Escultura">🗿 Con Escultura</option>
+                  </select>
                 </div>
 
 </div>
