@@ -4518,7 +4518,7 @@
             montoTotal: montoTot,
             totalAbonado: abonadoTot,
             motivo: String(motivo).trim(),
-      obsequioCalenda: leerValorObsequioCalenda('AlumnoModal', (document.getElementById('inputLineaAlumnoModal')?.value || '') + ' ' + modeloNuevo),
+      obsequioCalenda: leerValorObsequioCalenda('AlumnoModal', (document.getElementById('inputLineaAlumnoModal')?.value || '') + ' ' + (document.getElementById('inputModeloAlumnoModal')?.value || '')),
             respaldoRegistro: { alumno: itemAlumno || null, saldo: itemSaldo || null }
           })
         });
