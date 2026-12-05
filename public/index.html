@@ -7778,16 +7778,37 @@
     }, true);
     setInterval(sincronizarVisibilidadPrendasBasic, 300);
 
-    function liquidarTotalEnPrimerPago(btn) {
-      const modal = btn.closest('.fixed, [role="dialog"], .modal') || document;
+    window.liquidarTotalEnPrimerPago = function (btn) {
+      const modal = (btn && btn.closest) ? (btn.closest('.fixed, [role="dialog"], .modal') || document) : document;
+      if (typeof actualizarPrecioAlumnoModal === 'function') actualizarPrecioAlumnoModal();
+      if (typeof actualizarDesgloseCobroModal === 'function') actualizarDesgloseCobroModal();
+
       const inpMonto = modal.querySelector('#inputMontoAlumnoModal, #inputMontoModal');
-      const inpPrimer = modal.querySelector('#fPrimerPagoAlumno');
-      if (inpMonto && inpPrimer) {
-        delete inpPrimer.dataset.autoContado;
-        inpPrimer.value = Number(inpMonto.value) || 0;
-        inpPrimer.dispatchEvent(new Event('input', { bubbles: true }));
+      let totalExacto = inpMonto ? (Number(inpMonto.value) || 0) : 0;
+      if (totalExacto <= 0) {
+        const boxRes = modal.querySelector("[id^='resumen-total-']");
+        if (boxRes) {
+          totalExacto = Number(String(boxRes.textContent || '').replace(/[^0-9.]/g, '')) || 0;
+        }
       }
-    }
+
+      const inpPrimer = modal.querySelector('#fPrimerPagoAlumno');
+      if (inpPrimer) {
+        delete inpPrimer.dataset.autoContado;
+        inpPrimer.dataset.liquidadoCompleto = '1';
+        inpPrimer.value = totalExacto;
+        inpPrimer.dispatchEvent(new Event('input', { bubbles: true }));
+        inpPrimer.dispatchEvent(new Event('change', { bubbles: true }));
+        return;
+      }
+
+      const inpPago1 = modal.querySelector('#fPagoItem_0');
+      if (inpPago1) {
+        inpPago1.value = totalExacto;
+        inpPago1.dispatchEvent(new Event('input', { bubbles: true }));
+        inpPago1.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+    };
 
     function actualizarDesgloseCobroModal() {
       document.querySelectorAll("[id^='resumen-cobro-']").forEach(function (box) {
@@ -7879,6 +7900,10 @@
         if (montoED > 0) lineas.push("<div class='flex justify-between text-sky-300'><span>+ Diploma con marco:</span><span class='font-bold'>+" + fmt(montoED) + "</span></div>");
         if (totalExtras === 0) lineas.push("<div class='flex justify-between text-slate-400'><span>Extras adicionales:</span><span>$0</span></div>");
 
+        const btnLiq = box.querySelector("button[onclick*='liquidarTotalEnPrimerPago']");
+        if (btnLiq) {
+          btnLiq.textContent = totalFinal > 0 ? ("Liquidar todo (" + fmt(totalFinal) + ")") : "Liquidar todo";
+        }
         const elL = document.getElementById("resumen-lineas-" + pref), elT = document.getElementById("resumen-total-" + pref), elLP = document.getElementById("resumen-lbl-pago-" + pref), elP = document.getElementById("resumen-pago-" + pref), elS = document.getElementById("resumen-saldo-" + pref), elB = document.getElementById("resumen-badge-" + pref);
         if (elL) elL.innerHTML = lineas.join(""); if (elT) elT.textContent = fmt(totalFinal); if (elLP) elLP.textContent = etqPago; if (elP) elP.textContent = fmt(pagoActual);
         if (elS) { elS.textContent = (totalFinal > 0 && saldo === 0) ? "$0 — ¡CUENTA LIQUIDADA!" : fmt(saldo); elS.className = (totalFinal > 0 && saldo === 0) ? "text-emerald-400 font-extrabold" : "text-amber-300 font-extrabold"; }
