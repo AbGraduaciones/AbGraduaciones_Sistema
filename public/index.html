@@ -8133,9 +8133,13 @@
     }, true);
 
     window.leerBloqueIntegradoModal = function (modalEl) {
-      var m = modalEl || Array.from(document.querySelectorAll(".fixed, [role='dialog'], .modal")).find(function (el) {
-        return esVisible(el) && el.querySelector("[id^='bloque-integrado-']");
-      });
+      var m = modalEl;
+      if (!m) {
+        var candidatos = Array.from(document.querySelectorAll(".fixed, [role='dialog'], .modal")).filter(function (el) {
+          return el.querySelector("[id^='bloque-integrado-']");
+        });
+        m = candidatos.find(function (el) { return !el.classList.contains("hidden"); }) || candidatos[0];
+      }
       if (!m) return {};
       var b = m.querySelector("[id^='bloque-integrado-']");
       if (!b) return {};
@@ -8343,9 +8347,10 @@
       if (url.includes("/api/datos") && method === "POST" && config && config.body) {
         try {
           var bodyObj = JSON.parse(config.body);
-          var modalVis = Array.from(document.querySelectorAll(".fixed, [role='dialog'], .modal")).find(function (m) {
-            return esVisible(m) && m.querySelector("[id^='bloque-integrado-']");
+          var _candsModal = Array.from(document.querySelectorAll(".fixed, [role='dialog'], .modal")).filter(function (m) {
+            return m.querySelector("[id^='bloque-integrado-']");
           });
+          var modalVis = _candsModal.find(function (m) { return !m.classList.contains("hidden"); }) || document.getElementById("modalAlumno") || _candsModal[0];
           if (modalVis && Array.isArray(bodyObj.saldos) && bodyObj.saldos.length > 0) {
             var bloqueVis = modalVis.querySelector("[id^='bloque-integrado-']");
             var prefVis = bloqueVis.id.replace("bloque-integrado-", "");

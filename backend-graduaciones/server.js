@@ -1209,7 +1209,10 @@ function generarReciboPDFBuffer(datos = {}) {
         const todasCtas = await Cuenta.find({}).lean().catch(() => []);
         ctaBD = todasCtas.find((c) => String(c.alumno || "").trim().toLowerCase() === nomBuscado) || null;
       }
-      const merged = Object.assign({}, ctaBD || {}, datos || {});
+      const datosLimpios = Object.fromEntries(
+        Object.entries(datos || {}).filter(([k, v]) => v !== "" && v !== undefined && v !== null)
+      );
+      const merged = Object.assign({}, ctaBD || {}, datosLimpios);
       const {
         folio = "",
         fecha = "",
