@@ -4644,7 +4644,18 @@
             </button>
           </td>
           <td class="p-3"><span class="px-2.5 py-1 rounded-full text-xs ${estadoClase}">${estadoTexto}</span></td>
-          <td class="p-3 text-center">
+          <td class="p-3 text-center whitespace-nowrap">
+            ${(() => {
+              if (estaPagado) return '';
+              const arrP = Array.isArray(item.pagos) ? item.pagos : [];
+              let ultIdx = -1;
+              for (let i = 0; i < 10; i++) {
+                if ((Number(arrP[i]) || 0) > 0) ultIdx = i;
+              }
+              const sigIdx = ultIdx + 1;
+              if (sigIdx >= 10) return '<span class="block text-[10px] font-bold text-amber-700 mb-1">Máx. 10 pagos</span>';
+              return `<button type="button" onclick="abrirModalCobroRapido('${idItem}')" class="block mx-auto mb-1.5 px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-[11px] rounded-lg shadow-sm transition cursor-pointer">💵 + Pago ${sigIdx + 1}</button>`;
+            })()}
             <button type="button" onclick="editarRegistroPorId('${idItem}')" class="text-blue-600 hover:text-blue-800 font-bold text-xs mr-2 cursor-pointer">Editar</button>
             ${rolUsuarioConectado === 'admin' ? `<button type="button" onclick="eliminarRegistroPorId('${idItem}')" class="text-red-500 hover:text-red-700 font-bold text-xs cursor-pointer">Eliminar</button>` : ''}
           </td>
@@ -9516,5 +9527,217 @@
       }
     }
   </script>
+
+  <!-- MINI-MODAL COBRO RÁPIDO DEL SIGUIENTE PAGO -->
+  <div id="modalCobroRapido" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden border border-slate-200">
+      <div class="px-6 py-4 bg-emerald-700 text-white flex items-center justify-between">
+        <div>
+          <h3 id="crTitulo" class="font-extrabold text-base">💵 Capturar Pago #2</h3>
+          <p id="crSubtitulo" class="text-xs text-emerald-100">Abono directo sin alterar el contrato</p>
+        </div>
+        <button type="button" onclick="cerrarModalCobroRapido()" class="text-emerald-100 hover:text-white text-xl font-bold">&times;</button>
+      </div>
+      <form onsubmit="guardarCobroRapido(event)" class="p-6 space-y-4">
+        <input type="hidden" id="crCuentaId">
+        <input type="hidden" id="crIndicePago">
+
+        <div class="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-1 text-xs">
+          <div class="font-extrabold text-slate-900 text-sm" id="crNombreAlumno">-</div>
+          <div class="text-slate-500" id="crPaqueteAlumno">-</div>
+          <div class="grid grid-cols-3 gap-2 pt-2 mt-2 border-t border-slate-200 text-center">
+            <div>
+              <span class="block text-[10px] uppercase text-slate-400 font-bold">Total</span>
+              <span id="crMontoTotal" class="font-extrabold text-slate-800">$0</span>
+            </div>
+            <div>
+              <span class="block text-[10px] uppercase text-slate-400 font-bold">Abonado</span>
+              <span id="crMontoAbonado" class="font-extrabold text-emerald-700">$0</span>
+            </div>
+            <div>
+              <span class="block text-[10px] uppercase text-slate-400 font-bold">Saldo Restante</span>
+              <span id="crSaldoPendiente" class="font-extrabold text-amber-600">$0</span>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label for="crMontoInput" class="block text-xs font-extrabold uppercase tracking-wider text-slate-700">Monto a abonar ($)</label>
+            <button type="button" id="crBtnLiquidarTodo" onclick="aplicarLiquidacionCobroRapido()" class="text-[11px] bg-emerald-100 hover:bg-emerald-200 text-emerald-800 font-extrabold px-2.5 py-0.5 rounded-lg transition cursor-pointer">
+              Liquidar saldo restante
+            </button>
+          </div>
+          <input type="number" id="crMontoInput" min="1" step="1" required placeholder="Ej. 2000"
+            class="w-full px-3.5 py-2.5 bg-white border-2 border-emerald-400 focus:border-emerald-600 rounded-xl text-lg font-extrabold text-slate-900 outline-none">
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="crMetodoInput" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">Método de pago</label>
+            <select id="crMetodoInput" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800">
+              <option value="Efectivo">Efectivo</option>
+              <option value="Transferencia / SPEI">Transferencia / SPEI</option>
+              <option value="Tarjeta / Terminal">Tarjeta / Terminal</option>
+            </select>
+          </div>
+          <div>
+            <label for="crFechaInput" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">Fecha de pago</label>
+            <input type="date" id="crFechaInput" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800">
+          </div>
+        </div>
+
+        <div id="crError" class="hidden p-3 bg-red-50 border border-red-200 text-red-700 rounded-xl text-xs font-bold"></div>
+
+        <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+          <button type="button" onclick="cerrarModalCobroRapido()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl">Cancelar</button>
+          <button type="submit" id="crBtnGuardar" class="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold rounded-xl shadow-md transition cursor-pointer">
+            ✅ Registrar Pago
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+
+  <script id="script-cobro-rapido">
+    let saldoRestanteCobroRapidoActual = 0;
+
+    function abrirModalCobroRapido(identificador) {
+      const idStr = String(identificador || '').trim().toLowerCase();
+      const item = saldos.find(s => String(s.id || s._id || '').trim().toLowerCase() === idStr);
+      if (!item) return;
+
+      const totalPagado = calcularTotalPagado(item.pagos);
+      const saldoRestante = Math.max(0, (Number(item.monto) || 0) - totalPagado);
+      if (saldoRestante <= 0) {
+        alert('✅ Este alumno ya liquidó el 100% de su cuenta.');
+        return;
+      }
+
+      const arrP = Array.isArray(item.pagos) ? item.pagos : [];
+      let ultIdx = -1;
+      for (let i = 0; i < 10; i++) {
+        if ((Number(arrP[i]) || 0) > 0) ultIdx = i;
+      }
+      const sigIdx = ultIdx + 1;
+      if (sigIdx >= 10) {
+        alert('⚠️ Este alumno ya alcanzó el máximo de 10 parcialidades.');
+        return;
+      }
+
+      saldoRestanteCobroRapidoActual = saldoRestante;
+      document.getElementById('crCuentaId').value = item.id || item._id || '';
+      document.getElementById('crIndicePago').value = String(sigIdx);
+      document.getElementById('crTitulo').textContent = '💵 Capturar Pago #' + (sigIdx + 1);
+      document.getElementById('crNombreAlumno').textContent = item.alumno || 'Alumno';
+      document.getElementById('crPaqueteAlumno').textContent = item.paquete || '';
+      document.getElementById('crMontoTotal').textContent = '$' + (Number(item.monto) || 0).toLocaleString('es-MX');
+      document.getElementById('crMontoAbonado').textContent = '$' + totalPagado.toLocaleString('es-MX');
+      document.getElementById('crSaldoPendiente').textContent = '$' + saldoRestante.toLocaleString('es-MX');
+      document.getElementById('crBtnLiquidarTodo').textContent = 'Liquidar ($' + saldoRestante.toLocaleString('es-MX') + ')';
+      document.getElementById('crBtnGuardar').textContent = '✅ Registrar Pago #' + (sigIdx + 1);
+
+      const inpMonto = document.getElementById('crMontoInput');
+      inpMonto.value = '';
+      inpMonto.max = String(saldoRestante);
+
+      const hoyMX = window.__fechaLocalMX ? window.__fechaLocalMX() : new Date().toISOString().split('T')[0];
+      document.getElementById('crFechaInput').value = hoyMX;
+      document.getElementById('crError').classList.add('hidden');
+
+      const modal = document.getElementById('modalCobroRapido');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      setTimeout(() => inpMonto.focus(), 50);
+    }
+
+    function aplicarLiquidacionCobroRapido() {
+      const inp = document.getElementById('crMontoInput');
+      if (inp && saldoRestanteCobroRapidoActual > 0) {
+        inp.value = String(saldoRestanteCobroRapidoActual);
+        inp.focus();
+      }
+    }
+
+    function cerrarModalCobroRapido() {
+      const modal = document.getElementById('modalCobroRapido');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+    }
+
+    async function guardarCobroRapido(e) {
+      e.preventDefault();
+      const errBox = document.getElementById('crError');
+      errBox.classList.add('hidden');
+
+      const idCuenta = String(document.getElementById('crCuentaId').value || '').trim();
+      const idxPago = parseInt(document.getElementById('crIndicePago').value, 10);
+      const montoAbono = parseFloat(document.getElementById('crMontoInput').value) || 0;
+      const metodoPago = document.getElementById('crMetodoInput').value || 'Efectivo';
+      const fechaPago = document.getElementById('crFechaInput').value || (window.__fechaLocalMX ? window.__fechaLocalMX() : new Date().toISOString().split('T')[0]);
+
+      const item = saldos.find(s => String(s.id || s._id || '').trim() === idCuenta);
+      if (!item) return;
+
+      const totalPagadoPrevio = calcularTotalPagado(item.pagos);
+      const saldoActual = Math.max(0, (Number(item.monto) || 0) - totalPagadoPrevio);
+
+      if (montoAbono <= 0) {
+        errBox.textContent = 'Ingresa un monto válido mayor a $0.';
+        errBox.classList.remove('hidden');
+        return;
+      }
+      if (montoAbono > saldoActual) {
+        errBox.textContent = 'El abono ($' + montoAbono.toLocaleString('es-MX') + ') no puede ser mayor al saldo pendiente ($' + saldoActual.toLocaleString('es-MX') + ').';
+        errBox.classList.remove('hidden');
+        return;
+      }
+
+      const btn = document.getElementById('crBtnGuardar');
+      btn.disabled = true;
+
+      try {
+        if (!Array.isArray(item.pagos)) item.pagos = [0,0,0,0,0,0,0,0,0,0];
+        while (item.pagos.length < 10) item.pagos.push(0);
+        item.pagos[idxPago] = montoAbono;
+
+        const idCuentaUso = item.id || item._id || ('CTA-' + Date.now());
+        const conceptoP = 'Pago ' + (idxPago + 1);
+        const idGeneradoP = 'PAG-' + idCuentaUso + '-C' + (idxPago + 1);
+
+        const alumnoObj = alumnos.find(a => String(a.id) === String(item.cliente) || normalizarTextoComparacion(a.nombre) === normalizarTextoComparacion(item.alumno));
+
+        pagos = pagos.filter(p => p.id !== idGeneradoP && !(p.cuentaId === String(idCuentaUso) && p.concepto === conceptoP));
+        pagos.push({
+          id: idGeneradoP,
+          folio: idGeneradoP,
+          cuentaId: String(idCuentaUso),
+          alumnoId: alumnoObj ? String(alumnoObj.id) : String(item.cliente || ''),
+          alumno: item.alumno,
+          nombreAlumno: item.alumno,
+          concepto: conceptoP,
+          monto: montoAbono,
+          montoAbonado: montoAbono,
+          fecha: fechaPago,
+          metodo: metodoPago,
+          estado: 'Completado',
+          grupoId: item.grupoId || null
+        });
+
+        await guardarEnLocalStorage();
+        cerrarModalCobroRapido();
+        renderizarTablaSaldos(obtenerSaldosFiltrados());
+      } catch (err) {
+        errBox.textContent = 'Error al registrar el pago: ' + err.message;
+        errBox.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+  </script>
+
 </body>
 </html>
