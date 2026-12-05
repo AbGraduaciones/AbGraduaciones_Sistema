@@ -7668,9 +7668,13 @@
         var cD0 = document.getElementById("chkExtraDiploma_" + prefix);
         var pD0 = document.getElementById("precioExtraDiploma_" + prefix);
         if (cF0) cF0.checked = false;
-        if (pF0) pF0.value = "";
+        if (pF0) { pF0.value = ""; pF0.disabled = true; }
         if (cD0) cD0.checked = false;
-        if (pD0) pD0.value = "";
+        if (pD0) { pD0.value = ""; pD0.disabled = true; }
+        var b0 = document.getElementById("bloque-integrado-" + prefix);
+        var m0 = b0 ? b0.closest(".fixed, [role='dialog'], .modal") : null;
+        var im0 = buscarInputMontoTotal(m0);
+        if (im0) im0.dataset.extrasAplicados = "0";
         return;
       }
       var tallaCam = String(reg.tallaCamisa || "").trim();
@@ -7684,14 +7688,14 @@
       var inpEF = document.getElementById("precioExtraFoto_" + prefix);
       if (chkEF && inpEF) {
         chkEF.checked = Boolean(reg.extraFotoAgradecimiento);
-        inpEF.disabled = false;
+        inpEF.disabled = !chkEF.checked;
         inpEF.value = chkEF.checked ? (Number(reg.precioFotoAgradecimiento) > 0 ? Number(reg.precioFotoAgradecimiento) : 1400) : "";
       }
       var chkED = document.getElementById("chkExtraDiploma_" + prefix);
       var inpED = document.getElementById("precioExtraDiploma_" + prefix);
       if (chkED && inpED) {
         chkED.checked = Boolean(reg.extraDiplomaMarco);
-        inpED.disabled = false;
+        inpED.disabled = !chkED.checked;
         inpED.value = chkED.checked ? (Number(reg.precioDiplomaMarco) > 0 ? Number(reg.precioDiplomaMarco) : 1400) : "";
       }
 
@@ -9236,6 +9240,48 @@
       } catch (eF) {}
       return origFetchFecha.apply(this, arguments);
     };
+
+    
+    function limpiarPrendasYExtrasNuevoAlumno() {
+      const modalAl = document.getElementById('modalAlumno');
+      if (!modalAl || modalAl.classList.contains('hidden')) return;
+      modalAl.querySelectorAll('[id^="bloque-integrado-"]').forEach(function (blq) {
+        const pref = blq.id.replace('bloque-integrado-', '');
+        ['Camisa', 'Bata', 'Playera', 'Casco'].forEach(function (p) {
+          const chk = document.getElementById('chk' + p + '_' + pref);
+          if (chk) chk.checked = false;
+          if (p === 'Camisa') {
+            const sc = document.getElementById('selCorteCamisa_' + pref);
+            const st = document.getElementById('selTallaCamisa_' + pref);
+            if (sc) { sc.value = 'Hombre'; sc.disabled = true; }
+            if (st) { st.value = ''; st.disabled = true; }
+          } else {
+            const sel = document.getElementById('selTalla' + p + '_' + pref);
+            if (sel) { sel.value = p === 'Casco' ? 'ESTANDAR' : ''; sel.disabled = true; }
+          }
+        });
+        ['Foto', 'Diploma'].forEach(function (ex) {
+          const chkE = document.getElementById('chkExtra' + ex + '_' + pref);
+          const inpE = document.getElementById('precioExtra' + ex + '_' + pref);
+          if (chkE) chkE.checked = false;
+          if (inpE) { inpE.value = ''; inpE.disabled = true; }
+        });
+      });
+      const inpMonto = document.getElementById('inputMontoAlumnoModal');
+      if (inpMonto) inpMonto.dataset.extrasAplicados = '0';
+      if (typeof actualizarPrecioAlumnoModal === 'function') actualizarPrecioAlumnoModal();
+      if (typeof actualizarDesgloseCobroModal === 'function') actualizarDesgloseCobroModal();
+    }
+
+    document.addEventListener('click', function (e) {
+      const btn = e.target && e.target.closest ? e.target.closest('button') : null;
+      if (!btn) return;
+      const txt = (btn.textContent || '').trim();
+      if (/Nuevos+Alumno/i.test(txt)) {
+        setTimeout(limpiarPrendasYExtrasNuevoAlumno, 30);
+        setTimeout(limpiarPrendasYExtrasNuevoAlumno, 180);
+      }
+    }, true);
 
     setInterval(instalarHooksEntregasYRecibo, 350);
     document.addEventListener("DOMContentLoaded", instalarHooksEntregasYRecibo);
