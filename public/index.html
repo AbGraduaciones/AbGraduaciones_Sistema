@@ -3391,8 +3391,9 @@
     }
 
     function actualizarPrecioModeloModal() {
-      const selModEdit = document.getElementById('selectModeloSaldoModal');
-      if (selModEdit) actualizarVisibilidadObsequioCalenda('SaldoModal', selModEdit.value);
+      const selLinEdit = document.getElementById('selectLineaSaldoModal')?.value || '';
+      const selModEdit = document.getElementById('selectModeloSaldoModal')?.value || '';
+      actualizarVisibilidadObsequioCalenda('SaldoModal', selLinEdit + ' ' + selModEdit);
       const selectModelo = document.getElementById('inputModeloModal');
       if (!selectModelo) return;
       const option = selectModelo.options[selectModelo.selectedIndex];
@@ -3653,7 +3654,8 @@
     function actualizarPrecioAlumnoModal() {
       const selectModelo = document.getElementById('inputModeloAlumnoModal');
       if (!selectModelo) return;
-      actualizarVisibilidadObsequioCalenda('AlumnoModal', selectModelo.value);
+      const lineaActualCal = document.getElementById('inputLineaAlumnoModal')?.value || '';
+      actualizarVisibilidadObsequioCalenda('AlumnoModal', lineaActualCal + ' ' + selectModelo.value);
       const option = selectModelo.options[selectModelo.selectedIndex];
       const inputMonto = document.getElementById('inputMontoAlumnoModal');
       const checkContado = document.getElementById('checkContadoEfectivoAlumno');
