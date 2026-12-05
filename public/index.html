@@ -7162,13 +7162,19 @@
         '    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">',
         '      <div class="p-2 bg-white border border-slate-200 rounded-lg">',
         '        <label class="flex items-center gap-2 text-xs font-bold text-slate-800 cursor-pointer">',
-        '          <input type="checkbox" id="chkCamisa_' + prefix + '" class="w-4 h-4 accent-blue-600" onchange="document.getElementById(\'selTallaCamisa_' + prefix + '\').disabled = !this.checked">',
+        '          <input type="checkbox" id="chkCamisa_' + prefix + '" class="w-4 h-4 accent-blue-600" onchange="window.toggleCamisaPrenda(\'' + prefix + '\', this.checked)">',
         '          <span>👔 Camisa</span>',
         '        </label>',
-        '        <select id="selTallaCamisa_' + prefix + '" disabled class="w-full mt-1.5 p-1.5 bg-slate-50 border border-slate-200 rounded text-xs font-semibold text-slate-700 disabled:opacity-50">',
-        '          <option value="">Talla camisa...</option>',
-        '          <option value="XS">XS (Extra Chica)</option><option value="CH">CH (Chica)</option><option value="M">M (Mediana)</option><option value="G">G (Grande)</option><option value="XG">XG (Extra Grande)</option><option value="XXL">XXL</option>',
-        '        </select>',
+        '        <div class="grid grid-cols-2 gap-1 mt-1.5">',
+        '          <select id="selCorteCamisa_' + prefix + '" disabled onchange="window.actualizarTallasCamisaPorCorte(\'' + prefix + '\')" class="w-full p-1.5 bg-slate-50 border border-slate-200 rounded text-xs font-semibold text-slate-700 disabled:opacity-50">',
+        '            <option value="Hombre">Hombre</option>',
+        '            <option value="Mujer">Mujer</option>',
+        '          </select>',
+        '          <select id="selTallaCamisa_' + prefix + '" disabled class="w-full p-1.5 bg-slate-50 border border-slate-200 rounded text-xs font-semibold text-slate-700 disabled:opacity-50">',
+        '            <option value="">Talla...</option>',
+        '            <option value="Hombre 32">32</option><option value="Hombre 34">34</option><option value="Hombre 36">36</option><option value="Hombre 38">38</option><option value="Hombre 40">40</option><option value="Hombre 42">42</option><option value="Hombre 44">44</option>',
+        '          </select>',
+        '        </div>',
         '      </div>',
         '      <div class="p-2 bg-indigo-50/70 border border-indigo-200 rounded-lg">',
         '        <label class="flex items-center gap-2 text-xs font-bold text-indigo-900 cursor-pointer">',
@@ -7328,7 +7334,53 @@
       recalcularTotalConExtras(prefix);
     };
 
+    window.TALLAS_CAMISA_HM = {
+      Hombre: ['32', '34', '36', '38', '40', '42', '44'],
+      Mujer: ['30', '32', '34', '36', '38', '40', '42']
+    };
+    window.actualizarTallasCamisaPorCorte = function(prefix, valorPreseleccionado) {
+      var selCorte = document.getElementById('selCorteCamisa_' + prefix);
+      var selTalla = document.getElementById('selTallaCamisa_' + prefix);
+      if (!selCorte || !selTalla) return;
+      var valActual = valorPreseleccionado !== undefined ? String(valorPreseleccionado || '').trim() : selTalla.value;
+      if (/^mujer\b/i.test(valActual)) selCorte.value = 'Mujer';
+      else if (/^hombre\b/i.test(valActual)) selCorte.value = 'Hombre';
+      var corte = selCorte.value === 'Mujer' ? 'Mujer' : 'Hombre';
+      var lista = window.TALLAS_CAMISA_HM[corte];
+      var opts = '<option value="">Talla...</option>';
+      lista.forEach(function(num) {
+        var valCompleto = corte + ' ' + num;
+        opts += '<option value="' + valCompleto + '">' + num + '</option>';
+      });
+      if (valActual && !lista.some(function(n) { return (corte + ' ' + n).toLowerCase() === valActual.toLowerCase(); })) {
+        opts += '<option value="' + valActual + '">' + valActual + '</option>';
+      }
+      selTalla.innerHTML = opts;
+      if (valActual) selTalla.value = valActual;
+    };
+    window.toggleCamisaPrenda = function(prefix, checked) {
+      var selCorte = document.getElementById('selCorteCamisa_' + prefix);
+      var selTalla = document.getElementById('selTallaCamisa_' + prefix);
+      if (selCorte) selCorte.disabled = !checked;
+      if (selTalla) {
+        selTalla.disabled = !checked;
+        if (checked) window.actualizarTallasCamisaPorCorte(prefix, selTalla.value);
+      }
+    };
+
     function setEstadoPrenda(prefix, tipo, activo, talla) {
+      if (tipo === 'Camisa') {
+        var chkC = document.getElementById('chkCamisa_' + prefix);
+        var selC = document.getElementById('selCorteCamisa_' + prefix);
+        var selT = document.getElementById('selTallaCamisa_' + prefix);
+        if (chkC) chkC.checked = Boolean(activo);
+        if (selC) selC.disabled = !activo;
+        if (selT) {
+          selT.disabled = !activo;
+          window.actualizarTallasCamisaPorCorte(prefix, activo ? (talla || '') : '');
+        }
+        return;
+      }
       var chk = document.getElementById("chk" + tipo + "_" + prefix);
       var sel = document.getElementById("selTalla" + tipo + "_" + prefix);
       if (!chk || !sel) return;
