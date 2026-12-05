@@ -6331,9 +6331,10 @@
           ].filter(Boolean).join(' · ');
           if (detAnRep) detallesExtra.push(`Anillo: ${detAnRep}`);
         }
-        if (saldoObj.especialidadEscultura && (saldoObj.tipoPanoramica === 'Con Escultura' || ['Personalizador', 'Ambos (Anillo + Personalizador)'].includes(saldoObj.eleccionEspecial || ''))) {
-          detallesExtra.push(`Escultura: ${saldoObj.especialidadEscultura}`);
-      }
+        const llevaEscRep = saldoObj.tipoPanoramica === 'Con Escultura' || ['Personalizador', 'Ambos (Anillo + Personalizador)'].includes(saldoObj.eleccionEspecial || '');
+        if (llevaEscRep) {
+          detallesExtra.push(saldoObj.especialidadEscultura ? `Escultura: ${saldoObj.especialidadEscultura}` : 'Con Escultura');
+        }
       if (saldoObj.obsequioCalenda && saldoObj.obsequioCalenda !== 'Charola de cerveza') {
         detallesExtra.push(`Calenda: ${saldoObj.obsequioCalenda} (a cambio de charola)`);
         }
@@ -6342,7 +6343,7 @@
         if ((saldoObj.incluyePlayera || saldoObj.tallaPlayera) && saldoObj.tallaPlayera !== '-') detallesExtra.push(`Playera: ${saldoObj.tallaPlayera || 'Sí'}`);
         if (saldoObj.incluyeCasco) detallesExtra.push(`Casco: ${saldoObj.tallaCasco || 'ESTANDAR'}`);
         if (saldoObj.colorMarco && String(saldoObj.colorMarco).trim() !== '' && saldoObj.colorMarco !== '-') detallesExtra.push(`Color: ${String(saldoObj.colorMarco).trim()}`);
-        if (saldoObj.tipoPanoramica) detallesExtra.push(saldoObj.tipoPanoramica);
+        if (saldoObj.tipoPanoramica && !(saldoObj.tipoPanoramica === 'Con Escultura' && llevaEscRep)) detallesExtra.push(saldoObj.tipoPanoramica);
         if (Boolean(saldoObj.extraFotoAgradecimiento) && Boolean(saldoObj.extraDiplomaMarco)) {
           detallesExtra.push('Extras: Foto agradecimiento + Diploma con marco');
         } else if (Boolean(saldoObj.extraFotoAgradecimiento)) {
