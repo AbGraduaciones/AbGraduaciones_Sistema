@@ -2499,6 +2499,8 @@ app.post('/api/ordenes-compra/preview-grupos', requireAuth, async (req, res) => 
         // B2) Impresión de fotografías por paquete contratado (todas las medidas activas)
         sumar('otro', 'IMPRESION FOTOGRAFICA 5X7', '5X7', 1, 'IMPRESION FOTOGRAFICA 5X7');
         sumar('otro', 'IMPRESION FOTOGRAFICA 6X8', '6X8', 1, 'IMPRESION FOTOGRAFICA 6X8');
+        // Cortesía incluida en todos los paquetes: 3 fotos 6x8 por alumno con su precio de catálogo
+        sumar('otro', 'IMPRESION FOTOGRAFICA 6X8 (CORTESIA)', '6X8', 3, 'IMPRESION FOTOGRAFICA 6X8');
         sumar('otro', 'IMPRESION FOTOGRAFICA 8X10', '8X10', 1, 'IMPRESION FOTOGRAFICA 8X10');
         sumar('otro', 'IMPRESION FOTOGRAFICA 8X15', '8X15', 1, 'IMPRESION FOTOGRAFICA 8X15');
         sumar('otro', 'IMPRESION FOTOGRAFICA 8X16', '8X16', 1, 'IMPRESION FOTOGRAFICA 8X16');
