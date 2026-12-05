@@ -6355,12 +6355,28 @@
         if (saldoObj.incluyeCasco) detallesExtra.push(`Casco: ${saldoObj.tallaCasco || 'ESTANDAR'}`);
         if (saldoObj.colorMarco && String(saldoObj.colorMarco).trim() !== '' && saldoObj.colorMarco !== '-') detallesExtra.push(`Color: ${String(saldoObj.colorMarco).trim()}`);
         if (saldoObj.tipoPanoramica && !(saldoObj.tipoPanoramica === 'Con Escultura' && llevaEscRep)) detallesExtra.push(saldoObj.tipoPanoramica);
-        if (Boolean(saldoObj.extraFotoAgradecimiento) && Boolean(saldoObj.extraDiplomaMarco)) {
-          detallesExtra.push('Extras: Foto agradecimiento + Diploma con marco');
-        } else if (Boolean(saldoObj.extraFotoAgradecimiento)) {
-          detallesExtra.push('Extra: Foto agradecimiento con marco');
-        } else if (Boolean(saldoObj.extraDiplomaMarco)) {
-          detallesExtra.push('Extra: Diploma con marco');
+        if (saldoObj.modeloAgradecimiento || saldoObj.dirigidoAgradecimiento) {
+          const agrMod = saldoObj.modeloAgradecimiento === 'Personalizado'
+            ? ('Personalizado' + (saldoObj.textoAgradecimientoPersonalizado ? (': ' + saldoObj.textoAgradecimientoPersonalizado) : ''))
+            : (saldoObj.modeloAgradecimiento ? ('Modelo ' + saldoObj.modeloAgradecimiento) : '');
+          const agrDir = saldoObj.dirigidoAgradecimiento ? ('Dirigido a: ' + saldoObj.dirigidoAgradecimiento) : '';
+          detallesExtra.push('Agradecimiento: ' + [agrMod, agrDir].filter(Boolean).join(' · '));
+        }
+        if (Boolean(saldoObj.extraFotoAgradecimiento)) {
+          const exMod = saldoObj.extraModeloAgradecimiento === 'Personalizado'
+            ? ('Personalizado' + (saldoObj.extraTextoAgradecimientoPersonalizado ? (': ' + saldoObj.extraTextoAgradecimientoPersonalizado) : ''))
+            : (saldoObj.extraModeloAgradecimiento ? ('Modelo ' + saldoObj.extraModeloAgradecimiento) : '');
+          const exDir = saldoObj.extraDirigidoAgradecimiento ? ('Dirigido a: ' + saldoObj.extraDirigidoAgradecimiento) : '';
+          const exMrc = saldoObj.extraMarcoAgradecimiento
+            ? ('Moldura cambiada: ' + saldoObj.extraMarcoAgradecimiento + (saldoObj.extraColorMarcoAgradecimiento ? (' (' + saldoObj.extraColorMarcoAgradecimiento + ')') : ''))
+            : 'Moldura: Misma del paquete';
+          detallesExtra.push('Extra Foto Agradecimiento: ' + [exMod, exDir, exMrc].filter(Boolean).join(' · '));
+        }
+        if (Boolean(saldoObj.extraDiplomaMarco)) {
+          const exDipMrc = saldoObj.extraMarcoDiploma
+            ? ('Moldura cambiada: ' + saldoObj.extraMarcoDiploma + (saldoObj.extraColorMarcoDiploma ? (' (' + saldoObj.extraColorMarcoDiploma + ')') : ''))
+            : 'Moldura: Misma del paquete';
+          detallesExtra.push('Extra Diploma: ' + exDipMrc);
         }
 
         const extraStr = detallesExtra.length > 0 ? ` (${detallesExtra.join(', ')})` : '';
