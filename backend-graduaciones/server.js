@@ -94,6 +94,16 @@ const Cuenta = cargarModelo(['./models/Cuenta', './models/cuenta', './models/Cue
   precioFotoAgradecimiento: { type: Number, default: 0 },
   extraDiplomaMarco: { type: Boolean, default: false },
   precioDiplomaMarco: { type: Number, default: 0 },
+  modeloAgradecimiento: { type: String, default: '' },
+  textoAgradecimientoPersonalizado: { type: String, default: '' },
+  dirigidoAgradecimiento: { type: String, default: '' },
+  extraModeloAgradecimiento: { type: String, default: '' },
+  extraTextoAgradecimientoPersonalizado: { type: String, default: '' },
+  extraDirigidoAgradecimiento: { type: String, default: '' },
+  extraMarcoAgradecimiento: { type: String, default: '' },
+  extraColorMarcoAgradecimiento: { type: String, default: '' },
+  extraMarcoDiploma: { type: String, default: '' },
+  extraColorMarcoDiploma: { type: String, default: '' },
   tallaAnillo: { type: String, default: '' },
   esContadoEfectivo: Boolean,
   pagada: Boolean,
@@ -1221,6 +1231,16 @@ function generarReciboPDFBuffer(datos = {}) {
         tallaCasco = "",
         extraFotoAgradecimiento = false,
         extraDiplomaMarco = false,
+        modeloAgradecimiento = "",
+        textoAgradecimientoPersonalizado = "",
+        dirigidoAgradecimiento = "",
+        extraModeloAgradecimiento = "",
+        extraTextoAgradecimientoPersonalizado = "",
+        extraDirigidoAgradecimiento = "",
+        extraMarcoAgradecimiento = "",
+        extraColorMarcoAgradecimiento = "",
+        extraMarcoDiploma = "",
+        extraColorMarcoDiploma = "",
         tallaAnillo = "",
         modeloAnillo = "",
     obsequioCalenda = "",
@@ -1273,6 +1293,25 @@ function generarReciboPDFBuffer(datos = {}) {
 
       doc.fillColor("#1e3a8a").fontSize(11).text("ESPECIFICACIONES DE ENTREGA Y REGALÍA:");
       doc.fillColor("#334155").fontSize(10);
+      if (modeloAgradecimiento || dirigidoAgradecimiento) {
+        const modAgrTxt = modeloAgradecimiento === "Personalizado"
+          ? ("Personalizado" + (textoAgradecimientoPersonalizado ? (": " + textoAgradecimientoPersonalizado) : ""))
+          : (modeloAgradecimiento ? ("Modelo " + modeloAgradecimiento) : "Sin modelo");
+        const dirAgrTxt = dirigidoAgradecimiento ? (" | Dirigido a: " + dirigidoAgradecimiento) : "";
+        doc.text("• Agradecimiento paquete: " + modAgrTxt + dirAgrTxt);
+      }
+      if (extraFotoAgradecimiento) {
+        const modExTxt = extraModeloAgradecimiento === "Personalizado"
+          ? ("Personalizado" + (extraTextoAgradecimientoPersonalizado ? (": " + extraTextoAgradecimientoPersonalizado) : ""))
+          : (extraModeloAgradecimiento ? ("Modelo " + extraModeloAgradecimiento) : "");
+        const dirExTxt = extraDirigidoAgradecimiento ? (" | Dirigido a: " + extraDirigidoAgradecimiento) : "";
+        const mrcExTxt = extraMarcoAgradecimiento ? (" | Marco: " + extraMarcoAgradecimiento + (extraColorMarcoAgradecimiento ? (" (" + extraColorMarcoAgradecimiento + ")") : "")) : "";
+        doc.text("• Extra Foto Agradecimiento: " + [modExTxt, dirExTxt, mrcExTxt].filter(Boolean).join(" "));
+      }
+      if (extraDiplomaMarco) {
+        const mrcDipTxt = extraMarcoDiploma ? (" | Marco: " + extraMarcoDiploma + (extraColorMarcoDiploma ? (" (" + extraColorMarcoDiploma + ")") : "")) : "";
+        doc.text("• Extra Diploma con Marco" + mrcDipTxt);
+      }
       if (tipoPanoramica) {
         const detPanoBackend = (tipoPanoramica === "Con Escultura" && especialidadEscultura) ? (" (" + especialidadEscultura + ")") : "";
         doc.text("• Panorámica con marco: " + tipoPanoramica + detPanoBackend);
@@ -2496,16 +2535,19 @@ app.post('/api/ordenes-compra/preview-grupos', requireAuth, async (req, res) => 
         // B) Insumos para armado de marcos por alumno
         sumar('otro', 'PORTA RETRATO 8X10', '8X10', 1, 'PORTA RETRATO 8X10');
 
-        // B2) Impresión de fotografías por paquete contratado (todas las medidas activas)
+        // B2) Impresión de fotografías por paquete contratado (Línea Basic excluye 8x15, 8x20 y 11x14)
+        const esLineaBasicCalc = paqNorm.includes('linea basic') || paqNorm.includes('línea basic');
         sumar('otro', 'IMPRESION FOTOGRAFICA 5X7', '5X7', 1, 'IMPRESION FOTOGRAFICA 5X7');
         sumar('otro', 'IMPRESION FOTOGRAFICA 6X8', '6X8', 1, 'IMPRESION FOTOGRAFICA 6X8');
         // Cortesía incluida en todos los paquetes: 3 fotos 6x8 por alumno con su precio de catálogo
         sumar('otro', 'IMPRESION FOTOGRAFICA 6X8 (CORTESIA)', '6X8', 3, 'IMPRESION FOTOGRAFICA 6X8');
         sumar('otro', 'IMPRESION FOTOGRAFICA 8X10', '8X10', 1, 'IMPRESION FOTOGRAFICA 8X10');
-        sumar('otro', 'IMPRESION FOTOGRAFICA 8X15', '8X15', 1, 'IMPRESION FOTOGRAFICA 8X15');
         sumar('otro', 'IMPRESION FOTOGRAFICA 8X16', '8X16', 1, 'IMPRESION FOTOGRAFICA 8X16');
-        sumar('otro', 'IMPRESION FOTOGRAFICA 8X20', '8X20', 1, 'IMPRESION FOTOGRAFICA 8X20');
-        sumar('otro', 'IMPRESION FOTOGRAFICA 11X14', '11X14', 1, 'IMPRESION FOTOGRAFICA 11X14');
+        if (!esLineaBasicCalc) {
+          sumar('otro', 'IMPRESION FOTOGRAFICA 8X15', '8X15', 1, 'IMPRESION FOTOGRAFICA 8X15');
+          sumar('otro', 'IMPRESION FOTOGRAFICA 8X20', '8X20', 1, 'IMPRESION FOTOGRAFICA 8X20');
+          sumar('otro', 'IMPRESION FOTOGRAFICA 11X14', '11X14', 1, 'IMPRESION FOTOGRAFICA 11X14');
+        }
 
         if (acabadoNorm.includes('escultura')) {
           sumar('otro', 'ESCULTURA', 'ESTANDAR', 1, 'ESCULTURA');
@@ -2575,14 +2617,20 @@ app.post('/api/ordenes-compra/preview-grupos', requireAuth, async (req, res) => 
       const _partesD3 = _paqD3.split(" - ");
       const _modeloD3 = _partesD3.length > 1 ? _partesD3.slice(1).join(" - ").trim() : _paqD3;
       const _colorD3 = String(cta.colorMarco || "").trim();
-            // D3) Extras adicionales con marco por alumno (aplica en todas las líneas)
+            // D3) Extras adicionales con marco por alumno (aplica en todas las líneas y respeta marco opcional diferente)
       if (cta.extraFotoAgradecimiento === true) {
-        // Foto de agradecimiento con marco -> sumar al proveedor de marcos del alumno
-        sumar('diploma', _modeloD3, 'DIPLOMA', 1, _modeloD3, _colorD3);
+        const _modExtraFoto = String(cta.extraMarcoAgradecimiento || '').trim() || _modeloD3;
+        const _colExtraFoto = String(cta.extraMarcoAgradecimiento || '').trim()
+          ? String(cta.extraColorMarcoAgradecimiento || '').trim()
+          : _colorD3;
+        sumar('diploma', _modExtraFoto, 'DIPLOMA', 1, _modExtraFoto, _colExtraFoto);
       }
       if (cta.extraDiplomaMarco === true) {
-        // Diploma con marco extra -> sumar al proveedor de marcos del alumno
-        sumar('diploma', _modeloD3, 'DIPLOMA', 1, _modeloD3, _colorD3);
+        const _modExtraDip = String(cta.extraMarcoDiploma || '').trim() || _modeloD3;
+        const _colExtraDip = String(cta.extraMarcoDiploma || '').trim()
+          ? String(cta.extraColorMarcoDiploma || '').trim()
+          : _colorD3;
+        sumar('diploma', _modExtraDip, 'DIPLOMA', 1, _modExtraDip, _colExtraDip);
       }
 
       // E) Regalías especiales por alumno (incluye modelo de anillo y especialidad de escultura)
@@ -2611,8 +2659,9 @@ app.post('/api/ordenes-compra/preview-grupos', requireAuth, async (req, res) => 
       return p && p !== 'sin paquete';
     }).length;
     if (totalPaquetesGrupo > 0) {
-      sumar('otro', 'CINTA ROJA', '100 METROS', 1, 'CINTA ROJA');
-      sumar('otro', 'CINTA AZUL DOBLE CARA', 'DOBLE CARA GRANDE', 1, 'CINTA AZUL DOBLE CARA');
+      const cantCintasGrupo = totalPaquetesGrupo > 100 ? 2 : 1;
+      sumar('otro', 'CINTA ROJA', '100 METROS', cantCintasGrupo, 'CINTA ROJA');
+      sumar('otro', 'CINTA AZUL DOBLE CARA', 'DOBLE CARA GRANDE', cantCintasGrupo, 'CINTA AZUL DOBLE CARA');
     }
 
     // F) Gastos fijos por generación
