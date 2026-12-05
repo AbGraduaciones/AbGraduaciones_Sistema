@@ -1384,6 +1384,16 @@ function generarReciboPDFBuffer(datos = {}) {
       } else {
         listaChecklist.push({ nombre: "Fotografías del Paquete (Línea Basic)", ok: esEntregado(["Fotografías del Paquete (Línea Basic)", "Fotografías del Paquete"]) });
       }
+      if (modeloAgradecimiento || dirigidoAgradecimiento) {
+        const _detAgrP2 = [
+          modeloAgradecimiento === "Personalizado"
+            ? ("Personalizado" + (textoAgradecimientoPersonalizado ? (": " + textoAgradecimientoPersonalizado) : ""))
+            : (modeloAgradecimiento ? ("Modelo " + modeloAgradecimiento) : ""),
+          dirigidoAgradecimiento ? ("Dirigido a: " + dirigidoAgradecimiento) : ""
+        ].filter(Boolean).join(" · ");
+        const _lblAgrP2 = "Foto agradecimiento con marco (" + _detAgrP2 + ")";
+        listaChecklist.push({ nombre: _lblAgrP2, ok: esEntregado([_lblAgrP2, "Foto agradecimiento con marco"]) });
+      }
       if (tipoPanoramica) {
         const detPanoChk = (tipoPanoramica === "Con Escultura" && especialidadEscultura) ? (" - " + especialidadEscultura) : "";
         const labelPano = "Panorámica con marco (" + tipoPanoramica + detPanoChk + ")";
@@ -1423,10 +1433,23 @@ function generarReciboPDFBuffer(datos = {}) {
         listaChecklist.push({ nombre: lblCasco, ok: esEntregado([lblCasco, "Casco personalizado"]) });
       }
       if (extraFotoAgradecimiento) {
-        listaChecklist.push({ nombre: "Foto de agradecimiento con marco (Adicional)", ok: esEntregado(["Foto de agradecimiento con marco"]) });
+        const _modExF = extraModeloAgradecimiento === "Personalizado"
+          ? ("Personalizado" + (extraTextoAgradecimientoPersonalizado ? (": " + extraTextoAgradecimientoPersonalizado) : ""))
+          : (extraModeloAgradecimiento ? ("Modelo " + extraModeloAgradecimiento) : "");
+        const _dirExF = extraDirigidoAgradecimiento ? ("Dirigido a: " + extraDirigidoAgradecimiento) : "";
+        const _mrcExF = extraMarcoAgradecimiento
+          ? ("Moldura cambiada: " + extraMarcoAgradecimiento + (extraColorMarcoAgradecimiento ? (" - " + extraColorMarcoAgradecimiento) : ""))
+          : "Moldura: Misma del paquete";
+        const _detExF = [_modExF, _dirExF, _mrcExF].filter(Boolean).join(" · ");
+        const _lblExF = "Foto de agradecimiento con marco (Adicional) (" + _detExF + ")";
+        listaChecklist.push({ nombre: _lblExF, ok: esEntregado([_lblExF, "Foto de agradecimiento con marco (Adicional)", "Foto de agradecimiento con marco"]) });
       }
       if (extraDiplomaMarco) {
-        listaChecklist.push({ nombre: "Diploma con marco (Adicional)", ok: esEntregado(["Diploma con marco adicional"]) });
+        const _mrcExD = extraMarcoDiploma
+          ? ("Moldura cambiada: " + extraMarcoDiploma + (extraColorMarcoDiploma ? (" - " + extraColorMarcoDiploma) : ""))
+          : "Moldura: Misma del paquete";
+        const _lblExD = "Diploma con marco (Adicional) (" + _mrcExD + ")";
+        listaChecklist.push({ nombre: _lblExD, ok: esEntregado([_lblExD, "Diploma con marco (Adicional)", "Diploma con marco adicional"]) });
       }
 
       let yChk = doc.y;

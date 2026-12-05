@@ -4328,6 +4328,9 @@
                   const prevM = (s.extraFotoAgradecimiento ? (Number(s.precioFotoAgradecimiento) || 0) : 0) + (s.extraDiplomaMarco ? (Number(s.precioDiplomaMarco) || 0) : 0);
                   s.monto = Math.max(0, (Number(s.monto) || 0) - prevM + nMEF + nMED);
                 }
+                if (typeof window.leerBloqueIntegradoModal === 'function') {
+                  Object.assign(s, window.leerBloqueIntegradoModal(document.getElementById('modalAlumno')));
+                }
               }
             });
 
@@ -4364,7 +4367,7 @@
                 const tallaCamisaNueva = esBasicNuevo ? "" : (Array.from(document.querySelectorAll('[id^="selTallaCamisa_"]')).find(s => s.offsetParent !== null)?.value || document.querySelector('[id^="selTallaCamisa_"]')?.value || "");
                 const tallaAnilloNueva = (esBasicNuevo || ['Sin regalía', 'Personalizador'].includes(eleccionNueva)) ? "" : (document.getElementById('selectTallaAnilloAlumnoModal')?.value || "");
 
-                saldos.push({
+                saldos.push(Object.assign({}, typeof window.leerBloqueIntegradoModal === 'function' ? window.leerBloqueIntegradoModal(document.getElementById('modalAlumno')) : {}, {
                   id: idCuentaNueva,
                   cliente: String(idManual),
                   alumno: nombre,
@@ -4385,7 +4388,7 @@
                   esContadoEfectivo: esContado,
                   grupoId: grupoIdAsignado,
                   grupoNombre: gObj ? gObj.nombre : ''
-                });
+                }));
 
                 if (primerAbono > 0) {
                   const idPagoNuevo = `PAG-${idCuentaNueva}-C1`;
@@ -8128,6 +8131,16 @@
         e.stopImmediatePropagation();
       }
     }, true);
+
+    window.leerBloqueIntegradoModal = function (modalEl) {
+      var m = modalEl || Array.from(document.querySelectorAll(".fixed, [role='dialog'], .modal")).find(function (el) {
+        return esVisible(el) && el.querySelector("[id^='bloque-integrado-']");
+      });
+      if (!m) return {};
+      var b = m.querySelector("[id^='bloque-integrado-']");
+      if (!b) return {};
+      return leerBloque(b.id.replace("bloque-integrado-", ""));
+    };
 
     function leerBloque(prefix) {
       var incCam = Boolean(document.getElementById("chkCamisa_" + prefix)?.checked);
