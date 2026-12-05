@@ -3391,6 +3391,8 @@
     }
 
     function actualizarPrecioModeloModal() {
+      const selModEdit = document.getElementById('selectModeloSaldoModal');
+      if (selModEdit) actualizarVisibilidadObsequioCalenda('SaldoModal', selModEdit.value);
       const selectModelo = document.getElementById('inputModeloModal');
       if (!selectModelo) return;
       const option = selectModelo.options[selectModelo.selectedIndex];
@@ -3580,9 +3582,78 @@
       actualizarPrecioAlumnoModal();
     }
 
+    
+    function paqueteIncluyeCalenda(nombrePaquete) {
+      return /calenda/i.test(String(nombrePaquete || ''));
+    }
+
+    function actualizarVisibilidadObsequioCalenda(prefix, nombrePaquete) {
+      const wrap = document.getElementById('wrapperObsequioCalenda' + prefix);
+      if (!wrap) return;
+      const tieneCalenda = paqueteIncluyeCalenda(nombrePaquete);
+      wrap.classList.toggle('hidden', !tieneCalenda);
+      if (!tieneCalenda) {
+        const sel = document.getElementById('selectObsequioCalenda' + prefix);
+        const inpOtro = document.getElementById('inputObsequioCalendaOtro' + prefix);
+        const wrapOtro = document.getElementById('wrapperObsequioCalendaOtro' + prefix);
+        if (sel) sel.value = 'Charola de cerveza';
+        if (inpOtro) inpOtro.value = '';
+        if (wrapOtro) wrapOtro.classList.add('hidden');
+      }
+    }
+
+    function cambiarSelectObsequioCalenda(prefix) {
+      const sel = document.getElementById('selectObsequioCalenda' + prefix);
+      const wrapOtro = document.getElementById('wrapperObsequioCalendaOtro' + prefix);
+      const inpOtro = document.getElementById('inputObsequioCalendaOtro' + prefix);
+      if (!sel || !wrapOtro) return;
+      const esOtro = sel.value === 'OTRO';
+      wrapOtro.classList.toggle('hidden', !esOtro);
+      if (esOtro && inpOtro) {
+        inpOtro.focus();
+      } else if (inpOtro) {
+        inpOtro.value = '';
+      }
+    }
+
+    function leerValorObsequioCalenda(prefix, nombrePaquete) {
+      if (!paqueteIncluyeCalenda(nombrePaquete)) return '';
+      const sel = document.getElementById('selectObsequioCalenda' + prefix);
+      if (!sel) return '';
+      if (sel.value === 'OTRO') {
+        const custom = (document.getElementById('inputObsequioCalendaOtro' + prefix)?.value || '').trim();
+        return custom || 'Otro artículo (sin especificar)';
+      }
+      return sel.value === 'Charola de cerveza' ? '' : sel.value;
+    }
+
+    function poblarObsequioCalenda(prefix, nombrePaquete, valorGuardado) {
+      actualizarVisibilidadObsequioCalenda(prefix, nombrePaquete);
+      if (!paqueteIncluyeCalenda(nombrePaquete)) return;
+      const sel = document.getElementById('selectObsequioCalenda' + prefix);
+      const wrapOtro = document.getElementById('wrapperObsequioCalendaOtro' + prefix);
+      const inpOtro = document.getElementById('inputObsequioCalendaOtro' + prefix);
+      if (!sel) return;
+      const val = String(valorGuardado || '').trim();
+      if (!val || val === 'Charola de cerveza') {
+        sel.value = 'Charola de cerveza';
+        if (wrapOtro) wrapOtro.classList.add('hidden');
+        if (inpOtro) inpOtro.value = '';
+      } else if (val === 'Termo' || val === 'Botella sin alcohol') {
+        sel.value = val;
+        if (wrapOtro) wrapOtro.classList.add('hidden');
+        if (inpOtro) inpOtro.value = '';
+      } else {
+        sel.value = 'OTRO';
+        if (wrapOtro) wrapOtro.classList.remove('hidden');
+        if (inpOtro) inpOtro.value = val;
+      }
+    }
+
     function actualizarPrecioAlumnoModal() {
       const selectModelo = document.getElementById('inputModeloAlumnoModal');
       if (!selectModelo) return;
+      actualizarVisibilidadObsequioCalenda('AlumnoModal', selectModelo.value);
       const option = selectModelo.options[selectModelo.selectedIndex];
       const inputMonto = document.getElementById('inputMontoAlumnoModal');
       const checkContado = document.getElementById('checkContadoEfectivoAlumno');
@@ -3888,6 +3959,21 @@
                   <div id="wrapperEspecialidadEsculturaAlumnoModal" class="hidden p-2 bg-indigo-50/90 border border-indigo-200 rounded-lg">
                     <label class="block text-[11px] font-extrabold uppercase text-indigo-950 mb-1">🗿 Especialidad Escultura / Personalizador</label>
                     <input type="text" id="inputEspecialidadEsculturaAlumnoModal" placeholder="Ej: Medicina, Arquitectura, Derecho..." class="w-full p-2 bg-white border border-indigo-300 rounded-lg text-xs font-bold text-slate-800 outline-none focus:border-indigo-600">
+                  </div>
+                </div>
+
+                <div id="wrapperObsequioCalendaAlumnoModal" class="hidden p-2.5 bg-amber-50/80 border border-amber-200 rounded-xl space-y-2">
+                  <div>
+                    <label class="block text-[11px] font-extrabold uppercase text-amber-950 mb-1">🍻 Obsequio de Calenda (Charola o cambio)</label>
+                    <select id="selectObsequioCalendaAlumnoModal" onchange="cambiarSelectObsequioCalenda('AlumnoModal')" class="w-full p-2 bg-white border border-amber-300 rounded-xl text-xs font-bold text-slate-800 outline-none focus:border-amber-600">
+                      <option value="Charola de cerveza">🍺 Charola de cerveza (incluida)</option>
+                      <option value="Termo">🥤 Termo (en lugar de charola)</option>
+                      <option value="Botella sin alcohol">🍾 Botella sin alcohol (en lugar de charola)</option>
+                      <option value="OTRO">🎁 Otro artículo (especificar...)</option>
+                    </select>
+                  </div>
+                  <div id="wrapperObsequioCalendaOtroAlumnoModal" class="hidden">
+                    <input type="text" id="inputObsequioCalendaOtroAlumnoModal" placeholder="Ej: Vaso térmico, Six de refrescos..." class="w-full p-2 bg-white border border-amber-300 rounded-lg text-xs font-bold text-slate-800 outline-none focus:border-amber-600">
                   </div>
                 </div>
 

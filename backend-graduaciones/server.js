@@ -76,6 +76,7 @@ const Cuenta = cargarModelo(['./models/Cuenta', './models/cuenta', './models/Cue
   generacion: { type: String, default: '' },
   especialidadEscultura: { type: String, default: '' },
   modeloAnillo: { type: String, default: '' },
+  obsequioCalenda: { type: String, default: '' },
   tipoPanoramica: { type: String, default: '' },
   tipoPrenda: { type: String, default: 'Camisa Personalizada' },
   incluyePlayera: { type: Boolean, default: false },
@@ -456,6 +457,7 @@ async function sincronizarMemoriaDesdeBD() {
         generacion: cta.generacion || '',
         especialidadEscultura: cta.especialidadEscultura || '',
         modeloAnillo: cta.modeloAnillo || '',
+        obsequioCalenda: cta.obsequioCalenda || '',
         tipoPanoramica: cta.tipoPanoramica || '',
         tipoPrenda: cta.tipoPrenda || 'Camisa Personalizada',
         incluyePlayera: Boolean(cta.incluyePlayera),
@@ -698,6 +700,7 @@ app.post('/api/datos', async (req, res) => {
               generacion: s.generacion !== undefined ? String(s.generacion || '').trim() : (cuentaExistente ? (cuentaExistente.generacion || '') : ''),
               especialidadEscultura: s.especialidadEscultura !== undefined ? String(s.especialidadEscultura || '').trim() : (cuentaExistente ? (cuentaExistente.especialidadEscultura || '') : ''),
               modeloAnillo: s.modeloAnillo !== undefined ? String(s.modeloAnillo || '').trim() : (cuentaExistente ? (cuentaExistente.modeloAnillo || '') : ''),
+          obsequioCalenda: s.obsequioCalenda !== undefined ? String(s.obsequioCalenda || '').trim() : (cuentaExistente ? (cuentaExistente.obsequioCalenda || '') : ''),
               tipoPanoramica: s.tipoPanoramica !== undefined ? s.tipoPanoramica : (cuentaExistente ? cuentaExistente.tipoPanoramica : ''),
               tipoPrenda: s.tipoPrenda !== undefined ? s.tipoPrenda : (cuentaExistente ? (cuentaExistente.tipoPrenda || 'Camisa Personalizada') : 'Camisa Personalizada'),
               incluyePlayera: s.incluyePlayera !== undefined ? Boolean(s.incluyePlayera) : Boolean(cuentaExistente && cuentaExistente.incluyePlayera),
@@ -1220,6 +1223,7 @@ function generarReciboPDFBuffer(datos = {}) {
         extraDiplomaMarco = false,
         tallaAnillo = "",
         modeloAnillo = "",
+    obsequioCalenda = "",
         especialidadEscultura = "",
         generacion = "",
         eleccionEspecial = "",
@@ -1276,6 +1280,7 @@ function generarReciboPDFBuffer(datos = {}) {
 
       if (!esBasic) {
         const detAnilloPdf = [tallaAnillo ? ("No. " + tallaAnillo) : "", modeloAnillo ? ("Modelo: " + modeloAnillo) : ""].filter(Boolean).join(" · ");
+  const detCalendaPdf = (obsequioCalenda && obsequioCalenda !== "Charola de cerveza") ? (obsequioCalenda + " (a cambio de charola)") : "";
         const detEsculturaPdf = especialidadEscultura ? (" (" + especialidadEscultura + ")") : "";
         if (eleccionEspecial === "Sin regalía") {
           doc.text("• Regalía Especial: El alumno optó por no recibir regalía");
@@ -1288,7 +1293,10 @@ function generarReciboPDFBuffer(datos = {}) {
             ? (detAnilloPdf ? (" (" + detAnilloPdf + ")") : "")
             : (eleccionEspecial.toLowerCase().includes("personalizador") ? detEsculturaPdf : "");
           doc.text("• Regalía Especial: " + eleccionEspecial + extraSel);
-        } else if (detAnilloPdf) {
+        } else if (detCalendaPdf) {
+    detallesEntrega.push("Obsequio Calenda: " + detCalendaPdf);
+  }
+  if (detAnilloPdf) {
           doc.text("• Anillo de Plata 925: " + detAnilloPdf);
         }
       }
@@ -1344,6 +1352,7 @@ function generarReciboPDFBuffer(datos = {}) {
       }
       if (!esBasic && eleccionEspecial && eleccionEspecial !== "Sin regalía") {
         const detAnilloChk = [tallaAnillo ? ("No. " + tallaAnillo) : "", modeloAnillo ? ("Modelo: " + modeloAnillo) : ""].filter(Boolean).join(" · ");
+  const detCalendaChk = (obsequioCalenda && obsequioCalenda !== "Charola de cerveza") ? (obsequioCalenda + " (a cambio de charola)") : "";
         const lblEsculturaChk = "Personalizador" + (especialidadEscultura ? (" (" + especialidadEscultura + ")") : "");
         if (eleccionEspecial === "Ambos (Anillo + Personalizador)") {
           const lblAnillo = "Anillo de Plata 925" + (detAnilloChk ? (" (" + detAnilloChk + ")") : "");
@@ -2511,7 +2520,12 @@ app.post('/api/ordenes-compra/preview-grupos', requireAuth, async (req, res) => 
 
         // C) Gastos por Calendas/Cena y After (Por alumno)
         if (paqNorm.includes('calenda')) {
-          sumar('otro', 'CHAROLA DE CERVEZA', 'POR ALUMNO', 1, 'CHAROLA DE CERVEZA');
+          const obsCal = String(cta.obsequioCalenda || '').trim();
+          if (obsCal && obsCal.toLowerCase() !== 'charola de cerveza') {
+            sumar('otro', obsCal.toUpperCase() + ' (A CAMBIO DE CHAROLA DE CERVEZA)', 'POR ALUMNO', 1, 'CHAROLA DE CERVEZA');
+          } else {
+            sumar('otro', 'CHAROLA DE CERVEZA', 'POR ALUMNO', 1, 'CHAROLA DE CERVEZA');
+          }
         }
         if (paqNorm.includes('cena')) {
           sumar('otro', 'CENA DE GALA', 'POR ALUMNO', 1, 'CENA DE GALA');
