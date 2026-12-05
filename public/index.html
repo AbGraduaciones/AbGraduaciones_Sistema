@@ -5497,7 +5497,9 @@
         let textoMaterialPdf = mat;
         if (mat === "Panorámica con marco" && (saldoObj.tipoPanoramica || colorElegidoRecibo)) {
           const panoConEsp = (saldoObj.tipoPanoramica === 'Con Escultura' && saldoObj.especialidadEscultura) ? `Con Escultura (${saldoObj.especialidadEscultura})` : saldoObj.tipoPanoramica;
+      const obsCalPdf = (saldoObj.obsequioCalenda && saldoObj.obsequioCalenda !== 'Charola de cerveza') ? `${saldoObj.obsequioCalenda} (a cambio de charola)` : '';
           const detPano = [panoConEsp, colorElegidoRecibo ? `Color: ${colorElegidoRecibo}` : ''].filter(Boolean).join(' · ');
+      if (obsCalPdf) itemsEntregaPdf.push(`Obsequio Calenda: ${obsCalPdf}`);
           textoMaterialPdf += ` (${detPano})`;
         } else if (mat === "Anillo de Plata 925" && !['Sin regalía', 'Personalizador'].includes(saldoObj.eleccionEspecial || '')) {
           const detAnPdf = [saldoObj.tallaAnillo ? `No. ${saldoObj.tallaAnillo}` : '', saldoObj.modeloAnillo ? `Modelo: ${saldoObj.modeloAnillo}` : ''].filter(Boolean).join(' · ');
@@ -5774,6 +5776,13 @@
           </div>
         `;
       });
+      if (/calenda/i.test((saldoObj.linea || '') + ' ' + (saldoObj.modelo || '')) && saldoObj.obsequioCalenda && saldoObj.obsequioCalenda !== 'Charola de cerveza') {
+        if (typeof listaBeneficiosHtml !== 'undefined') {
+          listaBeneficiosHtml += `<li class="flex items-center gap-2 text-amber-900 font-bold bg-amber-50/80 px-2.5 py-1 rounded-lg border border-amber-200"><span>🍻</span><span>Obsequio Calenda: ${saldoObj.obsequioCalenda} (a cambio de charola de cerveza)</span></li>`;
+        } else if (typeof itemsHtml !== 'undefined') {
+          itemsHtml += `<li class="flex items-center gap-2 text-amber-900 font-bold bg-amber-50/80 px-2.5 py-1 rounded-lg border border-amber-200"><span>🍻</span><span>Obsequio Calenda: ${saldoObj.obsequioCalenda} (a cambio de charola de cerveza)</span></li>`;
+        }
+      }
 
       let seccionRegaliasAlumnoHtml = '';
       if (!esBasicPortal) {
