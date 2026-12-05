@@ -1269,7 +1269,10 @@ function generarReciboPDFBuffer(datos = {}) {
 
       doc.fillColor("#1e3a8a").fontSize(11).text("ESPECIFICACIONES DE ENTREGA Y REGALÍA:");
       doc.fillColor("#334155").fontSize(10);
-      if (tipoPanoramica) doc.text("• Panorámica con marco: " + tipoPanoramica);
+      if (tipoPanoramica) {
+        const detPanoBackend = (tipoPanoramica === "Con Escultura" && especialidadEscultura) ? (" (" + especialidadEscultura + ")") : "";
+        doc.text("• Panorámica con marco: " + tipoPanoramica + detPanoBackend);
+      }
 
       if (!esBasic) {
         const detAnilloPdf = [tallaAnillo ? ("No. " + tallaAnillo) : "", modeloAnillo ? ("Modelo: " + modeloAnillo) : ""].filter(Boolean).join(" · ");
@@ -1335,8 +1338,9 @@ function generarReciboPDFBuffer(datos = {}) {
         listaChecklist.push({ nombre: "Fotografías del Paquete (Línea Basic)", ok: esEntregado(["Fotografías del Paquete (Línea Basic)", "Fotografías del Paquete"]) });
       }
       if (tipoPanoramica) {
-        const labelPano = "Panorámica con marco (" + tipoPanoramica + ")";
-        listaChecklist.push({ nombre: labelPano, ok: esEntregado([labelPano, "Panorámica con marco", "Panorámica"]) });
+        const detPanoChk = (tipoPanoramica === "Con Escultura" && especialidadEscultura) ? (" - " + especialidadEscultura) : "";
+        const labelPano = "Panorámica con marco (" + tipoPanoramica + detPanoChk + ")";
+        listaChecklist.push({ nombre: labelPano, ok: esEntregado([labelPano, "Panorámica con marco (" + tipoPanoramica + ")", "Panorámica con marco", "Panorámica"]) });
       }
       if (!esBasic && eleccionEspecial && eleccionEspecial !== "Sin regalía") {
         const detAnilloChk = [tallaAnillo ? ("No. " + tallaAnillo) : "", modeloAnillo ? ("Modelo: " + modeloAnillo) : ""].filter(Boolean).join(" · ");

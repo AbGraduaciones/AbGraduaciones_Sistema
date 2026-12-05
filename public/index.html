@@ -3351,6 +3351,14 @@
       actualizarPrecioModeloModal();
     }
 
+    function cambiarPanoramicaAlumnoModal() {
+      cambiarEleccionAlumnoModal();
+    }
+
+    function alCambiarPanoramicaSaldoModal() {
+      alCambiarEleccionSaldoModal();
+    }
+
     function alCambiarEleccionSaldoModal() {
       const sel = document.getElementById('selectEleccionSaldoModal');
       const val = sel ? sel.value : '';
@@ -3364,9 +3372,10 @@
           wrap.classList.add('hidden');
         }
       }
+      const panoSaldoVal = document.getElementById('selectTipoPanoramicaSaldoModal')?.value || '';
       const wrapEsc = document.getElementById('wrapEspecialidadEsculturaSaldoModal');
       if (wrapEsc) {
-        const conEsc = (val === 'Personalizador' || val === 'Ambos (Anillo + Personalizador)');
+        const conEsc = (panoSaldoVal === 'Con Escultura' || val === 'Personalizador' || val === 'Ambos (Anillo + Personalizador)');
         wrapEsc.classList.toggle('hidden', !conEsc);
         const inpEsc = document.getElementById('inputEspecialidadEsculturaSaldoModal');
         if (inpEsc && !conEsc) inpEsc.value = '';
@@ -3559,9 +3568,10 @@
         const inpModAlu = document.getElementById('inputModeloAnilloAlumnoModal');
         if (inpModAlu && !conAnilloAlu) inpModAlu.value = '';
       }
+      const panoAluVal = document.getElementById('selectTipoPanoramicaAlumnoModal')?.value || '';
       const wrapEspEscAlu = document.getElementById('wrapperEspecialidadEsculturaAlumnoModal');
       if (wrapEspEscAlu) {
-        const conEscAlu = (eleccion === 'Personalizador' || eleccion === 'Ambos (Anillo + Personalizador)');
+        const conEscAlu = (panoAluVal === 'Con Escultura' || eleccion === 'Personalizador' || eleccion === 'Ambos (Anillo + Personalizador)');
         wrapEspEscAlu.classList.toggle('hidden', !conEscAlu);
         const inpEscAlu = document.getElementById('inputEspecialidadEsculturaAlumnoModal');
         if (inpEscAlu && !conEscAlu) inpEscAlu.value = '';
@@ -3716,7 +3726,7 @@
               <span class="text-xs font-bold text-indigo-950">💵 Cargo adicional por 2da regalía ($):</span>
               <input type="number" id="inputCargoExtraSaldoModal" min="0" step="10" value="${Number(datos.cargoExtraRegalia) > 0 ? Number(datos.cargoExtraRegalia) : 1700}" oninput="actualizarPrecioModeloModal()" onchange="actualizarPrecioModeloModal()" class="w-28 p-2 bg-white border border-indigo-400 rounded-lg text-right font-extrabold text-indigo-900 text-sm outline-none">
             </div>
-            <div id="wrapEspecialidadEsculturaSaldoModal" class="${(datos.eleccionEspecial === 'Personalizador' || datos.eleccionEspecial === 'Ambos (Anillo + Personalizador)') ? '' : 'hidden'} pt-1">
+            <div id="wrapEspecialidadEsculturaSaldoModal" class="${(datos.tipoPanoramica === 'Con Escultura' || datos.eleccionEspecial === 'Personalizador' || datos.eleccionEspecial === 'Ambos (Anillo + Personalizador)') ? '' : 'hidden'} pt-1">
               <label class="block text-[11px] font-extrabold uppercase text-indigo-950 mb-1">🗿 Especialidad Escultura / Personalizador</label>
               <input type="text" id="inputEspecialidadEsculturaSaldoModal" value="${datos.especialidadEscultura || ''}" placeholder="Ej: Medicina, Arquitectura, Derecho..." class="w-full p-2 bg-white border border-indigo-300 rounded-lg text-xs font-bold text-slate-800 outline-none focus:border-indigo-600">
             </div>
@@ -3894,7 +3904,7 @@
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                   <div>
                     <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">🖼️ Panorámica</label>
-                    <select id="selectTipoPanoramicaAlumnoModal" class="w-full p-2 bg-white border border-slate-200 rounded-xl text-xs font-semibold outline-none focus:border-blue-600">
+                    <select id="selectTipoPanoramicaAlumnoModal" onchange="cambiarPanoramicaAlumnoModal()" class="w-full p-2 bg-white border border-slate-200 rounded-xl text-xs font-semibold outline-none focus:border-blue-600">
                       <option value="">Sin especificar</option>
                       <option value="Con Placa">🏅 Con Placa</option>
                       <option value="Con Escultura">🗿 Con Escultura</option>
@@ -4094,7 +4104,8 @@
               const elecVal = esPaqueteBasic(linea) ? '' : (selElecSave.value || '');
               saldos[idxEncontrado].eleccionEspecial = elecVal;
               saldos[idxEncontrado].cargoExtraRegalia = (elecVal === 'Ambos (Anillo + Personalizador)') ? (Number(inpCargoSave && inpCargoSave.value) || 0) : 0;
-              saldos[idxEncontrado].especialidadEscultura = (elecVal === 'Personalizador' || elecVal === 'Ambos (Anillo + Personalizador)') ? (inpEscSave ? inpEscSave.value.trim() : '') : '';
+              const panoSaveVal = document.getElementById('selectTipoPanoramicaSaldoModal')?.value || saldos[idxEncontrado].tipoPanoramica || '';
+              saldos[idxEncontrado].especialidadEscultura = (panoSaveVal === 'Con Escultura' || elecVal === 'Personalizador' || elecVal === 'Ambos (Anillo + Personalizador)') ? (inpEscSave ? inpEscSave.value.trim() : '') : '';
               saldos[idxEncontrado].modeloAnillo = (elecVal === 'Anillo de Plata 925' || elecVal === 'Ambos (Anillo + Personalizador)') ? (inpModAnilloSave ? inpModAnilloSave.value.trim() : '') : '';
             }
           } else {
@@ -4264,7 +4275,7 @@
                   tallaCamisa: tallaCamisaNueva,
                   tallaAnillo: tallaAnilloNueva,
                   modeloAnillo: (esBasicNuevo || ['Sin regalía', 'Personalizador'].includes(eleccionNueva)) ? '' : (document.getElementById('inputModeloAnilloAlumnoModal')?.value.trim() || ''),
-                  especialidadEscultura: (esBasicNuevo || !['Personalizador', 'Ambos (Anillo + Personalizador)'].includes(eleccionNueva)) ? '' : (document.getElementById('inputEspecialidadEsculturaAlumnoModal')?.value.trim() || ''),
+                  especialidadEscultura: (tipoPanoramicaNueva === 'Con Escultura' || (!esBasicNuevo && ['Personalizador', 'Ambos (Anillo + Personalizador)'].includes(eleccionNueva))) ? (document.getElementById('inputEspecialidadEsculturaAlumnoModal')?.value.trim() || '') : '',
                   esContadoEfectivo: esContado,
                   grupoId: grupoIdAsignado,
                   grupoNombre: gObj ? gObj.nombre : ''
@@ -4913,9 +4924,10 @@
           if (sinAnilloAdmin) inpModAnilloAdmin.value = '';
         }
       }
+      const panoAdminVal = document.getElementById('selectTipoPanoramicaAdmin')?.value || '';
       const contEscultura = document.getElementById('contenedorEspecialidadEsculturaAdmin');
       if (contEscultura) {
-        const conEsculturaAdmin = (eleccion === 'Personalizador' || eleccion === 'Ambos (Anillo + Personalizador)');
+        const conEsculturaAdmin = (panoAdminVal === 'Con Escultura' || eleccion === 'Personalizador' || eleccion === 'Ambos (Anillo + Personalizador)');
         contEscultura.classList.toggle('hidden', !conEsculturaAdmin);
         const inpEscAdmin = document.getElementById('inputEspecialidadEsculturaAdmin');
         if (inpEscAdmin && !conEsculturaAdmin) inpEscAdmin.value = '';
@@ -5003,9 +5015,12 @@
       const inpModAnilloEl = document.getElementById('inputModeloAnilloAdmin');
       const inpEsculturaEl = document.getElementById('inputEspecialidadEsculturaAdmin');
       const sinAnilloNow = ['Sin regalía', 'Personalizador'].includes(saldoObj.eleccionEspecial || '');
-      const conEsculturaNow = ['Personalizador', 'Ambos (Anillo + Personalizador)'].includes(saldoObj.eleccionEspecial || '');
+      const panoAhora = selectPanoEl ? selectPanoEl.value : "";
+      const conEsculturaNow = (panoAhora === 'Con Escultura' || ['Personalizador', 'Ambos (Anillo + Personalizador)'].includes(saldoObj.eleccionEspecial || ''));
+      const contEscAdminEl = document.getElementById('contenedorEspecialidadEsculturaAdmin');
+      if (contEscAdminEl) contEscAdminEl.classList.toggle('hidden', !conEsculturaNow);
 
-      saldoObj.tipoPanoramica = selectPanoEl ? selectPanoEl.value : "";
+      saldoObj.tipoPanoramica = panoAhora;
       saldoObj.tallaCamisa = selectCamisaEl ? selectCamisaEl.value : "";
       saldoObj.tallaAnillo = sinAnilloNow ? "" : (selectAnilloEl ? selectAnilloEl.value : "");
       saldoObj.modeloAnillo = sinAnilloNow ? "" : (inpModAnilloEl ? inpModAnilloEl.value.trim() : "");
@@ -5374,7 +5389,8 @@
 
         let textoMaterialPdf = mat;
         if (mat === "Panorámica con marco" && (saldoObj.tipoPanoramica || colorElegidoRecibo)) {
-          const detPano = [saldoObj.tipoPanoramica, colorElegidoRecibo ? `Color: ${colorElegidoRecibo}` : ''].filter(Boolean).join(' · ');
+          const panoConEsp = (saldoObj.tipoPanoramica === 'Con Escultura' && saldoObj.especialidadEscultura) ? `Con Escultura (${saldoObj.especialidadEscultura})` : saldoObj.tipoPanoramica;
+          const detPano = [panoConEsp, colorElegidoRecibo ? `Color: ${colorElegidoRecibo}` : ''].filter(Boolean).join(' · ');
           textoMaterialPdf += ` (${detPano})`;
         } else if (mat === "Anillo de Plata 925" && !['Sin regalía', 'Personalizador'].includes(saldoObj.eleccionEspecial || '')) {
           const detAnPdf = [saldoObj.tallaAnillo ? `No. ${saldoObj.tallaAnillo}` : '', saldoObj.modeloAnillo ? `Modelo: ${saldoObj.modeloAnillo}` : ''].filter(Boolean).join(' · ');
@@ -6199,7 +6215,7 @@
           ].filter(Boolean).join(' · ');
           if (detAnRep) detallesExtra.push(`Anillo: ${detAnRep}`);
         }
-        if (saldoObj.especialidadEscultura && ['Personalizador', 'Ambos (Anillo + Personalizador)'].includes(saldoObj.eleccionEspecial || '')) {
+        if (saldoObj.especialidadEscultura && (saldoObj.tipoPanoramica === 'Con Escultura' || ['Personalizador', 'Ambos (Anillo + Personalizador)'].includes(saldoObj.eleccionEspecial || ''))) {
           detallesExtra.push(`Escultura: ${saldoObj.especialidadEscultura}`);
         }
         if ((saldoObj.incluyeCamisa || saldoObj.tallaCamisa) && saldoObj.tallaCamisa !== '-') detallesExtra.push(`Camisa: ${saldoObj.tallaCamisa || 'Sí'}`);
