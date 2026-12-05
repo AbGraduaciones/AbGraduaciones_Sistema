@@ -5423,11 +5423,22 @@
         const lineasExtras = [];
         if (saldoObj.extraFotoAgradecimiento) {
           const pFoto = Number(saldoObj.precioFotoAgradecimiento) || 0;
-          lineasExtras.push(`🖼️ Extra: Foto de agradecimiento con marco${pFoto > 0 ? ` (+$${pFoto.toLocaleString()} MXN)` : ''}`);
+          const mExF = saldoObj.extraModeloAgradecimiento === 'Personalizado'
+            ? ('Personalizado' + (saldoObj.extraTextoAgradecimientoPersonalizado ? (': ' + saldoObj.extraTextoAgradecimientoPersonalizado) : ''))
+            : (saldoObj.extraModeloAgradecimiento ? ('Modelo ' + saldoObj.extraModeloAgradecimiento) : '');
+          const dExF = saldoObj.extraDirigidoAgradecimiento ? ('Dirigido a: ' + saldoObj.extraDirigidoAgradecimiento) : '';
+          const cExF = saldoObj.extraMarcoAgradecimiento
+            ? ('Moldura cambiada: ' + saldoObj.extraMarcoAgradecimiento + (saldoObj.extraColorMarcoAgradecimiento ? (' - ' + saldoObj.extraColorMarcoAgradecimiento) : ''))
+            : 'Moldura: Misma del paquete';
+          const detExFHtml = [mExF, dExF, cExF].filter(Boolean).join(' · ');
+          lineasExtras.push(`🖼️ Extra: Foto de agradecimiento con marco (${detExFHtml})${pFoto > 0 ? ` (+${pFoto.toLocaleString()} MXN)` : ''}`);
         }
         if (saldoObj.extraDiplomaMarco) {
           const pDip = Number(saldoObj.precioDiplomaMarco) || 0;
-          lineasExtras.push(`📜 Extra: Diploma con marco${pDip > 0 ? ` (+$${pDip.toLocaleString()} MXN)` : ''}`);
+          const cExD = saldoObj.extraMarcoDiploma
+            ? ('Moldura cambiada: ' + saldoObj.extraMarcoDiploma + (saldoObj.extraColorMarcoDiploma ? (' - ' + saldoObj.extraColorMarcoDiploma) : ''))
+            : 'Moldura: Misma del paquete';
+          lineasExtras.push(`📜 Extra: Diploma con marco (${cExD})${pDip > 0 ? ` (+${pDip.toLocaleString()} MXN)` : ''}`);
         }
         if (lineasExtras.length > 0) {
           avisoExtras.innerHTML = lineasExtras.join('<br>');
@@ -5540,8 +5551,32 @@
         if (saldoObj.incluyePlayera) itemsRealesCuenta.push({ label: 'Playera personalizada' + (saldoObj.tallaPlayera ? ` (Talla ${saldoObj.tallaPlayera})` : ''), keys: ['Playera personalizada'] });
         if (saldoObj.incluyeCasco) itemsRealesCuenta.push({ label: 'Casco personalizado' + (saldoObj.tallaCasco && saldoObj.tallaCasco !== 'ESTANDAR' ? ` (Talla ${saldoObj.tallaCasco})` : ''), keys: ['Casco personalizado'] });
       }
-      if (saldoObj.extraFotoAgradecimiento) itemsRealesCuenta.push({ label: 'Foto de agradecimiento con marco (Adicional)', keys: ['Foto de agradecimiento con marco'] });
-      if (saldoObj.extraDiplomaMarco) itemsRealesCuenta.push({ label: 'Diploma con marco (Adicional)', keys: ['Diploma con marco adicional', 'Diploma con marco'] });
+      if (saldoObj.modeloAgradecimiento || saldoObj.dirigidoAgradecimiento) {
+        const mAgrPkg = saldoObj.modeloAgradecimiento === 'Personalizado'
+          ? ('Personalizado' + (saldoObj.textoAgradecimientoPersonalizado ? (': ' + saldoObj.textoAgradecimientoPersonalizado) : ''))
+          : (saldoObj.modeloAgradecimiento ? ('Modelo ' + saldoObj.modeloAgradecimiento) : '');
+        const dAgrPkg = saldoObj.dirigidoAgradecimiento ? ('Dirigido a: ' + saldoObj.dirigidoAgradecimiento) : '';
+        const lblAgrPkg = 'Foto agradecimiento con marco (' + [mAgrPkg, dAgrPkg].filter(Boolean).join(' · ') + ')';
+        itemsRealesCuenta.push({ label: lblAgrPkg, keys: [lblAgrPkg, 'Foto agradecimiento con marco'] });
+      }
+      if (saldoObj.extraFotoAgradecimiento) {
+        const mExF2 = saldoObj.extraModeloAgradecimiento === 'Personalizado'
+          ? ('Personalizado' + (saldoObj.extraTextoAgradecimientoPersonalizado ? (': ' + saldoObj.extraTextoAgradecimientoPersonalizado) : ''))
+          : (saldoObj.extraModeloAgradecimiento ? ('Modelo ' + saldoObj.extraModeloAgradecimiento) : '');
+        const dExF2 = saldoObj.extraDirigidoAgradecimiento ? ('Dirigido a: ' + saldoObj.extraDirigidoAgradecimiento) : '';
+        const cExF2 = saldoObj.extraMarcoAgradecimiento
+          ? ('Moldura cambiada: ' + saldoObj.extraMarcoAgradecimiento + (saldoObj.extraColorMarcoAgradecimiento ? (' - ' + saldoObj.extraColorMarcoAgradecimiento) : ''))
+          : 'Moldura: Misma del paquete';
+        const lblExF2 = 'Foto de agradecimiento con marco (Adicional) (' + [mExF2, dExF2, cExF2].filter(Boolean).join(' · ') + ')';
+        itemsRealesCuenta.push({ label: lblExF2, keys: [lblExF2, 'Foto de agradecimiento con marco (Adicional)', 'Foto de agradecimiento con marco'] });
+      }
+      if (saldoObj.extraDiplomaMarco) {
+        const cExD2 = saldoObj.extraMarcoDiploma
+          ? ('Moldura cambiada: ' + saldoObj.extraMarcoDiploma + (saldoObj.extraColorMarcoDiploma ? (' - ' + saldoObj.extraColorMarcoDiploma) : ''))
+          : 'Moldura: Misma del paquete';
+        const lblExD2 = 'Diploma con marco (Adicional) (' + cExD2 + ')';
+        itemsRealesCuenta.push({ label: lblExD2, keys: [lblExD2, 'Diploma con marco (Adicional)', 'Diploma con marco adicional', 'Diploma con marco'] });
+      }
 
       itemsRealesCuenta.forEach(it => {
         const ok = it.keys.some(k => !!entregasObj[k]) || !!entregasObj[it.label];
@@ -8372,8 +8407,11 @@
             }
             if (!target) target = bodyObj.saldos[bodyObj.saldos.length - 1];
             if (target) {
-              Object.assign(target, leerBloque(prefVis));
-              config.body = JSON.stringify(bodyObj);
+              var leidoModal = leerBloque(prefVis);
+              if (leidoModal && Object.keys(leidoModal).length > 0 && (leidoModal.extraFotoAgradecimiento || leidoModal.extraDiplomaMarco || leidoModal.modeloAgradecimiento || leidoModal.dirigidoAgradecimiento || leidoModal.incluyeCamisa || leidoModal.incluyeBata || leidoModal.incluyePlayera || leidoModal.incluyeCasco)) {
+                Object.assign(target, leidoModal);
+                config.body = JSON.stringify(bodyObj);
+              }
             }
           }
         } catch (err) {}

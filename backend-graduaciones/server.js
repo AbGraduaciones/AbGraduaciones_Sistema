@@ -1377,8 +1377,22 @@ function generarReciboPDFBuffer(datos = {}) {
         doc.moveDown(0.5);
         doc.fillColor("#1e3a8a").fontSize(10).text("EXTRAS ADICIONALES CONTRATADOS:");
         doc.fillColor("#334155").fontSize(10);
-        if (extraFotoAgradecimiento) doc.text("• Foto de agradecimiento con marco (Adicional)");
-        if (extraDiplomaMarco) doc.text("• Diploma con marco (Adicional)");
+        if (extraFotoAgradecimiento) {
+          const _mExF1 = extraModeloAgradecimiento === "Personalizado"
+            ? ("Personalizado" + (extraTextoAgradecimientoPersonalizado ? (": " + extraTextoAgradecimientoPersonalizado) : ""))
+            : (extraModeloAgradecimiento ? ("Modelo " + extraModeloAgradecimiento) : "");
+          const _dExF1 = extraDirigidoAgradecimiento ? ("Dirigido a: " + extraDirigidoAgradecimiento) : "";
+          const _cExF1 = extraMarcoAgradecimiento
+            ? ("Moldura cambiada: " + extraMarcoAgradecimiento + (extraColorMarcoAgradecimiento ? (" - " + extraColorMarcoAgradecimiento) : ""))
+            : "Moldura: Misma del paquete";
+          doc.text("• Foto de agradecimiento con marco (Adicional) (" + [_mExF1, _dExF1, _cExF1].filter(Boolean).join(" · ") + ")");
+        }
+        if (extraDiplomaMarco) {
+          const _cExD1 = extraMarcoDiploma
+            ? ("Moldura cambiada: " + extraMarcoDiploma + (extraColorMarcoDiploma ? (" - " + extraColorMarcoDiploma) : ""))
+            : "Moldura: Misma del paquete";
+          doc.text("• Diploma con marco (Adicional) (" + _cExD1 + ")");
+        }
       }
 
       doc.moveDown(1.5);
