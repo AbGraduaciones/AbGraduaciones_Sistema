@@ -3808,6 +3808,20 @@
               <input type="text" id="inputModeloAnilloSaldoModal" value="${datos.modeloAnillo || ''}" placeholder="Ej: Clásico Oro/Plata, Sello, Modelo #..." class="w-full p-2 bg-white border border-indigo-300 rounded-lg text-xs font-bold text-slate-800 outline-none focus:border-indigo-600">
             </div>
           </div>
+              <div id="wrapperObsequioCalendaSaldoModal" class="${/calenda/i.test((datos.linea || '') + ' ' + (datos.modelo || '')) ? '' : 'hidden'} p-2.5 bg-amber-50/80 border border-amber-200 rounded-xl space-y-2">
+                <div>
+                  <label class="block text-[11px] font-extrabold uppercase text-amber-950 mb-1">🍻 Obsequio de Calenda (Charola o cambio)</label>
+                  <select id="selectObsequioCalendaSaldoModal" onchange="cambiarSelectObsequioCalenda('SaldoModal')" class="w-full p-2 bg-white border border-amber-300 rounded-xl text-xs font-bold text-slate-800 outline-none focus:border-amber-600">
+                    <option value="Charola de cerveza" ${!datos.obsequioCalenda || datos.obsequioCalenda === 'Charola de cerveza' ? 'selected' : ''}>🍺 Charola de cerveza (incluida)</option>
+                    <option value="Termo" ${datos.obsequioCalenda === 'Termo' ? 'selected' : ''}>🥤 Termo (en lugar de charola)</option>
+                    <option value="Botella sin alcohol" ${datos.obsequioCalenda === 'Botella sin alcohol' ? 'selected' : ''}>🍾 Botella sin alcohol (en lugar de charola)</option>
+                    <option value="OTRO" ${datos.obsequioCalenda && !['Charola de cerveza', 'Termo', 'Botella sin alcohol'].includes(datos.obsequioCalenda) ? 'selected' : ''}>🎁 Otro artículo (especificar...)</option>
+                  </select>
+                </div>
+                <div id="wrapperObsequioCalendaOtroSaldoModal" class="${datos.obsequioCalenda && !['Charola de cerveza', 'Termo', 'Botella sin alcohol'].includes(datos.obsequioCalenda) ? '' : 'hidden'}">
+                  <input type="text" id="inputObsequioCalendaOtroSaldoModal" value="${datos.obsequioCalenda && !['Charola de cerveza', 'Termo', 'Botella sin alcohol'].includes(datos.obsequioCalenda) ? datos.obsequioCalenda : ''}" placeholder="Ej: Vaso térmico, Six de refrescos..." class="w-full p-2 bg-white border border-amber-300 rounded-lg text-xs font-bold text-slate-800 outline-none focus:border-amber-600">
+                </div>
+              </div>
 
           <div class="p-3 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center justify-between">
             <label class="flex items-center gap-3 cursor-pointer">
@@ -4198,6 +4212,7 @@
               const panoSaveVal = document.getElementById('selectTipoPanoramicaSaldoModal')?.value || saldos[idxEncontrado].tipoPanoramica || '';
               saldos[idxEncontrado].especialidadEscultura = (panoSaveVal === 'Con Escultura' || elecVal === 'Personalizador' || elecVal === 'Ambos (Anillo + Personalizador)') ? (inpEscSave ? inpEscSave.value.trim() : '') : '';
               saldos[idxEncontrado].modeloAnillo = (elecVal === 'Anillo de Plata 925' || elecVal === 'Ambos (Anillo + Personalizador)') ? (inpModAnilloSave ? inpModAnilloSave.value.trim() : '') : '';
+      saldos[idxEncontrado].obsequioCalenda = leerValorObsequioCalenda('SaldoModal', (document.getElementById('selectLineaSaldoModal')?.value || '') + ' ' + modeloSel);
             }
           } else {
             saldos.push({ 
@@ -4503,6 +4518,7 @@
             montoTotal: montoTot,
             totalAbonado: abonadoTot,
             motivo: String(motivo).trim(),
+      obsequioCalenda: leerValorObsequioCalenda('AlumnoModal', (document.getElementById('inputLineaAlumnoModal')?.value || '') + ' ' + modeloNuevo),
             respaldoRegistro: { alumno: itemAlumno || null, saldo: itemSaldo || null }
           })
         });
@@ -6308,6 +6324,9 @@
         }
         if (saldoObj.especialidadEscultura && (saldoObj.tipoPanoramica === 'Con Escultura' || ['Personalizador', 'Ambos (Anillo + Personalizador)'].includes(saldoObj.eleccionEspecial || ''))) {
           detallesExtra.push(`Escultura: ${saldoObj.especialidadEscultura}`);
+      }
+      if (saldoObj.obsequioCalenda && saldoObj.obsequioCalenda !== 'Charola de cerveza') {
+        detallesExtra.push(`Calenda: ${saldoObj.obsequioCalenda} (a cambio de charola)`);
         }
         if ((saldoObj.incluyeCamisa || saldoObj.tallaCamisa) && saldoObj.tallaCamisa !== '-') detallesExtra.push(`Camisa: ${saldoObj.tallaCamisa || 'Sí'}`);
         if ((saldoObj.incluyeBata || saldoObj.tallaBata) && saldoObj.tallaBata !== '-') detallesExtra.push(`Bata: ${saldoObj.tallaBata || 'Sí'}`);
