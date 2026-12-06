@@ -4212,7 +4212,7 @@
               const panoSaveVal = document.getElementById('selectTipoPanoramicaSaldoModal')?.value || saldos[idxEncontrado].tipoPanoramica || '';
               saldos[idxEncontrado].especialidadEscultura = (panoSaveVal === 'Con Escultura' || elecVal === 'Personalizador' || elecVal === 'Ambos (Anillo + Personalizador)') ? (inpEscSave ? inpEscSave.value.trim() : '') : '';
               saldos[idxEncontrado].modeloAnillo = (elecVal === 'Anillo de Plata 925' || elecVal === 'Ambos (Anillo + Personalizador)') ? (inpModAnilloSave ? inpModAnilloSave.value.trim() : '') : '';
-      saldos[idxEncontrado].obsequioCalenda = leerValorObsequioCalenda('SaldoModal', (document.getElementById('selectLineaSaldoModal')?.value || '') + ' ' + modeloSel);
+      saldos[idxEncontrado].obsequioCalenda = leerValorObsequioCalenda('SaldoModal', paqueteCompleto);
             }
           } else {
             saldos.push({ 
