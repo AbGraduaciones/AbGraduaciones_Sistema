@@ -3493,6 +3493,7 @@
 
     function actualizarModelosAlumnoModal() {
       const lineaSel = document.getElementById('inputLineaAlumnoModal').value;
+      actualizarVisibilidadObsequioCalenda('AlumnoModal', lineaSel);
       const selectModelo = document.getElementById('inputModeloAlumnoModal');
       const inputMonto = document.getElementById('inputMontoAlumnoModal');
       const catalogoActivo = obtenerCatalogoPreciosActivo();
@@ -4384,6 +4385,7 @@
                   tallaCamisa: tallaCamisaNueva,
                   tallaAnillo: tallaAnilloNueva,
                   modeloAnillo: (esBasicNuevo || ['Sin regalía', 'Personalizador'].includes(eleccionNueva)) ? '' : (document.getElementById('inputModeloAnilloAlumnoModal')?.value.trim() || ''),
+                  obsequioCalenda: leerValorObsequioCalenda('AlumnoModal', linea + ' ' + modelo),
                   especialidadEscultura: (tipoPanoramicaNueva === 'Con Escultura' || (!esBasicNuevo && ['Personalizador', 'Ambos (Anillo + Personalizador)'].includes(eleccionNueva))) ? (document.getElementById('inputEspecialidadEsculturaAlumnoModal')?.value.trim() || '') : '',
                   esContadoEfectivo: esContado,
                   grupoId: grupoIdAsignado,
@@ -4521,7 +4523,6 @@
             montoTotal: montoTot,
             totalAbonado: abonadoTot,
             motivo: String(motivo).trim(),
-      obsequioCalenda: leerValorObsequioCalenda('AlumnoModal', (document.getElementById('inputLineaAlumnoModal')?.value || '') + ' ' + (document.getElementById('inputModeloAlumnoModal')?.value || '')),
             respaldoRegistro: { alumno: itemAlumno || null, saldo: itemSaldo || null }
           })
         });
