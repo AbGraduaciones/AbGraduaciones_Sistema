@@ -8309,7 +8309,7 @@
 
         var claveHid = esNuevo ? "NUEVO" : (reg ? String(reg.id || reg.alumno) : "SIN_REG");
         if (bloque && bloque.dataset.hid !== claveHid) {
-          hidratarBloque(prefix, reg);
+          hidratarBloque(prefix, esNuevo ? null : reg);
           bloque.dataset.hid = claveHid;
         }
       });
@@ -8340,8 +8340,12 @@
           }) || null;
           document.querySelectorAll("[id^='bloque-integrado-']").forEach(function (b) { delete b.dataset.hid; });
         }
-        if (txtBtn.includes("nuevo alumno")) {
+        if (txtBtn.includes("nuevo alumno") || txtBtn.includes("registrar alumno") || onclickBtn.includes("nuevo")) {
           alumnoEnEdicion = null;
+          document.querySelectorAll("[id^='bloque-integrado-']").forEach(function (b) {
+            delete b.dataset.hid;
+            try { hidratarBloque(b.id.replace("bloque-integrado-", ""), null); } catch (e) {}
+          });
           document.querySelectorAll("[id^='bloque-integrado-']").forEach(function (b) { delete b.dataset.hid; });
         }
 
