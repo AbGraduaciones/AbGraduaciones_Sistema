@@ -5520,11 +5520,12 @@
         if (esEspecial && !esAmbas && saldoObj.eleccionEspecial && saldoObj.eleccionEspecial !== mat) return;
 
         let textoMaterialPdf = mat;
-        if (mat === "Panorámica con marco" && (saldoObj.tipoPanoramica || colorElegidoRecibo)) {
+        const obsCalAlumno = String(saldoObj.obsequioCalenda || '').trim();
+        if (/charola de cerveza/i.test(mat) && obsCalAlumno && obsCalAlumno !== 'Charola de cerveza') {
+          textoMaterialPdf = `${obsCalAlumno} (a cambio de charola de cerveza)`;
+        } else if (mat === "Panorámica con marco" && (saldoObj.tipoPanoramica || colorElegidoRecibo)) {
           const panoConEsp = (saldoObj.tipoPanoramica === 'Con Escultura' && saldoObj.especialidadEscultura) ? `Con Escultura (${saldoObj.especialidadEscultura})` : saldoObj.tipoPanoramica;
-      const obsCalPdf = (saldoObj.obsequioCalenda && saldoObj.obsequioCalenda !== 'Charola de cerveza') ? `${saldoObj.obsequioCalenda} (a cambio de charola)` : '';
           const detPano = [panoConEsp, colorElegidoRecibo ? `Color: ${colorElegidoRecibo}` : ''].filter(Boolean).join(' · ');
-      if (obsCalPdf) itemsEntregaPdf.push(`Obsequio Calenda: ${obsCalPdf}`);
           textoMaterialPdf += ` (${detPano})`;
         } else if (mat === "Anillo de Plata 925" && !['Sin regalía', 'Personalizador'].includes(saldoObj.eleccionEspecial || '')) {
           const detAnPdf = [saldoObj.tallaAnillo ? `No. ${saldoObj.tallaAnillo}` : '', saldoObj.modeloAnillo ? `Modelo: ${saldoObj.modeloAnillo}` : ''].filter(Boolean).join(' · ');
@@ -5545,6 +5546,12 @@
 
       // Agregar prendas y extras adicionales reales de saldoObj
       const itemsRealesCuenta = [];
+      const obsCalReal = String(saldoObj.obsequioCalenda || '').trim();
+      const yaTieneCharolaEnLista = listaMaterialesPdf.some(m => /charola de cerveza/i.test(m));
+      if (!yaTieneCharolaEnLista && obsCalReal && obsCalReal !== 'Charola de cerveza') {
+        const lblCalPdf = `Obsequio Calenda: ${obsCalReal} (a cambio de charola de cerveza)`;
+        itemsRealesCuenta.push({ label: lblCalPdf, keys: [lblCalPdf, 'Obsequio Calenda', 'Charola de cerveza'] });
+      }
       if (!esBasicPdf) {
         if (saldoObj.incluyeCamisa) itemsRealesCuenta.push({ label: 'Camisa personalizada' + (saldoObj.tallaCamisa ? ` (Talla ${saldoObj.tallaCamisa})` : ''), keys: ['Camisa personalizada'] });
         if (saldoObj.incluyeBata) itemsRealesCuenta.push({ label: 'Bata personalizada' + (saldoObj.tallaBata ? ` (Talla ${saldoObj.tallaBata})` : ''), keys: ['Bata personalizada'] });
@@ -5825,7 +5832,7 @@
           </div>
         `;
       });
-      if (/calenda/i.test((saldoObj.linea || '') + ' ' + (saldoObj.modelo || '')) && saldoObj.obsequioCalenda && saldoObj.obsequioCalenda !== 'Charola de cerveza') {
+      if (/calenda/i.test((saldoObj.paquete || '') + ' ' + (saldoObj.linea || '') + ' ' + (saldoObj.modelo || '')) && saldoObj.obsequioCalenda && saldoObj.obsequioCalenda !== 'Charola de cerveza') {
         if (typeof listaBeneficiosHtml !== 'undefined') {
           listaBeneficiosHtml += `<li class="flex items-center gap-2 text-amber-900 font-bold bg-amber-50/80 px-2.5 py-1 rounded-lg border border-amber-200"><span>🍻</span><span>Obsequio Calenda: ${saldoObj.obsequioCalenda} (a cambio de charola de cerveza)</span></li>`;
         } else if (typeof itemsHtml !== 'undefined') {
@@ -9092,6 +9099,11 @@
       var paq = String(cta.paquete || "");
       var esBasic = /l[ií]nea\s*basic/i.test(paq);
       var lista = [];
+      var obsCalChk = String(cta.obsequioCalenda || "").trim();
+      if (obsCalChk && obsCalChk !== "Charola de cerveza") {
+        var lblCalChk = "Obsequio Calenda: " + obsCalChk + " (a cambio de charola de cerveza)";
+        lista.push({ nombre: lblCalChk, claves: [lblCalChk, "Obsequio Calenda", "Charola de cerveza"] });
+      }
 
       if (!esBasic) {
         var stCam = leerEstadoPrenda(cta, "camisa");
