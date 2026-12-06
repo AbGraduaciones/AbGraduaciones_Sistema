@@ -2799,7 +2799,9 @@ app.post('/api/ordenes-compra/preview-grupos', requireAuth, async (req, res) => 
           diasProduccion: provObj?.diasProduccionDefault || 15,
           categoria: reqItem.categoria,
           nombreInterno: reqItem.modeloInterno,
-          nombreProveedor: eq ? eq.nombreProveedor : reqItem.modeloInterno,
+          nombreProveedor: (eq && normClave(reqItem.modeloInterno) === normClave(reqItem.modeloBaseFallback))
+            ? eq.nombreProveedor
+            : reqItem.modeloInterno,
           colorProveedor: colorFinal,
           sinAlias: !eq,
           guardarAlias: false,
