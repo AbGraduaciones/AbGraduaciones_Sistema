@@ -1338,9 +1338,15 @@ function generarReciboPDFBuffer(datos = {}) {
         doc.text("• Panorámica con marco: " + tipoPanoramica + detPanoBackend);
       }
 
+      const detCalendaPdf = (obsequioCalenda && obsequioCalenda !== "Charola de cerveza")
+        ? (obsequioCalenda + " (a cambio de charola de cerveza)")
+        : "";
+      if (detCalendaPdf) {
+        doc.text("• Obsequio de Calenda: " + detCalendaPdf);
+      }
+
       if (!esBasic) {
         const detAnilloPdf = [tallaAnillo ? ("No. " + tallaAnillo) : "", modeloAnillo ? ("Modelo: " + modeloAnillo) : ""].filter(Boolean).join(" · ");
-  const detCalendaPdf = (obsequioCalenda && obsequioCalenda !== "Charola de cerveza") ? (obsequioCalenda + " (a cambio de charola)") : "";
         const detEsculturaPdf = especialidadEscultura ? (" (" + especialidadEscultura + ")") : "";
         if (eleccionEspecial === "Sin regalía") {
           doc.text("• Regalía Especial: El alumno optó por no recibir regalía");
@@ -1353,10 +1359,8 @@ function generarReciboPDFBuffer(datos = {}) {
             ? (detAnilloPdf ? (" (" + detAnilloPdf + ")") : "")
             : (eleccionEspecial.toLowerCase().includes("personalizador") ? detEsculturaPdf : "");
           doc.text("• Regalía Especial: " + eleccionEspecial + extraSel);
-        } else if (detCalendaPdf) {
-    detallesEntrega.push("Obsequio Calenda: " + detCalendaPdf);
-  }
-  if (detAnilloPdf) {
+        }
+        if (detAnilloPdf) {
           doc.text("• Anillo de Plata 925: " + detAnilloPdf);
         }
       }
@@ -1434,9 +1438,12 @@ function generarReciboPDFBuffer(datos = {}) {
         const labelPano = "Panorámica con marco (" + tipoPanoramica + detPanoChk + ")";
         listaChecklist.push({ nombre: labelPano, ok: esEntregado([labelPano, "Panorámica con marco (" + tipoPanoramica + ")", "Panorámica con marco", "Panorámica"]) });
       }
+      if (obsequioCalenda && obsequioCalenda !== "Charola de cerveza") {
+        const lblCalendaChk = obsequioCalenda + " (a cambio de charola de cerveza)";
+        listaChecklist.push({ nombre: lblCalendaChk, ok: esEntregado([lblCalendaChk, obsequioCalenda, "Obsequio Calenda"]) });
+      }
       if (!esBasic && eleccionEspecial && eleccionEspecial !== "Sin regalía") {
         const detAnilloChk = [tallaAnillo ? ("No. " + tallaAnillo) : "", modeloAnillo ? ("Modelo: " + modeloAnillo) : ""].filter(Boolean).join(" · ");
-  const detCalendaChk = (obsequioCalenda && obsequioCalenda !== "Charola de cerveza") ? (obsequioCalenda + " (a cambio de charola)") : "";
         const lblEsculturaChk = "Personalizador" + (especialidadEscultura ? (" (" + especialidadEscultura + ")") : "");
         if (eleccionEspecial === "Ambos (Anillo + Personalizador)") {
           const lblAnillo = "Anillo de Plata 925" + (detAnilloChk ? (" (" + detAnilloChk + ")") : "");
