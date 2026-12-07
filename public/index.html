@@ -3493,7 +3493,8 @@
 
     function actualizarModelosAlumnoModal() {
       const lineaSel = document.getElementById('inputLineaAlumnoModal').value;
-      actualizarVisibilidadObsequioCalenda('AlumnoModal', lineaSel);
+      const modeloPrevio = document.getElementById('inputModeloAlumnoModal')?.value || '';
+      actualizarVisibilidadObsequioCalenda('AlumnoModal', lineaSel + ' ' + modeloPrevio);
       const selectModelo = document.getElementById('inputModeloAlumnoModal');
       const inputMonto = document.getElementById('inputMontoAlumnoModal');
       const catalogoActivo = obtenerCatalogoPreciosActivo();
@@ -3604,13 +3605,15 @@
       if (!wrap) return;
       const tieneCalenda = paqueteIncluyeCalenda(nombrePaquete);
       wrap.classList.toggle('hidden', !tieneCalenda);
+      const sel = document.getElementById('selectObsequioCalenda' + prefix);
+      const inpOtro = document.getElementById('inputObsequioCalendaOtro' + prefix);
+      const wrapOtro = document.getElementById('wrapperObsequioCalendaOtro' + prefix);
       if (!tieneCalenda) {
-        const sel = document.getElementById('selectObsequioCalenda' + prefix);
-        const inpOtro = document.getElementById('inputObsequioCalendaOtro' + prefix);
-        const wrapOtro = document.getElementById('wrapperObsequioCalendaOtro' + prefix);
         if (sel) sel.value = 'Charola de cerveza';
         if (inpOtro) inpOtro.value = '';
         if (wrapOtro) wrapOtro.classList.add('hidden');
+      } else if (sel && wrapOtro) {
+        wrapOtro.classList.toggle('hidden', sel.value !== 'OTRO');
       }
     }
 
