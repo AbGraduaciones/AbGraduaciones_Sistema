@@ -7894,9 +7894,12 @@
       var selCorte = document.getElementById('selCorteCamisa_' + prefix);
       var selTalla = document.getElementById('selTallaCamisa_' + prefix);
       if (!selCorte || !selTalla) return;
-      var valActual = valorPreseleccionado !== undefined ? String(valorPreseleccionado || '').trim() : selTalla.value;
-      if (/^mujer\b/i.test(valActual)) selCorte.value = 'Mujer';
-      else if (/^hombre\b/i.test(valActual)) selCorte.value = 'Hombre';
+      var esCargaInicial = (valorPreseleccionado !== undefined);
+      var valActual = esCargaInicial ? String(valorPreseleccionado || '').trim() : String(selTalla.value || '').trim();
+      if (esCargaInicial) {
+        if (/^mujer\b/i.test(valActual)) selCorte.value = 'Mujer';
+        else if (/^hombre\b/i.test(valActual)) selCorte.value = 'Hombre';
+      }
       var corte = selCorte.value === 'Mujer' ? 'Mujer' : 'Hombre';
       var lista = window.TALLAS_CAMISA_HM[corte];
       var opts = '<option value="">Talla...</option>';
@@ -7904,11 +7907,19 @@
         var valCompleto = corte + ' ' + num;
         opts += '<option value="' + valCompleto + '">' + num + '</option>';
       });
-      if (valActual && !lista.some(function(n) { return (corte + ' ' + n).toLowerCase() === valActual.toLowerCase(); })) {
-        opts += '<option value="' + valActual + '">' + valActual + '</option>';
+      var numMatch = valActual.match(/(\d+)/);
+      var numSolo = numMatch ? numMatch[1] : '';
+      var valorDestino = '';
+      if (esCargaInicial && valActual) {
+        if (!lista.some(function(n) { return (corte + ' ' + n).toLowerCase() === valActual.toLowerCase(); })) {
+          opts += '<option value="' + valActual + '">' + valActual + '</option>';
+        }
+        valorDestino = valActual;
+      } else if (numSolo && lista.indexOf(numSolo) !== -1) {
+        valorDestino = corte + ' ' + numSolo;
       }
       selTalla.innerHTML = opts;
-      if (valActual) selTalla.value = valActual;
+      selTalla.value = valorDestino;
     };
     window.toggleCamisaPrenda = function(prefix, checked) {
       var selCorte = document.getElementById('selCorteCamisa_' + prefix);
