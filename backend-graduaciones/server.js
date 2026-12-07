@@ -1053,6 +1053,27 @@ app.delete('/api/saldos/:id', requireAuth, requireAdmin, async (req, res) => {
           filtrosPago.push({ alumno: new RegExp('^' + esc + '$', 'i') });
         }
         await Pago.deleteMany({ $or: filtrosPago });
+        const filtrosCli = [];
+        if (cDel.cliente && mongoose.Types.ObjectId.isValid(String(cDel.cliente))) {
+          filtrosCli.push({ _id: new mongoose.Types.ObjectId(String(cDel.cliente)) });
+        }
+        if (cDel.cliente) filtrosCli.push({ id: String(cDel.cliente) });
+        if (cDel.alumno && String(cDel.alumno).trim()) {
+          const escCli = String(cDel.alumno).trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+          filtrosCli.push({ nombre: new RegExp("^" + escCli + "$", "i") });
+        }
+        if (filtrosCli.length > 0) {
+          const orCtas = [];
+          if (cDel.cliente) orCtas.push({ cliente: String(cDel.cliente) });
+          if (cDel.alumno && String(cDel.alumno).trim()) {
+            const escA = String(cDel.alumno).trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+            orCtas.push({ alumno: new RegExp("^" + escA + "$", "i") });
+          }
+          const otrasCtas = orCtas.length > 0 ? await Cuenta.countDocuments({ $or: orCtas }) : 0;
+          if (otrasCtas === 0) {
+            await Cliente.deleteMany({ $or: filtrosCli });
+          }
+        }
       }
       await sincronizarMemoriaDesdeBD();
     } else {
@@ -1098,6 +1119,27 @@ app.delete('/api/alumnos/:id', requireAuth, async (req, res) => {
           if (cc.id) filtrosPago.push({ cuenta: String(cc.id) });
         }
         await Pago.deleteMany({ $or: filtrosPago });
+        const filtrosCli = [];
+        if (cDel.cliente && mongoose.Types.ObjectId.isValid(String(cDel.cliente))) {
+          filtrosCli.push({ _id: new mongoose.Types.ObjectId(String(cDel.cliente)) });
+        }
+        if (cDel.cliente) filtrosCli.push({ id: String(cDel.cliente) });
+        if (cDel.alumno && String(cDel.alumno).trim()) {
+          const escCli = String(cDel.alumno).trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+          filtrosCli.push({ nombre: new RegExp("^" + escCli + "$", "i") });
+        }
+        if (filtrosCli.length > 0) {
+          const orCtas = [];
+          if (cDel.cliente) orCtas.push({ cliente: String(cDel.cliente) });
+          if (cDel.alumno && String(cDel.alumno).trim()) {
+            const escA = String(cDel.alumno).trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+            orCtas.push({ alumno: new RegExp("^" + escA + "$", "i") });
+          }
+          const otrasCtas = orCtas.length > 0 ? await Cuenta.countDocuments({ $or: orCtas }) : 0;
+          if (otrasCtas === 0) {
+            await Cliente.deleteMany({ $or: filtrosCli });
+          }
+        }
       }
       await sincronizarMemoriaDesdeBD();
     } else {
