@@ -5557,10 +5557,13 @@
 
       // Agregar prendas y extras adicionales reales de saldoObj
       const itemsRealesCuenta = [];
-      const obsCalReal = String(saldoObj.obsequioCalenda || '').trim();
+      const esPaqueteConCalendaPdf = /calenda/i.test((saldoObj.paquete || '') + ' ' + (saldoObj.linea || '') + ' ' + (saldoObj.modelo || ''));
+      const obsCalReal = String(saldoObj.obsequioCalenda || '').trim() || (esPaqueteConCalendaPdf ? 'Charola de cerveza' : '');
       const yaTieneCharolaEnLista = listaMaterialesPdf.some(m => /charola de cerveza/i.test(m));
-      if (!yaTieneCharolaEnLista && obsCalReal && obsCalReal !== 'Charola de cerveza') {
-        const lblCalPdf = `Obsequio Calenda: ${obsCalReal} (a cambio de charola de cerveza)`;
+      if (!yaTieneCharolaEnLista && obsCalReal) {
+        const lblCalPdf = obsCalReal.toLowerCase() === 'charola de cerveza'
+          ? 'Obsequio Calenda: Charola de cerveza'
+          : `Obsequio Calenda: ${obsCalReal} (a cambio de charola de cerveza)`;
         itemsRealesCuenta.push({ label: lblCalPdf, keys: [lblCalPdf, 'Obsequio Calenda', 'Charola de cerveza'] });
       }
       if (!esBasicPdf) {
@@ -5843,11 +5846,15 @@
           </div>
         `;
       });
-      if (/calenda/i.test((saldoObj.paquete || '') + ' ' + (saldoObj.linea || '') + ' ' + (saldoObj.modelo || '')) && saldoObj.obsequioCalenda && saldoObj.obsequioCalenda !== 'Charola de cerveza') {
+      if (/calenda/i.test((saldoObj.paquete || '') + ' ' + (saldoObj.linea || '') + ' ' + (saldoObj.modelo || ''))) {
+        const obsCalFicha = String(saldoObj.obsequioCalenda || '').trim() || 'Charola de cerveza';
+        const txtCalFicha = obsCalFicha.toLowerCase() === 'charola de cerveza'
+          ? 'Obsequio Calenda: Charola de cerveza'
+          : `Obsequio Calenda: ${obsCalFicha} (a cambio de charola de cerveza)`;
         if (typeof listaBeneficiosHtml !== 'undefined') {
-          listaBeneficiosHtml += `<li class="flex items-center gap-2 text-amber-900 font-bold bg-amber-50/80 px-2.5 py-1 rounded-lg border border-amber-200"><span>🍻</span><span>Obsequio Calenda: ${saldoObj.obsequioCalenda} (a cambio de charola de cerveza)</span></li>`;
+          listaBeneficiosHtml += `<li class="flex items-center gap-2 text-amber-900 font-bold bg-amber-50/80 px-2.5 py-1 rounded-lg border border-amber-200"><span>🍻</span><span>${txtCalFicha}</span></li>`;
         } else if (typeof itemsHtml !== 'undefined') {
-          itemsHtml += `<li class="flex items-center gap-2 text-amber-900 font-bold bg-amber-50/80 px-2.5 py-1 rounded-lg border border-amber-200"><span>🍻</span><span>Obsequio Calenda: ${saldoObj.obsequioCalenda} (a cambio de charola de cerveza)</span></li>`;
+          itemsHtml += `<li class="flex items-center gap-2 text-amber-900 font-bold bg-amber-50/80 px-2.5 py-1 rounded-lg border border-amber-200"><span>🍻</span><span>${txtCalFicha}</span></li>`;
         }
       }
 
@@ -6402,8 +6409,11 @@
         if (llevaEscRep) {
           detallesExtra.push(saldoObj.especialidadEscultura ? `Escultura: ${saldoObj.especialidadEscultura}` : 'Con Escultura');
         }
-      if (saldoObj.obsequioCalenda && saldoObj.obsequioCalenda !== 'Charola de cerveza') {
-        detallesExtra.push(`Calenda: ${saldoObj.obsequioCalenda} (a cambio de charola)`);
+      if (/calenda/i.test((saldoObj.paquete || '') + ' ' + (saldoObj.linea || '') + ' ' + (saldoObj.modelo || ''))) {
+          const obsCalTabla = String(saldoObj.obsequioCalenda || '').trim() || 'Charola de cerveza';
+          detallesExtra.push(obsCalTabla.toLowerCase() === 'charola de cerveza'
+            ? 'Calenda: Charola de cerveza'
+            : `Calenda: ${obsCalTabla} (a cambio de charola)`);
         }
         if ((saldoObj.incluyeCamisa || saldoObj.tallaCamisa) && saldoObj.tallaCamisa !== '-') detallesExtra.push(`Camisa: ${saldoObj.tallaCamisa || 'Sí'}`);
         if ((saldoObj.incluyeBata || saldoObj.tallaBata) && saldoObj.tallaBata !== '-') detallesExtra.push(`Bata: ${saldoObj.tallaBata || 'Sí'}`);
@@ -9110,9 +9120,12 @@
       var paq = String(cta.paquete || "");
       var esBasic = /l[ií]nea\s*basic/i.test(paq);
       var lista = [];
-      var obsCalChk = String(cta.obsequioCalenda || "").trim();
-      if (obsCalChk && obsCalChk !== "Charola de cerveza") {
-        var lblCalChk = "Obsequio Calenda: " + obsCalChk + " (a cambio de charola de cerveza)";
+      var esCalendaChk = /calenda/i.test(paq);
+      var obsCalChk = String(cta.obsequioCalenda || "").trim() || (esCalendaChk ? "Charola de cerveza" : "");
+      if (obsCalChk) {
+        var lblCalChk = obsCalChk.toLowerCase() === "charola de cerveza"
+          ? "Obsequio Calenda: Charola de cerveza"
+          : "Obsequio Calenda: " + obsCalChk + " (a cambio de charola de cerveza)";
         lista.push({ nombre: lblCalChk, claves: [lblCalChk, "Obsequio Calenda", "Charola de cerveza"] });
       }
 
