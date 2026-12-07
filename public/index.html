@@ -3391,9 +3391,9 @@
     }
 
     function actualizarPrecioModeloModal() {
-      const selLinEdit = document.getElementById('selectLineaSaldoModal')?.value || '';
-      const selModEdit = document.getElementById('selectModeloSaldoModal')?.value || '';
-      poblarObsequioCalenda('SaldoModal', (datos.paquete || '') + ' ' + selLinEdit + ' ' + selModEdit, datos.obsequioCalenda);
+      const selLinEdit = document.getElementById('inputLineaModal')?.value || '';
+      const selModEdit = document.getElementById('inputModeloModal')?.value || '';
+      actualizarVisibilidadObsequioCalenda('SaldoModal', selLinEdit + ' ' + selModEdit);
       const selectModelo = document.getElementById('inputModeloModal');
       if (!selectModelo) return;
       const option = selectModelo.options[selectModelo.selectedIndex];
