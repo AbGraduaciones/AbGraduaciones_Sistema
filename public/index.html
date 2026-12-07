@@ -3499,15 +3499,25 @@
       const catalogoActivo = obtenerCatalogoPreciosActivo();
 
       const esBasic = esPaqueteBasic(lineaSel);
+      const wrapRegalia = document.getElementById('contenedorRegaliaAlumnoModal');
       const wrapEleccion = document.getElementById('wrapperEleccionAlumnoModal');
       const wrapCamisa = document.getElementById('wrapperTallaCamisaAlumnoModal');
       const wrapAnillo = document.getElementById('wrapperTallaAnilloAlumnoModal');
       const contCargo = document.getElementById('contenedorCargoExtraAlumnoModal');
 
+      if (wrapRegalia) wrapRegalia.classList.toggle('hidden', esBasic);
       if (wrapEleccion) wrapEleccion.style.display = esBasic ? 'none' : 'block';
       if (wrapCamisa) wrapCamisa.style.display = esBasic ? 'none' : 'block';
       if (wrapAnillo) wrapAnillo.style.display = esBasic ? 'none' : 'block';
-      if (esBasic && contCargo) contCargo.classList.add('hidden');
+      if (esBasic) {
+        if (contCargo) contCargo.classList.add('hidden');
+        const selEl = document.getElementById('selectEleccionAlumnoModal');
+        const selTa = document.getElementById('selectTallaAnilloAlumnoModal');
+        const inpMa = document.getElementById('inputModeloAnilloAlumnoModal');
+        if (selEl) selEl.value = '';
+        if (selTa) selTa.value = '';
+        if (inpMa) inpMa.value = '';
+      }
 
       selectModelo.innerHTML = '<option value="">Seleccionar Modelo...</option>';
       if (inputMonto) inputMonto.value = '';
