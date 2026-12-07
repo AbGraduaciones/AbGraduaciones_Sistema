@@ -1338,9 +1338,10 @@ function generarReciboPDFBuffer(datos = {}) {
         doc.text("• Panorámica con marco: " + tipoPanoramica + detPanoBackend);
       }
 
+      const incluyeCalendaPdf = /calenda/i.test(String(paquete || ""));
       const detCalendaPdf = (obsequioCalenda && obsequioCalenda !== "Charola de cerveza")
         ? (obsequioCalenda + " (a cambio de charola de cerveza)")
-        : "";
+        : (incluyeCalendaPdf ? "Charola de cerveza" : "");
       if (detCalendaPdf) {
         doc.text("• Obsequio de Calenda: " + detCalendaPdf);
       }

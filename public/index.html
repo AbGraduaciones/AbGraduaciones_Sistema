@@ -3636,7 +3636,7 @@
         const custom = (document.getElementById('inputObsequioCalendaOtro' + prefix)?.value || '').trim();
         return custom || 'Otro artículo (sin especificar)';
       }
-      return sel.value === 'Charola de cerveza' ? '' : sel.value;
+      return sel.value || 'Charola de cerveza';
     }
 
     function poblarObsequioCalenda(prefix, nombrePaquete, valorGuardado) {
