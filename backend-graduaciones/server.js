@@ -1293,6 +1293,9 @@ function generarReciboPDFBuffer(datos = {}) {
       doc.fillColor("#0f172a").fontSize(12).text("Alumno: " + alumno, 50);
       doc.fontSize(10).text("Carrera / Institución: " + carrera + " - " + universidad + (generacion ? ("  |  Generación: " + generacion) : ""), 50);
       doc.text("Paquete: " + paquete, 50);
+      if (merged.colorMarco && String(merged.colorMarco).trim() !== "") {
+        doc.text("Color del Marco: " + String(merged.colorMarco).trim(), 50);
+      }
       doc.moveDown(2);
 
       if (observaciones && String(observaciones).trim() !== "") {
