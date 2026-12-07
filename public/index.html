@@ -3393,7 +3393,7 @@
     function actualizarPrecioModeloModal() {
       const selLinEdit = document.getElementById('selectLineaSaldoModal')?.value || '';
       const selModEdit = document.getElementById('selectModeloSaldoModal')?.value || '';
-      actualizarVisibilidadObsequioCalenda('SaldoModal', selLinEdit + ' ' + selModEdit);
+      poblarObsequioCalenda('SaldoModal', (datos.paquete || '') + ' ' + selLinEdit + ' ' + selModEdit, datos.obsequioCalenda);
       const selectModelo = document.getElementById('inputModeloModal');
       if (!selectModelo) return;
       const option = selectModelo.options[selectModelo.selectedIndex];
@@ -3822,7 +3822,7 @@
               <input type="text" id="inputModeloAnilloSaldoModal" value="${datos.modeloAnillo || ''}" placeholder="Ej: Clásico Oro/Plata, Sello, Modelo #..." class="w-full p-2 bg-white border border-indigo-300 rounded-lg text-xs font-bold text-slate-800 outline-none focus:border-indigo-600">
             </div>
           </div>
-              <div id="wrapperObsequioCalendaSaldoModal" class="${/calenda/i.test((datos.linea || '') + ' ' + (datos.modelo || '')) ? '' : 'hidden'} p-2.5 bg-amber-50/80 border border-amber-200 rounded-xl space-y-2">
+              <div id="wrapperObsequioCalendaSaldoModal" class="${/calenda/i.test((datos.paquete || '') + ' ' + (datos.linea || '') + ' ' + (datos.modelo || '')) ? '' : 'hidden'} p-2.5 bg-amber-50/80 border border-amber-200 rounded-xl space-y-2">
                 <div>
                   <label class="block text-[11px] font-extrabold uppercase text-amber-950 mb-1">🍻 Obsequio de Calenda (Charola o cambio)</label>
                   <select id="selectObsequioCalendaSaldoModal" onchange="cambiarSelectObsequioCalenda('SaldoModal')" class="w-full p-2 bg-white border border-amber-300 rounded-xl text-xs font-bold text-slate-800 outline-none focus:border-amber-600">
