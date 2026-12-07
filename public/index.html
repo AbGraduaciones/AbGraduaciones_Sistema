@@ -331,6 +331,17 @@
         </div>
 
         <div id="mc-preview-contenedor" style="display:none;">
+          <div id="mc-consolidado-box" style="margin-bottom:16px; padding:16px; background:#ffffff; border:1px solid #cbd5e1; border-radius:14px; box-shadow:0 1px 3px rgba(15,23,42,.05);">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+              <div>
+                <strong style="color:#0f172a; font-size:1rem;">📊 Resumen Consolidado de Producción (Por Artículo, Color y Talla)</strong>
+                <p style="margin:2px 0 0; font-size:.82rem; color:#475569;">Totales agrupados de todos los grupos seleccionados (anillos por talla, camisas por talla, marcos por estilo/color, regalías y extras).</p>
+              </div>
+              <button type="button" class="mc-btn mc-btn-primary mc-btn-sm" onclick="mcImprimirConsolidado()">🖨️ Imprimir / PDF Consolidado</button>
+            </div>
+            <div id="mc-consolidado-contenido"></div>
+          </div>
+
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px; padding:12px 16px; background:#eff6ff; border:1px solid #bfdbfe; border-radius:12px;">
             <div>
               <strong style="color:#1e3a8a; font-size:.95rem;">📋 Listas separadas automáticamente por proveedor</strong>
@@ -6843,7 +6854,101 @@
       });
 
       contenedor.innerHTML = htmlTarjetas;
+      mcRenderConsolidado();
       mcRecalcularTotalesPreview();
+    }
+
+    function mcRenderConsolidado() {
+      const box = document.getElementById('mc-consolidado-contenido');
+      if (!box) return;
+      const items = (mcState.previewItems || []).filter(it => Number(it.cantidadPedida ?? it.cantidadRequerida ?? 0) > 0);
+      if (!items.length) {
+        box.innerHTML = '<p style="margin:0; font-size:.84rem; color:#64748b;">Sin piezas pendientes por consolidar.</p>';
+        return;
+      }
+
+      const titulosCat = {
+        marco: '🖼️ Marcos y Panorámicas',
+        diploma: '📜 Diplomas con Marco',
+        anillo: '💍 Anillos de Plata 925',
+        playera: '👕 Prendas (Camisas / Batas / Playeras / Cascos)',
+        personalizador: '✒️ Personalizadores y Esculturas',
+        otro: '🎁 Obsequios Calenda y Otros Artículos'
+      };
+
+      const porCategoria = new Map();
+      items.forEach(it => {
+        const cat = String(it.categoria || 'otro').toLowerCase();
+        const modelo = String(it.nombreInterno || it.nombreProveedor || 'Artículo').trim();
+        const color = String(it.colorProveedor || '').trim();
+        const talla = String(it.tamanoOTalla || '').trim();
+        const cant = Number(it.cantidadPedida ?? it.cantidadRequerida ?? 0);
+
+        if (!porCategoria.has(cat)) porCategoria.set(cat, new Map());
+        const mapaItems = porCategoria.get(cat);
+        const clave = modelo.toUpperCase() + '|' + color.toUpperCase() + '|' + talla.toUpperCase();
+
+        if (!mapaItems.has(clave)) {
+          mapaItems.set(clave, { modelo, color, talla, cantidad: 0 });
+        }
+        mapaItems.get(clave).cantidad += cant;
+      });
+
+      let htmlCons = '<div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(290px, 1fr)); gap:12px;">';
+      porCategoria.forEach((mapaItems, cat) => {
+        const filas = Array.from(mapaItems.values()).sort((a, b) => a.modelo.localeCompare(b.modelo) || a.talla.localeCompare(b.talla));
+        const totalCat = filas.reduce((acc, r) => acc + r.cantidad, 0);
+        const titulo = titulosCat[cat] || ('📦 ' + cat.toUpperCase());
+
+        const filasTr = filas.map(r => (
+          '<tr style="border-bottom:1px dashed #e2e8f0;">' +
+            '<td style="padding:4px; font-weight:700; color:#0f172a;">' + mcEsc(r.modelo) + '</td>' +
+            '<td style="padding:4px; color:#334155;">' + mcEsc(r.color || '—') + '</td>' +
+            '<td style="padding:4px; color:#334155; font-weight:600;">' + mcEsc(r.talla || '—') + '</td>' +
+            '<td style="padding:4px; text-align:right; font-weight:800; color:#1e3a8a;">' + r.cantidad + '</td>' +
+          '</tr>'
+        )).join('');
+
+        htmlCons +=
+          '<div style="border:1px solid #e2e8f0; border-radius:10px; padding:10px 12px; background:#f8fafc;">' +
+            '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; border-bottom:1px solid #e2e8f0; padding-bottom:6px;">' +
+              '<strong style="font-size:.85rem; color:#1e3a8a;">' + mcEsc(titulo) + '</strong>' +
+              '<span style="font-size:.78rem; font-weight:800; background:#dbeafe; color:#1e40af; padding:2px 8px; border-radius:999px;">Total: ' + totalCat + '</span>' +
+            '</div>' +
+            '<table style="width:100%; border-collapse:collapse; font-size:.81rem;">' +
+              '<thead><tr style="color:#64748b; text-align:left; border-bottom:1px solid #e2e8f0;"><th style="padding:3px 4px;">Artículo / Modelo</th><th style="padding:3px 4px;">Color</th><th style="padding:3px 4px;">Talla / Medida</th><th style="padding:3px 4px; text-align:right;">Cant.</th></tr></thead>' +
+              '<tbody>' + filasTr + '</tbody>' +
+            '</table>' +
+          '</div>';
+      });
+      htmlCons += '</div>';
+      box.innerHTML = htmlCons;
+    }
+
+    function mcImprimirConsolidado() {
+      const box = document.getElementById('mc-consolidado-contenido');
+      if (!box || !mcState.previewItems || !mcState.previewItems.length) {
+        return alert('Primero calcula las necesidades del pedido para generar el consolidado.');
+      }
+      const gruposActivos = Array.from(document.querySelectorAll('#mod-compras .mc-chk-grupo:checked'))
+        .map(c => c.parentElement?.textContent?.trim() || c.value);
+      const resumenAlumnos = document.getElementById('mc-resumen-alumnos')?.textContent || '';
+      const totalPiezas = document.getElementById('mc-total-piezas')?.textContent || '0';
+      const fechaHoy = new Date().toLocaleDateString('es-MX', { year: 'numeric', month: 'long', day: 'numeric' });
+
+      const win = window.open('', '_blank', 'width=960,height=800');
+      if (!win) return alert('Por favor permite las ventanas emergentes en Safari para imprimir el consolidado.');
+      const docHtml = '<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><title>Consolidado de Producción - AB Graduaciones</title>' +
+        '<style>body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#0f172a;margin:24px;}.header{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #1e3a8a;padding-bottom:12px;margin-bottom:16px;}.header h1{margin:0;font-size:20px;color:#1e3a8a;}.meta{font-size:12px;color:#475569;margin-top:4px;}@media print{body{margin:12mm;}}</style>' +
+        '</head><body>' +
+        '<div class="header"><div><h1>AB GRADUACIONES — CONSOLIDADO GENERAL DE PRODUCCIÓN</h1>' +
+        '<div class="meta"><strong>Grupos:</strong> ' + (gruposActivos.length ? gruposActivos.join(', ') : 'Todos los grupos') + ' &nbsp;|&nbsp; ' + resumenAlumnos + '</div></div>' +
+        '<div style="text-align:right;font-size:12px;"><div><strong>Fecha:</strong> ' + fechaHoy + '</div>' +
+        '<div style="font-size:14px;color:#1e3a8a;margin-top:4px;"><strong>Total de piezas: ' + totalPiezas + '</strong></div></div></div>' +
+        box.innerHTML +
+        '<script>window.onload=function(){window.print();};<\/script></body></html>';
+      win.document.write(docHtml);
+      win.document.close();
     }
 
     function mcActualizarFila(idx, campo, valor) {
