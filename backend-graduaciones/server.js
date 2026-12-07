@@ -2619,7 +2619,8 @@ app.post('/api/ordenes-compra/preview-grupos', requireAuth, async (req, res) => 
         }
 
         if (acabadoNorm.includes('escultura')) {
-          sumar('otro', 'ESCULTURA', 'ESTANDAR', 1, 'ESCULTURA');
+          const _espEscPan = String(cta.especialidadEscultura || '').trim();
+          sumar('otro', 'ESCULTURA', _espEscPan ? _espEscPan.toUpperCase() : 'ESTANDAR', 1, 'ESCULTURA');
         } else if (acabadoNorm.includes('placa')) {
           if (acabadoNorm.includes('dorad')) {
             sumar('otro', 'LAMINA DORADO', '30X60', 1, 'LAMINA DORADO');
