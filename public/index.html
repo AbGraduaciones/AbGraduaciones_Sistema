@@ -6881,23 +6881,24 @@
 
       items.forEach(it => {
         let cat = String(it.categoria || 'otro').toLowerCase();
-        const modelo = String(it.nombreInterno || it.nombreProveedor || 'Artículo').trim();
+        const modeloAb = String(it.nombreInterno || it.nombreProveedor || 'Artículo').trim();
+        const modeloProv = String(it.nombreProveedor || '').trim();
         const color = String(it.colorProveedor || '').trim();
         const talla = String(it.tamanoOTalla || '').trim();
         const provRaw = String(it.proveedorNombre || '').trim();
         const proveedor = (!provRaw || /sin proveedor/i.test(provRaw)) ? 'Sin proveedor' : provRaw;
         const cant = Number(it.cantidadPedida ?? it.cantidadRequerida ?? 0);
 
-        if (/camisa|bata|playera|casco/i.test(modelo)) cat = 'playera';
-        else if (/anillo/i.test(modelo)) cat = 'anillo';
-        else if (/personalizador|escultura/i.test(modelo)) cat = 'personalizador';
+        if (/camisa|bata|playera|casco/i.test(modeloAb)) cat = 'playera';
+        else if (/anillo/i.test(modeloAb)) cat = 'anillo';
+        else if (/personalizador|escultura/i.test(modeloAb)) cat = 'personalizador';
 
         if (!porCategoria.has(cat)) porCategoria.set(cat, new Map());
         const mapaItems = porCategoria.get(cat);
-        const clave = modelo.toUpperCase() + '|' + color.toUpperCase() + '|' + talla.toUpperCase() + '|' + proveedor.toUpperCase();
+        const clave = modeloAb.toUpperCase() + '|' + modeloProv.toUpperCase() + '|' + color.toUpperCase() + '|' + talla.toUpperCase() + '|' + proveedor.toUpperCase();
 
         if (!mapaItems.has(clave)) {
-          mapaItems.set(clave, { modelo, color, talla, proveedor, cantidad: 0 });
+          mapaItems.set(clave, { modeloAb, modeloProv, color, talla, proveedor, cantidad: 0 });
         }
         mapaItems.get(clave).cantidad += cant;
       });
@@ -6908,24 +6909,30 @@
         return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
       });
 
-      let htmlCons = '<div class="mc-cons-grid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(420px, 1fr)); gap:14px;">';
+      let htmlCons = '<div class="mc-cons-grid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(430px, 1fr)); gap:14px;">';
       catsOrdenadas.forEach(cat => {
         const mapaItems = porCategoria.get(cat);
         const filas = Array.from(mapaItems.values()).sort((a, b) =>
-          a.proveedor.localeCompare(b.proveedor) || a.modelo.localeCompare(b.modelo) || a.talla.localeCompare(b.talla)
+          a.proveedor.localeCompare(b.proveedor) || a.modeloAb.localeCompare(b.modeloAb) || a.talla.localeCompare(b.talla)
         );
         const totalCat = filas.reduce((acc, r) => acc + r.cantidad, 0);
         const titulo = titulosCat[cat] || ('📦 ' + cat.toUpperCase());
 
-        const filasTr = filas.map(r => (
-          '<tr style="border-bottom:1px dashed #e2e8f0;">' +
-            '<td style="padding:5px 6px; font-weight:700; color:#0f172a;">' + mcEsc(r.modelo) + '</td>' +
+        const filasTr = filas.map(r => {
+          const mostrarAlias = r.modeloProv && r.modeloProv.toUpperCase() !== r.modeloAb.toUpperCase();
+          const bloqueModelo = '<div style="font-weight:700; color:#0f172a;">AB: ' + mcEsc(r.modeloAb) + '</div>' +
+            (mostrarAlias
+              ? '<div style="font-size:.75rem; color:#475569; margin-top:1px;">Prov: <strong style="color:#0369a1;">' + mcEsc(r.modeloProv) + '</strong></div>'
+              : '');
+
+          return '<tr style="border-bottom:1px dashed #e2e8f0;">' +
+            '<td style="padding:5px 6px;">' + bloqueModelo + '</td>' +
             '<td style="padding:5px 6px; color:#334155;">' + mcEsc(r.color || '—') + '</td>' +
             '<td style="padding:5px 6px; color:#334155; font-weight:600;">' + mcEsc(r.talla || '—') + '</td>' +
             '<td style="padding:5px 6px; color:#0369a1; font-weight:600; font-size:.77rem;">' + mcEsc(r.proveedor) + '</td>' +
             '<td style="padding:5px 8px; text-align:right; font-weight:800; color:#1e3a8a; white-space:nowrap;">' + r.cantidad + '</td>' +
-          '</tr>'
-        )).join('');
+          '</tr>';
+        }).join('');
 
         htmlCons +=
           '<div class="mc-cons-card" style="border:1px solid #cbd5e1; border-radius:10px; padding:12px 14px; background:#f8fafc; break-inside:avoid; page-break-inside:avoid;">' +
@@ -6936,7 +6943,7 @@
             '<div style="overflow-x:auto;">' +
               '<table style="width:100%; border-collapse:collapse; font-size:.81rem;">' +
                 '<thead><tr style="color:#475569; text-align:left; border-bottom:1px solid #cbd5e1; background:#f1f5f9;">' +
-                  '<th style="padding:4px 6px;">Artículo / Modelo</th>' +
+                  '<th style="padding:4px 6px;">Artículo (AB / Proveedor)</th>' +
                   '<th style="padding:4px 6px;">Color</th>' +
                   '<th style="padding:4px 6px;">Talla / Medida</th>' +
                   '<th style="padding:4px 6px;">Proveedor</th>' +
