@@ -5924,15 +5924,14 @@
                 </span>
               </div>
 
-              <div onclick="${tieneEleccionDefinitiva ? '' : "guardarEleccionAlumno('Ambos (Anillo + Personalizador)')"}" class="p-4 rounded-xl border-2 ${tieneEleccionDefinitiva ? 'cursor-not-allowed opacity-90' : 'cursor-pointer hover:bg-white/20'} transition-all ${esAmbas ? 'bg-white text-slate-900 border-emerald-400 font-bold shadow-lg' : 'bg-indigo-600/40 text-white border-indigo-400/50'} flex items-center justify-between">
+              ${esAmbas ? `
+              <div class="p-4 rounded-xl border-2 cursor-not-allowed opacity-90 transition-all bg-white text-slate-900 border-emerald-400 font-bold shadow-lg flex items-center justify-between">
                 <div>
                   <p class="text-sm font-bold">✨ Ambos (Anillo + Personalizador)</p>
-                  <p class="text-[11px] ${esAmbas ? 'text-indigo-700' : 'text-indigo-200'}">Recibe ambas regalías (+$${Number(saldoObj.cargoExtraRegalia || CARGO_EXTRA_AMBAS_REGALIAS_DEFAULT).toLocaleString()} extra)</p>
+                  <p class="text-[11px] text-indigo-700">Ambas regalías autorizadas por administración (+${Number(saldoObj.cargoExtraRegalia || 0).toLocaleString()} extra)</p>
                 </div>
-                <span class="text-xs font-bold px-3 py-1 rounded-full ${esAmbas ? 'bg-emerald-100 text-emerald-800' : 'bg-indigo-900 text-indigo-200'}">
-                  ${esAmbas ? '🔒 Seleccionado' : (tieneEleccionDefinitiva ? 'No Elegido' : 'Elegir Ambos')}
-                </span>
-              </div>
+                <span class="text-xs font-bold px-3 py-1 rounded-full bg-emerald-100 text-emerald-800">🔒 Seleccionado</span>
+              </div>` : ``}
 
               <div onclick="${tieneEleccionDefinitiva ? '' : "guardarEleccionAlumno('Sin regalía')"}" class="p-4 rounded-xl border-2 ${tieneEleccionDefinitiva ? 'cursor-not-allowed opacity-90' : 'cursor-pointer hover:bg-white/20'} transition-all ${eleccionActual === 'Sin regalía' ? 'bg-white text-slate-900 border-emerald-400 font-bold shadow-lg' : 'bg-white/10 text-white border-white/20'} flex items-center justify-between">
                 <div>
@@ -6041,7 +6040,11 @@
         return;
       }
 
-      const esCombo = opcionElegida === 'Ambos (Anillo + Personalizador)';
+      if (opcionElegida === 'Ambos (Anillo + Personalizador)') {
+        alert('Para adquirir ambas regalías (Anillo + Personalizador), solicítalo directamente con administración para cotizar el costo adicional.');
+        return;
+      }
+      const esCombo = false;
       const mensajeConfirm = esCombo
         ? `⚠️ ADVERTENCIA DE SELECCIÓN DEFINITIVA:\n\n¿Confirmas que deseas AMBAS regalías (Anillo + Personalizador)?\n\nSe sumará un cargo adicional de $${CARGO_EXTRA_AMBAS_REGALIAS_DEFAULT.toLocaleString()} a tu saldo total y una vez confirmada no se podrá modificar.`
         : `⚠️ ADVERTENCIA DE SELECCIÓN DEFINITIVA:\n\n¿Estás completamente seguro/a de elegir "${opcionElegida}"?\n\nUna vez confirmada, esta selección no se podrá modificar.`;
