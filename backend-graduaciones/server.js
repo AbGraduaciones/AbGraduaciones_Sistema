@@ -437,7 +437,19 @@ async function sincronizarMemoriaDesdeBD() {
         sinCena: Boolean(g.exclusiones && g.exclusiones.sinCena),
         sinAfter: Boolean(g.exclusiones && g.exclusiones.sinAfter),
         sinCalenda: Boolean(g.exclusiones && g.exclusiones.sinCalenda)
-      }
+      },
+      prendasIncluidas: {
+        camisa: !(g.prendasIncluidas && g.prendasIncluidas.camisa === false),
+        bata: !(g.prendasIncluidas && g.prendasIncluidas.bata === false),
+        playera: !(g.prendasIncluidas && g.prendasIncluidas.playera === false),
+        casco: !(g.prendasIncluidas && g.prendasIncluidas.casco === false)
+      },
+  prendasIncluidas: {
+    camisa: { type: Boolean, default: true },
+    bata: { type: Boolean, default: true },
+    playera: { type: Boolean, default: true },
+    casco: { type: Boolean, default: true }
+  }
     }));
 
     global.datosCompartidos.alumnos = clientesBD.map(c => ({
@@ -2025,7 +2037,8 @@ app.post('/api/grupos', requireAuth, async (req, res) => {
         institucion: institucion ? institucion.trim() : '',
         carrera: carrera ? carrera.trim() : '',
         preciosPaquetes: preciosPaquetes || {},
-        exclusiones: exclNorm
+        exclusiones: exclNorm,
+        prendasIncluidas: prendasNorm
       });
       await nuevoGrupo.save();
       await sincronizarMemoriaDesdeBD();
@@ -2038,7 +2051,8 @@ app.post('/api/grupos', requireAuth, async (req, res) => {
         institucion: institucion || '',
         carrera: carrera || '',
         preciosPaquetes: preciosPaquetes || {},
-        exclusiones: exclNorm
+        exclusiones: exclNorm,
+        prendasIncluidas: prendasNorm
       };
       global.datosCompartidos.grupos.push(gLocal);
       res.json({ ok: true, grupo: gLocal });
@@ -2066,6 +2080,7 @@ app.put('/api/grupos/:id', requireAuth, async (req, res) => {
       if (preciosPaquetes) updateFields.preciosPaquetes = preciosPaquetes;
       if (exclNorm) {
         updateFields.exclusiones = exclNorm;
+    updateFields.prendasIncluidas = normalizarPrendasIncluidas(req.body.prendasIncluidas);
       }
 
       const g = await Grupo.findByIdAndUpdate(
