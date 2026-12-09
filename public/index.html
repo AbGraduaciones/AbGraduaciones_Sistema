@@ -4786,6 +4786,7 @@
         let fila = `<tr class="hover:bg-slate-50 transition-colors">
           <td class="p-3 font-bold text-slate-800 sticky left-0 bg-white z-10 border-r border-slate-100">
             <div>${item.alumno}</div>
+            ${item.rolGrupo === 'coordinador' ? '<span class="inline-block text-[10px] bg-purple-100 text-purple-800 border border-purple-200 px-2 py-0.5 rounded font-extrabold mt-0.5 mr-1">🎖️ Coordinador (100%)</span>' : (item.rolGrupo === 'comite' ? '<span class="inline-block text-[10px] bg-sky-100 text-sky-800 border border-sky-200 px-2 py-0.5 rounded font-extrabold mt-0.5 mr-1">🎖️ Comité (50%)</span>' : '')}
             ${item.esContadoEfectivo ? '<span class="inline-block text-[10px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded font-bold mt-0.5">Contado Efectivo (-5%)</span>' : ''}
             ${esAmbas && item.cargoExtraRegalia > 0 ? `<span class="inline-block text-[10px] bg-indigo-100 text-indigo-800 px-2 py-0.5 rounded font-bold mt-0.5">2da Regalía (+$${Number(item.cargoExtraRegalia).toLocaleString()})</span>` : ''}
           </td>
@@ -11247,6 +11248,7 @@
         let fila = `<tr class="hover:bg-slate-50 transition-colors">
           <td class="p-3 font-bold text-slate-800 sticky left-0 bg-white z-10 border-r border-slate-100">
             <div>${item.alumno}</div>
+            ${item.rolGrupo === 'coordinador' ? '<span class="inline-block text-[10px] bg-purple-100 text-purple-800 border border-purple-200 px-2 py-0.5 rounded font-extrabold mt-0.5 mr-1">🎖️ Coordinador (100%)</span>' : (item.rolGrupo === 'comite' ? '<span class="inline-block text-[10px] bg-sky-100 text-sky-800 border border-sky-200 px-2 py-0.5 rounded font-extrabold mt-0.5 mr-1">🎖️ Comité (50%)</span>' : '')}
             ${item.esContadoEfectivo ? '<span class="inline-block text-[10px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded font-bold mt-0.5">Contado Efectivo (-5%)</span>' : ''}
             ${esAmbas && item.cargoExtraRegalia > 0 ? `<span class="inline-block text-[10px] bg-indigo-100 text-indigo-800 px-2 py-0.5 rounded font-bold mt-0.5">2da Regalía (+$${Number(item.cargoExtraRegalia).toLocaleString()})</span>` : ''}
           </td>
@@ -17706,6 +17708,7 @@
         let fila = `<tr class="hover:bg-slate-50 transition-colors">
           <td class="p-3 font-bold text-slate-800 sticky left-0 bg-white z-10 border-r border-slate-100">
             <div>${item.alumno}</div>
+            ${item.rolGrupo === 'coordinador' ? '<span class="inline-block text-[10px] bg-purple-100 text-purple-800 border border-purple-200 px-2 py-0.5 rounded font-extrabold mt-0.5 mr-1">🎖️ Coordinador (100%)</span>' : (item.rolGrupo === 'comite' ? '<span class="inline-block text-[10px] bg-sky-100 text-sky-800 border border-sky-200 px-2 py-0.5 rounded font-extrabold mt-0.5 mr-1">🎖️ Comité (50%)</span>' : '')}
             ${item.esContadoEfectivo ? '<span class="inline-block text-[10px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded font-bold mt-0.5">Contado Efectivo (-5%)</span>' : ''}
             ${esAmbas && item.cargoExtraRegalia > 0 ? `<span class="inline-block text-[10px] bg-indigo-100 text-indigo-800 px-2 py-0.5 rounded font-bold mt-0.5">2da Regalía (+$${Number(item.cargoExtraRegalia).toLocaleString()})</span>` : ''}
           </td>
@@ -24167,6 +24170,7 @@
         let fila = `<tr class="hover:bg-slate-50 transition-colors">
           <td class="p-3 font-bold text-slate-800 sticky left-0 bg-white z-10 border-r border-slate-100">
             <div>${item.alumno}</div>
+            ${item.rolGrupo === 'coordinador' ? '<span class="inline-block text-[10px] bg-purple-100 text-purple-800 border border-purple-200 px-2 py-0.5 rounded font-extrabold mt-0.5 mr-1">🎖️ Coordinador (100%)</span>' : (item.rolGrupo === 'comite' ? '<span class="inline-block text-[10px] bg-sky-100 text-sky-800 border border-sky-200 px-2 py-0.5 rounded font-extrabold mt-0.5 mr-1">🎖️ Comité (50%)</span>' : '')}
             ${item.esContadoEfectivo ? '<span class="inline-block text-[10px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded font-bold mt-0.5">Contado Efectivo (-5%)</span>' : ''}
             ${esAmbas && item.cargoExtraRegalia > 0 ? `<span class="inline-block text-[10px] bg-indigo-100 text-indigo-800 px-2 py-0.5 rounded font-bold mt-0.5">2da Regalía (+$${Number(item.cargoExtraRegalia).toLocaleString()})</span>` : ''}
           </td>
@@ -30627,6 +30631,7 @@
         let fila = `<tr class="hover:bg-slate-50 transition-colors">
           <td class="p-3 font-bold text-slate-800 sticky left-0 bg-white z-10 border-r border-slate-100">
             <div>${item.alumno}</div>
+            ${item.rolGrupo === 'coordinador' ? '<span class="inline-block text-[10px] bg-purple-100 text-purple-800 border border-purple-200 px-2 py-0.5 rounded font-extrabold mt-0.5 mr-1">🎖️ Coordinador (100%)</span>' : (item.rolGrupo === 'comite' ? '<span class="inline-block text-[10px] bg-sky-100 text-sky-800 border border-sky-200 px-2 py-0.5 rounded font-extrabold mt-0.5 mr-1">🎖️ Comité (50%)</span>' : '')}
             ${item.esContadoEfectivo ? '<span class="inline-block text-[10px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded font-bold mt-0.5">Contado Efectivo (-5%)</span>' : ''}
             ${esAmbas && item.cargoExtraRegalia > 0 ? `<span class="inline-block text-[10px] bg-indigo-100 text-indigo-800 px-2 py-0.5 rounded font-bold mt-0.5">2da Regalía (+$${Number(item.cargoExtraRegalia).toLocaleString()})</span>` : ''}
           </td>
@@ -37087,6 +37092,7 @@
         let fila = `<tr class="hover:bg-slate-50 transition-colors">
           <td class="p-3 font-bold text-slate-800 sticky left-0 bg-white z-10 border-r border-slate-100">
             <div>${item.alumno}</div>
+            ${item.rolGrupo === 'coordinador' ? '<span class="inline-block text-[10px] bg-purple-100 text-purple-800 border border-purple-200 px-2 py-0.5 rounded font-extrabold mt-0.5 mr-1">🎖️ Coordinador (100%)</span>' : (item.rolGrupo === 'comite' ? '<span class="inline-block text-[10px] bg-sky-100 text-sky-800 border border-sky-200 px-2 py-0.5 rounded font-extrabold mt-0.5 mr-1">🎖️ Comité (50%)</span>' : '')}
             ${item.esContadoEfectivo ? '<span class="inline-block text-[10px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded font-bold mt-0.5">Contado Efectivo (-5%)</span>' : ''}
             ${esAmbas && item.cargoExtraRegalia > 0 ? `<span class="inline-block text-[10px] bg-indigo-100 text-indigo-800 px-2 py-0.5 rounded font-bold mt-0.5">2da Regalía (+$${Number(item.cargoExtraRegalia).toLocaleString()})</span>` : ''}
           </td>
@@ -43546,6 +43552,7 @@
         let fila = `<tr class="hover:bg-slate-50 transition-colors">
           <td class="p-3 font-bold text-slate-800 sticky left-0 bg-white z-10 border-r border-slate-100">
             <div>${item.alumno}</div>
+            ${item.rolGrupo === 'coordinador' ? '<span class="inline-block text-[10px] bg-purple-100 text-purple-800 border border-purple-200 px-2 py-0.5 rounded font-extrabold mt-0.5 mr-1">🎖️ Coordinador (100%)</span>' : (item.rolGrupo === 'comite' ? '<span class="inline-block text-[10px] bg-sky-100 text-sky-800 border border-sky-200 px-2 py-0.5 rounded font-extrabold mt-0.5 mr-1">🎖️ Comité (50%)</span>' : '')}
             ${item.esContadoEfectivo ? '<span class="inline-block text-[10px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded font-bold mt-0.5">Contado Efectivo (-5%)</span>' : ''}
             ${esAmbas && item.cargoExtraRegalia > 0 ? `<span class="inline-block text-[10px] bg-indigo-100 text-indigo-800 px-2 py-0.5 rounded font-bold mt-0.5">2da Regalía (+$${Number(item.cargoExtraRegalia).toLocaleString()})</span>` : ''}
           </td>
@@ -50007,6 +50014,7 @@
         let fila = `<tr class="hover:bg-slate-50 transition-colors">
           <td class="p-3 font-bold text-slate-800 sticky left-0 bg-white z-10 border-r border-slate-100">
             <div>${item.alumno}</div>
+            ${item.rolGrupo === 'coordinador' ? '<span class="inline-block text-[10px] bg-purple-100 text-purple-800 border border-purple-200 px-2 py-0.5 rounded font-extrabold mt-0.5 mr-1">🎖️ Coordinador (100%)</span>' : (item.rolGrupo === 'comite' ? '<span class="inline-block text-[10px] bg-sky-100 text-sky-800 border border-sky-200 px-2 py-0.5 rounded font-extrabold mt-0.5 mr-1">🎖️ Comité (50%)</span>' : '')}
             ${item.esContadoEfectivo ? '<span class="inline-block text-[10px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded font-bold mt-0.5">Contado Efectivo (-5%)</span>' : ''}
             ${esAmbas && item.cargoExtraRegalia > 0 ? `<span class="inline-block text-[10px] bg-indigo-100 text-indigo-800 px-2 py-0.5 rounded font-bold mt-0.5">2da Regalía (+$${Number(item.cargoExtraRegalia).toLocaleString()})</span>` : ''}
           </td>
@@ -56467,6 +56475,7 @@
         let fila = `<tr class="hover:bg-slate-50 transition-colors">
           <td class="p-3 font-bold text-slate-800 sticky left-0 bg-white z-10 border-r border-slate-100">
             <div>${item.alumno}</div>
+            ${item.rolGrupo === 'coordinador' ? '<span class="inline-block text-[10px] bg-purple-100 text-purple-800 border border-purple-200 px-2 py-0.5 rounded font-extrabold mt-0.5 mr-1">🎖️ Coordinador (100%)</span>' : (item.rolGrupo === 'comite' ? '<span class="inline-block text-[10px] bg-sky-100 text-sky-800 border border-sky-200 px-2 py-0.5 rounded font-extrabold mt-0.5 mr-1">🎖️ Comité (50%)</span>' : '')}
             ${item.esContadoEfectivo ? '<span class="inline-block text-[10px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded font-bold mt-0.5">Contado Efectivo (-5%)</span>' : ''}
             ${esAmbas && item.cargoExtraRegalia > 0 ? `<span class="inline-block text-[10px] bg-indigo-100 text-indigo-800 px-2 py-0.5 rounded font-bold mt-0.5">2da Regalía (+$${Number(item.cargoExtraRegalia).toLocaleString()})</span>` : ''}
           </td>
@@ -62927,6 +62936,7 @@
         let fila = `<tr class="hover:bg-slate-50 transition-colors">
           <td class="p-3 font-bold text-slate-800 sticky left-0 bg-white z-10 border-r border-slate-100">
             <div>${item.alumno}</div>
+            ${item.rolGrupo === 'coordinador' ? '<span class="inline-block text-[10px] bg-purple-100 text-purple-800 border border-purple-200 px-2 py-0.5 rounded font-extrabold mt-0.5 mr-1">🎖️ Coordinador (100%)</span>' : (item.rolGrupo === 'comite' ? '<span class="inline-block text-[10px] bg-sky-100 text-sky-800 border border-sky-200 px-2 py-0.5 rounded font-extrabold mt-0.5 mr-1">🎖️ Comité (50%)</span>' : '')}
             ${item.esContadoEfectivo ? '<span class="inline-block text-[10px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded font-bold mt-0.5">Contado Efectivo (-5%)</span>' : ''}
             ${esAmbas && item.cargoExtraRegalia > 0 ? `<span class="inline-block text-[10px] bg-indigo-100 text-indigo-800 px-2 py-0.5 rounded font-bold mt-0.5">2da Regalía (+$${Number(item.cargoExtraRegalia).toLocaleString()})</span>` : ''}
           </td>
@@ -69390,6 +69400,7 @@
         let fila = `<tr class="hover:bg-slate-50 transition-colors">
           <td class="p-3 font-bold text-slate-800 sticky left-0 bg-white z-10 border-r border-slate-100">
             <div>${item.alumno}</div>
+            ${item.rolGrupo === 'coordinador' ? '<span class="inline-block text-[10px] bg-purple-100 text-purple-800 border border-purple-200 px-2 py-0.5 rounded font-extrabold mt-0.5 mr-1">🎖️ Coordinador (100%)</span>' : (item.rolGrupo === 'comite' ? '<span class="inline-block text-[10px] bg-sky-100 text-sky-800 border border-sky-200 px-2 py-0.5 rounded font-extrabold mt-0.5 mr-1">🎖️ Comité (50%)</span>' : '')}
             ${item.esContadoEfectivo ? '<span class="inline-block text-[10px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded font-bold mt-0.5">Contado Efectivo (-5%)</span>' : ''}
             ${esAmbas && item.cargoExtraRegalia > 0 ? `<span class="inline-block text-[10px] bg-indigo-100 text-indigo-800 px-2 py-0.5 rounded font-bold mt-0.5">2da Regalía (+$${Number(item.cargoExtraRegalia).toLocaleString()})</span>` : ''}
           </td>
