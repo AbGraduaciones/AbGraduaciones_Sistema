@@ -1695,6 +1695,29 @@
       if (excl.sinCalenda && n.includes("calenda")) return false;
       return true;
     }
+    function refrescarLineasPorGrupoModal(grupoId) {
+      const catFiltrado = filtrarCatalogoPorGrupo(obtenerCatalogoPreciosActivo(), grupoId);
+      const pares = [
+        { selL: document.getElementById("inputLineaModal"), selM: document.getElementById("inputModeloModal"), fn: "actualizarPrecioModeloModal" },
+        { selL: document.getElementById("inputLineaAlumnoModal"), selM: document.getElementById("inputModeloAlumnoModal"), fn: "actualizarPrecioAlumnoModal" }
+      ];
+      pares.forEach(({ selL, selM, fn }) => {
+        if (!selL) return;
+        const valPrev = selL.value;
+        let opts = "<option value=\"\">Seleccionar...</option>";
+        Object.keys(catFiltrado).forEach(lin => {
+          opts += "<option value=\"" + lin.replace(/"/g, "&quot;") + "\">" + lin + "</option>";
+        });
+        selL.innerHTML = opts;
+        if (valPrev && catFiltrado[valPrev]) {
+          selL.value = valPrev;
+        } else if (selM) {
+          selM.innerHTML = "<option value=\"\">Primero elige línea</option>";
+          selM.disabled = true;
+          if (typeof window[fn] === "function") window[fn]();
+        }
+      });
+    }
     function filtrarCatalogoPorGrupo(catalogo, grupoId) {
       const excl = obtenerExclusionesGrupo(grupoId);
       const filtrado = {};
@@ -3389,7 +3412,8 @@
       const lineaSel = document.getElementById('inputLineaModal').value;
       const selectModelo = document.getElementById('inputModeloModal');
       const inputMonto = document.getElementById('inputMontoModal');
-      const catalogoActivo = obtenerCatalogoPreciosActivo();
+      const grpModalActual = (document.getElementById("fSaldoGrupo") && !document.getElementById("fSaldoGrupo").closest(".hidden") ? document.getElementById("fSaldoGrupo").value : "") || (document.getElementById("fAlumnoGrupo") ? document.getElementById("fAlumnoGrupo").value : "") || grupoSeleccionadoId || "";
+      const catalogoActivo = filtrarCatalogoPorGrupo(obtenerCatalogoPreciosActivo(), grpModalActual);
 
       selectModelo.innerHTML = '<option value="">Seleccionar Modelo...</option>';
       if (inputMonto) inputMonto.value = '';
@@ -3584,7 +3608,8 @@
       actualizarVisibilidadObsequioCalenda('AlumnoModal', lineaSel + ' ' + modeloPrevio);
       const selectModelo = document.getElementById('inputModeloAlumnoModal');
       const inputMonto = document.getElementById('inputMontoAlumnoModal');
-      const catalogoActivo = obtenerCatalogoPreciosActivo();
+      const grpModalActual = (document.getElementById("fSaldoGrupo") && !document.getElementById("fSaldoGrupo").closest(".hidden") ? document.getElementById("fSaldoGrupo").value : "") || (document.getElementById("fAlumnoGrupo") ? document.getElementById("fAlumnoGrupo").value : "") || grupoSeleccionadoId || "";
+      const catalogoActivo = filtrarCatalogoPorGrupo(obtenerCatalogoPreciosActivo(), grpModalActual);
 
       const esBasic = esPaqueteBasic(lineaSel);
       const wrapRegalia = document.getElementById('contenedorRegaliaAlumnoModal');
@@ -3825,7 +3850,8 @@
     function construirCamposFormulario(datos = {}) {
       const contenedor = document.getElementById('camposFormulario');
       contenedor.innerHTML = '';
-      const catalogoActivo = obtenerCatalogoPreciosActivo();
+      const grpModalActual = (document.getElementById("fSaldoGrupo") && !document.getElementById("fSaldoGrupo").closest(".hidden") ? document.getElementById("fSaldoGrupo").value : "") || (document.getElementById("fAlumnoGrupo") ? document.getElementById("fAlumnoGrupo").value : "") || grupoSeleccionadoId || "";
+      const catalogoActivo = filtrarCatalogoPorGrupo(obtenerCatalogoPreciosActivo(), grpModalActual);
 
       const grupoActualId = datos.grupoId || grupoSeleccionadoId || '';
       let opcionesGruposHtml = '<option value="">Sin Grupo Específico (General)</option>';
@@ -3867,7 +3893,7 @@
             </div>
             <div>
               <label class="block text-xs font-bold uppercase tracking-wider text-blue-700 mb-1">Asignar a Grupo</label>
-              <select id="fSaldoGrupo" class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-blue-600 focus:bg-white transition-all text-sm font-semibold">
+              <select id="fSaldoGrupo" onchange="refrescarLineasPorGrupoModal(this.value)" class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-blue-600 focus:bg-white transition-all text-sm font-semibold">
                 ${opcionesGruposHtml}
               </select>
             </div>
@@ -4216,7 +4242,7 @@
             </div>
             <div>
               <label class="block text-xs font-bold uppercase tracking-wider text-blue-700 mb-1">Grupo Asignado</label>
-              <select id="fAlumnoGrupo" class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-blue-600 focus:bg-white transition-all text-sm font-semibold">
+              <select id="fAlumnoGrupo" class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-blue-600 focus:bg-white transition-all text-sm font-semibold" onchange="refrescarLineasPorGrupoModal(this.value)">
                 ${opcionesGruposHtml}
               </select>
             </div>
@@ -8285,15 +8311,22 @@
         let precioListaBase = (optSel && optSel.dataset && optSel.dataset.precio)
           ? Number(optSel.dataset.precio)
           : obtenerPrecioListaPaquete(paqFull, regMem && regMem.grupoId);
-        const descuento5 = (esContado && precioListaBase > 0) ? Math.round(precioListaBase * 0.05) : 0;
+        const selRolDesglose = usaSelectAlumno
+          ? modal.querySelector("#selectRolGrupoAlumnoModal")
+          : modal.querySelector("#selectRolGrupoSaldoModal");
+        const rolDesglose = selRolDesglose ? selRolDesglose.value : ((regMem && regMem.rolGrupo) || "regular");
+        let precioBaseConRol = precioListaBase;
+        if (rolDesglose === "coordinador") precioBaseConRol = 0;
+        else if (rolDesglose === "comite") precioBaseConRol = Math.round(precioListaBase * 0.5);
+        const descuento5 = (rolDesglose === "regular" && esContado && precioBaseConRol > 0) ? Math.round(precioBaseConRol * 0.05) : 0;
 
         const inpMonto = usaSelectAlumno
           ? modal.querySelector("#inputMontoAlumnoModal")
           : (modal.querySelector("#inputMontoModal") || (typeof buscarInputMontoTotal === "function" ? buscarInputMontoTotal(modal) : null));
 
         let totalFinal = 0;
-        if (precioListaBase > 0 && (usaSelectAlumno || usaSelectSaldo)) {
-          totalFinal = (precioListaBase - descuento5) + totalExtras;
+        if ((precioListaBase > 0 || rolDesglose === "coordinador") && (usaSelectAlumno || usaSelectSaldo)) {
+          totalFinal = (precioBaseConRol - descuento5) + totalExtras;
           if (esVisible(inpMonto)) inpMonto.value = totalFinal;
         } else if (esVisible(inpMonto) && Number(inpMonto.value) > 0) {
           totalFinal = Number(inpMonto.value) || 0;
