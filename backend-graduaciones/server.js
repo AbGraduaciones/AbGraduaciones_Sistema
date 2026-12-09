@@ -2050,9 +2050,6 @@ app.put('/api/grupos/:id', requireAuth, async (req, res) => {
       if (preciosPaquetes) updateFields.preciosPaquetes = preciosPaquetes;
       if (exclNorm) {
         updateFields.exclusiones = exclNorm;
-        updateFields["exclusiones.sinCena"] = exclNorm.sinCena;
-        updateFields["exclusiones.sinAfter"] = exclNorm.sinAfter;
-        updateFields["exclusiones.sinCalenda"] = exclNorm.sinCalenda;
       }
 
       const g = await Grupo.findByIdAndUpdate(
