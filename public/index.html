@@ -1717,8 +1717,37 @@
         refrescarLineasPorGrupoModal(selAlG.value);
       }
     }, 250);
+    
+    window.aplicarPrendasGrupoEnFormulario = function (grupoId, prefix) {
+      try {
+        const g = (Array.isArray(grupos) ? grupos : []).find(gr => String(gr._id || gr.id) === String(grupoId || ""));
+        const pr = Object.assign({ camisa: true, bata: true, playera: true, casco: true }, (g && g.prendasIncluidas) || {});
+        const prefs = prefix ? [prefix] : Array.from(document.querySelectorAll('[id^="bloque-integrado-"]')).map(el => el.id.replace("bloque-integrado-", ""));
+        for (const p of prefs) {
+          const mapa = [
+            { key: "camisa", chk: "chkCamisa_" + p, sel: "selTallaCamisa_" + p },
+            { key: "bata", chk: "chkBata_" + p, sel: "selTallaBata_" + p },
+            { key: "playera", chk: "chkPlayera_" + p, sel: "selTallaPlayera_" + p },
+            { key: "casco", chk: "chkCasco_" + p, sel: "selTallaCasco_" + p }
+          ];
+          for (const item of mapa) {
+            const chkEl = document.getElementById(item.chk);
+            const selEl = document.getElementById(item.sel);
+            if (!chkEl) continue;
+            const incluida = pr[item.key] !== false;
+            chkEl.checked = incluida;
+            if (selEl) {
+              selEl.disabled = !incluida;
+              if (!incluida && item.key !== "casco") selEl.value = "";
+            }
+          }
+        }
+      } catch (_err) {}
+    };
+
     function refrescarLineasPorGrupoModal(grupoId) {
       const catFiltrado = filtrarCatalogoPorGrupo(obtenerCatalogoPreciosActivo(), grupoId);
+      if (typeof window.aplicarPrendasGrupoEnFormulario === 'function') window.aplicarPrendasGrupoEnFormulario(grupoId);
       const pares = [
         { selL: document.getElementById("inputLineaModal"), selM: document.getElementById("inputModeloModal"), fn: "actualizarPrecioModeloModal" },
         { selL: document.getElementById("inputLineaAlumnoModal"), selM: document.getElementById("inputModeloAlumnoModal"), fn: "actualizarPrecioAlumnoModal" }
@@ -3963,7 +3992,7 @@
             </div>
             <div>
               <label class="block text-xs font-bold uppercase tracking-wider text-blue-700 mb-1">Asignar a Grupo</label>
-              <select id="fSaldoGrupo" onchange="refrescarLineasPorGrupoModal(this.value)" class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-blue-600 focus:bg-white transition-all text-sm font-semibold">
+              <select id="fSaldoGrupo" onchange="refrescarLineasPorGrupoModal(this.value); if (typeof window.aplicarPrendasGrupoEnFormulario === 'function') window.aplicarPrendasGrupoEnFormulario(this.value)" class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-blue-600 focus:bg-white transition-all text-sm font-semibold">
                 ${opcionesGruposHtml}
               </select>
             </div>
@@ -4312,7 +4341,7 @@
             </div>
             <div>
               <label class="block text-xs font-bold uppercase tracking-wider text-blue-700 mb-1">Grupo Asignado</label>
-              <select id="fAlumnoGrupo" data-auto-filtrar="1" class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-blue-600 focus:bg-white transition-all text-sm font-semibold" onchange="refrescarLineasPorGrupoModal(this.value)">
+              <select id="fAlumnoGrupo" data-auto-filtrar="1" class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-blue-600 focus:bg-white transition-all text-sm font-semibold" onchange="refrescarLineasPorGrupoModal(this.value); if (typeof window.aplicarPrendasGrupoEnFormulario === 'function') window.aplicarPrendasGrupoEnFormulario(this.value)">
                 ${opcionesGruposHtml}
               </select>
             </div>
