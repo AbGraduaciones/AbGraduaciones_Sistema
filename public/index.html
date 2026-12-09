@@ -816,6 +816,16 @@
           <label class="flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer"><input type="checkbox" id="grupoExclSinCalenda" class="rounded"> Sin Calenda</label>
         </div>
 
+        <div class="bg-blue-50/70 border border-blue-200 rounded-xl p-3 space-y-2">
+          <div class="text-xs font-extrabold text-blue-900 uppercase">👕 Prendas incluidas por defecto en este grupo</div>
+          <div class="grid grid-cols-2 gap-2">
+            <label class="flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer"><input type="checkbox" id="grupoPrendaCamisa" class="rounded" checked> Camisa</label>
+            <label class="flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer"><input type="checkbox" id="grupoPrendaBata" class="rounded" checked> Bata</label>
+            <label class="flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer"><input type="checkbox" id="grupoPrendaPlayera" class="rounded" checked> Playera</label>
+            <label class="flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer"><input type="checkbox" id="grupoPrendaCasco" class="rounded" checked> Casco</label>
+          </div>
+        </div>
+
         <div class="flex justify-between items-center pt-4 border-t border-slate-100">
           <div>
             <button type="button" id="btnEliminarGrupoModal" onclick="eliminarGrupoDesdeModal()" class="hidden px-4 py-2.5 bg-red-50 hover:bg-red-100 text-red-600 font-bold rounded-xl border border-red-200 text-xs transition-all">
@@ -2038,6 +2048,7 @@
       let carreraVal = '';
       let preciosVal = JSON.parse(JSON.stringify(PAQUETES_CATALOGO_BASE));
       let exG = { sinCena: false, sinAfter: false, sinCalenda: false };
+      let prG = { camisa: true, bata: true, playera: true, casco: true };
 
       if (idGrupo) {
         const g = grupos.find(gr => String(gr._id || gr.id) === String(idGrupo));
@@ -2049,6 +2060,7 @@
             preciosVal = g.preciosPaquetes;
           }
           if (g.exclusiones) exG = g.exclusiones;
+          if (g.prendasIncluidas && typeof g.prendasIncluidas === 'object') prG = Object.assign({ camisa: true, bata: true, playera: true, casco: true }, g.prendasIncluidas);
         }
         document.getElementById('modalGrupoTitulo').innerText = "⚙️ Editar Grupo y Tarifas";
       } else {
@@ -2061,6 +2073,10 @@
       if (document.getElementById('grupoExclSinCena')) document.getElementById('grupoExclSinCena').checked = Boolean(exG.sinCena);
       if (document.getElementById('grupoExclSinAfter')) document.getElementById('grupoExclSinAfter').checked = Boolean(exG.sinAfter);
       if (document.getElementById('grupoExclSinCalenda')) document.getElementById('grupoExclSinCalenda').checked = Boolean(exG.sinCalenda);
+      if (document.getElementById('grupoPrendaCamisa')) document.getElementById('grupoPrendaCamisa').checked = prG.camisa !== false;
+      if (document.getElementById('grupoPrendaBata')) document.getElementById('grupoPrendaBata').checked = prG.bata !== false;
+      if (document.getElementById('grupoPrendaPlayera')) document.getElementById('grupoPrendaPlayera').checked = prG.playera !== false;
+      if (document.getElementById('grupoPrendaCasco')) document.getElementById('grupoPrendaCasco').checked = prG.casco !== false;
 
       const btnDelModal = document.getElementById('btnEliminarGrupoModal');
       if (btnDelModal) {
@@ -2248,6 +2264,12 @@
           sinCena: Boolean(document.getElementById('grupoExclSinCena') && document.getElementById('grupoExclSinCena').checked),
           sinAfter: Boolean(document.getElementById('grupoExclSinAfter') && document.getElementById('grupoExclSinAfter').checked),
           sinCalenda: Boolean(document.getElementById('grupoExclSinCalenda') && document.getElementById('grupoExclSinCalenda').checked)
+        },
+        prendasIncluidas: {
+          camisa: Boolean(!document.getElementById('grupoPrendaCamisa') || document.getElementById('grupoPrendaCamisa').checked),
+          bata: Boolean(!document.getElementById('grupoPrendaBata') || document.getElementById('grupoPrendaBata').checked),
+          playera: Boolean(!document.getElementById('grupoPrendaPlayera') || document.getElementById('grupoPrendaPlayera').checked),
+          casco: Boolean(!document.getElementById('grupoPrendaCasco') || document.getElementById('grupoPrendaCasco').checked)
         }
       };
 
