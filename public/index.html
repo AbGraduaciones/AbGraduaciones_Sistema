@@ -4860,11 +4860,14 @@
         const g = grupos.find(gr => String(gr._id || gr.id) === String(item.grupoId));
         const nombreGrupoLabel = g ? g.nombre : (item.grupoNombre || 'General');
         const idItem = String(item.id || item._id || '').replace(/'/g, "\\'");
+        const ctaRolAl = (typeof saldos !== 'undefined' && Array.isArray(saldos)) ? saldos.find(s => (s.alumnoId && String(s.alumnoId) === String(item.id || item._id)) || (s.alumno && item.nombre && s.alumno.trim().toLowerCase() === item.nombre.trim().toLowerCase() && (!item.grupoId || !s.grupoId || String(s.grupoId) === String(item.grupoId)))) : null;
+        const rolEfectivoAl = (ctaRolAl && ctaRolAl.rolGrupo) || item.rolGrupo || 'regular';
+        const badgeRolAl = rolEfectivoAl === 'coordinador' ? ' <span class="inline-block text-[10px] bg-purple-100 text-purple-800 border border-purple-200 px-2 py-0.5 rounded font-extrabold ml-1.5 align-middle">🎖️ Coordinador (100%)</span>' : (rolEfectivoAl === 'comite' ? ' <span class="inline-block text-[10px] bg-sky-100 text-sky-800 border border-sky-200 px-2 py-0.5 rounded font-extrabold ml-1.5 align-middle">🎖️ Comité (50%)</span>' : '');
 
         tbody.innerHTML += `
           <tr class="hover:bg-slate-50 transition-colors">
             <td class="p-4 font-mono text-sm text-blue-700 font-extrabold">${item.id}</td>
-            <td class="p-4 font-bold text-slate-900">${item.nombre}</td>
+            <td class="p-4 font-bold text-slate-900">${item.nombre}${badgeRolAl}</td>
             <td class="p-4 font-semibold text-xs text-blue-700">
               <span class="bg-blue-50 px-2 py-1 rounded-md border border-blue-200">${nombreGrupoLabel}</span>
             </td>
@@ -11322,11 +11325,14 @@
         const g = grupos.find(gr => String(gr._id || gr.id) === String(item.grupoId));
         const nombreGrupoLabel = g ? g.nombre : (item.grupoNombre || 'General');
         const idItem = String(item.id || item._id || '').replace(/'/g, "\\'");
+        const ctaRolAl = (typeof saldos !== 'undefined' && Array.isArray(saldos)) ? saldos.find(s => (s.alumnoId && String(s.alumnoId) === String(item.id || item._id)) || (s.alumno && item.nombre && s.alumno.trim().toLowerCase() === item.nombre.trim().toLowerCase() && (!item.grupoId || !s.grupoId || String(s.grupoId) === String(item.grupoId)))) : null;
+        const rolEfectivoAl = (ctaRolAl && ctaRolAl.rolGrupo) || item.rolGrupo || 'regular';
+        const badgeRolAl = rolEfectivoAl === 'coordinador' ? ' <span class="inline-block text-[10px] bg-purple-100 text-purple-800 border border-purple-200 px-2 py-0.5 rounded font-extrabold ml-1.5 align-middle">🎖️ Coordinador (100%)</span>' : (rolEfectivoAl === 'comite' ? ' <span class="inline-block text-[10px] bg-sky-100 text-sky-800 border border-sky-200 px-2 py-0.5 rounded font-extrabold ml-1.5 align-middle">🎖️ Comité (50%)</span>' : '');
 
         tbody.innerHTML += `
           <tr class="hover:bg-slate-50 transition-colors">
             <td class="p-4 font-mono text-sm text-blue-700 font-extrabold">${item.id}</td>
-            <td class="p-4 font-bold text-slate-900">${item.nombre}</td>
+            <td class="p-4 font-bold text-slate-900">${item.nombre}${badgeRolAl}</td>
             <td class="p-4 font-semibold text-xs text-blue-700">
               <span class="bg-blue-50 px-2 py-1 rounded-md border border-blue-200">${nombreGrupoLabel}</span>
             </td>
@@ -17782,11 +17788,14 @@
         const g = grupos.find(gr => String(gr._id || gr.id) === String(item.grupoId));
         const nombreGrupoLabel = g ? g.nombre : (item.grupoNombre || 'General');
         const idItem = String(item.id || item._id || '').replace(/'/g, "\\'");
+        const ctaRolAl = (typeof saldos !== 'undefined' && Array.isArray(saldos)) ? saldos.find(s => (s.alumnoId && String(s.alumnoId) === String(item.id || item._id)) || (s.alumno && item.nombre && s.alumno.trim().toLowerCase() === item.nombre.trim().toLowerCase() && (!item.grupoId || !s.grupoId || String(s.grupoId) === String(item.grupoId)))) : null;
+        const rolEfectivoAl = (ctaRolAl && ctaRolAl.rolGrupo) || item.rolGrupo || 'regular';
+        const badgeRolAl = rolEfectivoAl === 'coordinador' ? ' <span class="inline-block text-[10px] bg-purple-100 text-purple-800 border border-purple-200 px-2 py-0.5 rounded font-extrabold ml-1.5 align-middle">🎖️ Coordinador (100%)</span>' : (rolEfectivoAl === 'comite' ? ' <span class="inline-block text-[10px] bg-sky-100 text-sky-800 border border-sky-200 px-2 py-0.5 rounded font-extrabold ml-1.5 align-middle">🎖️ Comité (50%)</span>' : '');
 
         tbody.innerHTML += `
           <tr class="hover:bg-slate-50 transition-colors">
             <td class="p-4 font-mono text-sm text-blue-700 font-extrabold">${item.id}</td>
-            <td class="p-4 font-bold text-slate-900">${item.nombre}</td>
+            <td class="p-4 font-bold text-slate-900">${item.nombre}${badgeRolAl}</td>
             <td class="p-4 font-semibold text-xs text-blue-700">
               <span class="bg-blue-50 px-2 py-1 rounded-md border border-blue-200">${nombreGrupoLabel}</span>
             </td>
@@ -24244,11 +24253,14 @@
         const g = grupos.find(gr => String(gr._id || gr.id) === String(item.grupoId));
         const nombreGrupoLabel = g ? g.nombre : (item.grupoNombre || 'General');
         const idItem = String(item.id || item._id || '').replace(/'/g, "\\'");
+        const ctaRolAl = (typeof saldos !== 'undefined' && Array.isArray(saldos)) ? saldos.find(s => (s.alumnoId && String(s.alumnoId) === String(item.id || item._id)) || (s.alumno && item.nombre && s.alumno.trim().toLowerCase() === item.nombre.trim().toLowerCase() && (!item.grupoId || !s.grupoId || String(s.grupoId) === String(item.grupoId)))) : null;
+        const rolEfectivoAl = (ctaRolAl && ctaRolAl.rolGrupo) || item.rolGrupo || 'regular';
+        const badgeRolAl = rolEfectivoAl === 'coordinador' ? ' <span class="inline-block text-[10px] bg-purple-100 text-purple-800 border border-purple-200 px-2 py-0.5 rounded font-extrabold ml-1.5 align-middle">🎖️ Coordinador (100%)</span>' : (rolEfectivoAl === 'comite' ? ' <span class="inline-block text-[10px] bg-sky-100 text-sky-800 border border-sky-200 px-2 py-0.5 rounded font-extrabold ml-1.5 align-middle">🎖️ Comité (50%)</span>' : '');
 
         tbody.innerHTML += `
           <tr class="hover:bg-slate-50 transition-colors">
             <td class="p-4 font-mono text-sm text-blue-700 font-extrabold">${item.id}</td>
-            <td class="p-4 font-bold text-slate-900">${item.nombre}</td>
+            <td class="p-4 font-bold text-slate-900">${item.nombre}${badgeRolAl}</td>
             <td class="p-4 font-semibold text-xs text-blue-700">
               <span class="bg-blue-50 px-2 py-1 rounded-md border border-blue-200">${nombreGrupoLabel}</span>
             </td>
@@ -30705,11 +30717,14 @@
         const g = grupos.find(gr => String(gr._id || gr.id) === String(item.grupoId));
         const nombreGrupoLabel = g ? g.nombre : (item.grupoNombre || 'General');
         const idItem = String(item.id || item._id || '').replace(/'/g, "\\'");
+        const ctaRolAl = (typeof saldos !== 'undefined' && Array.isArray(saldos)) ? saldos.find(s => (s.alumnoId && String(s.alumnoId) === String(item.id || item._id)) || (s.alumno && item.nombre && s.alumno.trim().toLowerCase() === item.nombre.trim().toLowerCase() && (!item.grupoId || !s.grupoId || String(s.grupoId) === String(item.grupoId)))) : null;
+        const rolEfectivoAl = (ctaRolAl && ctaRolAl.rolGrupo) || item.rolGrupo || 'regular';
+        const badgeRolAl = rolEfectivoAl === 'coordinador' ? ' <span class="inline-block text-[10px] bg-purple-100 text-purple-800 border border-purple-200 px-2 py-0.5 rounded font-extrabold ml-1.5 align-middle">🎖️ Coordinador (100%)</span>' : (rolEfectivoAl === 'comite' ? ' <span class="inline-block text-[10px] bg-sky-100 text-sky-800 border border-sky-200 px-2 py-0.5 rounded font-extrabold ml-1.5 align-middle">🎖️ Comité (50%)</span>' : '');
 
         tbody.innerHTML += `
           <tr class="hover:bg-slate-50 transition-colors">
             <td class="p-4 font-mono text-sm text-blue-700 font-extrabold">${item.id}</td>
-            <td class="p-4 font-bold text-slate-900">${item.nombre}</td>
+            <td class="p-4 font-bold text-slate-900">${item.nombre}${badgeRolAl}</td>
             <td class="p-4 font-semibold text-xs text-blue-700">
               <span class="bg-blue-50 px-2 py-1 rounded-md border border-blue-200">${nombreGrupoLabel}</span>
             </td>
@@ -37166,11 +37181,14 @@
         const g = grupos.find(gr => String(gr._id || gr.id) === String(item.grupoId));
         const nombreGrupoLabel = g ? g.nombre : (item.grupoNombre || 'General');
         const idItem = String(item.id || item._id || '').replace(/'/g, "\\'");
+        const ctaRolAl = (typeof saldos !== 'undefined' && Array.isArray(saldos)) ? saldos.find(s => (s.alumnoId && String(s.alumnoId) === String(item.id || item._id)) || (s.alumno && item.nombre && s.alumno.trim().toLowerCase() === item.nombre.trim().toLowerCase() && (!item.grupoId || !s.grupoId || String(s.grupoId) === String(item.grupoId)))) : null;
+        const rolEfectivoAl = (ctaRolAl && ctaRolAl.rolGrupo) || item.rolGrupo || 'regular';
+        const badgeRolAl = rolEfectivoAl === 'coordinador' ? ' <span class="inline-block text-[10px] bg-purple-100 text-purple-800 border border-purple-200 px-2 py-0.5 rounded font-extrabold ml-1.5 align-middle">🎖️ Coordinador (100%)</span>' : (rolEfectivoAl === 'comite' ? ' <span class="inline-block text-[10px] bg-sky-100 text-sky-800 border border-sky-200 px-2 py-0.5 rounded font-extrabold ml-1.5 align-middle">🎖️ Comité (50%)</span>' : '');
 
         tbody.innerHTML += `
           <tr class="hover:bg-slate-50 transition-colors">
             <td class="p-4 font-mono text-sm text-blue-700 font-extrabold">${item.id}</td>
-            <td class="p-4 font-bold text-slate-900">${item.nombre}</td>
+            <td class="p-4 font-bold text-slate-900">${item.nombre}${badgeRolAl}</td>
             <td class="p-4 font-semibold text-xs text-blue-700">
               <span class="bg-blue-50 px-2 py-1 rounded-md border border-blue-200">${nombreGrupoLabel}</span>
             </td>
@@ -43626,11 +43644,14 @@
         const g = grupos.find(gr => String(gr._id || gr.id) === String(item.grupoId));
         const nombreGrupoLabel = g ? g.nombre : (item.grupoNombre || 'General');
         const idItem = String(item.id || item._id || '').replace(/'/g, "\\'");
+        const ctaRolAl = (typeof saldos !== 'undefined' && Array.isArray(saldos)) ? saldos.find(s => (s.alumnoId && String(s.alumnoId) === String(item.id || item._id)) || (s.alumno && item.nombre && s.alumno.trim().toLowerCase() === item.nombre.trim().toLowerCase() && (!item.grupoId || !s.grupoId || String(s.grupoId) === String(item.grupoId)))) : null;
+        const rolEfectivoAl = (ctaRolAl && ctaRolAl.rolGrupo) || item.rolGrupo || 'regular';
+        const badgeRolAl = rolEfectivoAl === 'coordinador' ? ' <span class="inline-block text-[10px] bg-purple-100 text-purple-800 border border-purple-200 px-2 py-0.5 rounded font-extrabold ml-1.5 align-middle">🎖️ Coordinador (100%)</span>' : (rolEfectivoAl === 'comite' ? ' <span class="inline-block text-[10px] bg-sky-100 text-sky-800 border border-sky-200 px-2 py-0.5 rounded font-extrabold ml-1.5 align-middle">🎖️ Comité (50%)</span>' : '');
 
         tbody.innerHTML += `
           <tr class="hover:bg-slate-50 transition-colors">
             <td class="p-4 font-mono text-sm text-blue-700 font-extrabold">${item.id}</td>
-            <td class="p-4 font-bold text-slate-900">${item.nombre}</td>
+            <td class="p-4 font-bold text-slate-900">${item.nombre}${badgeRolAl}</td>
             <td class="p-4 font-semibold text-xs text-blue-700">
               <span class="bg-blue-50 px-2 py-1 rounded-md border border-blue-200">${nombreGrupoLabel}</span>
             </td>
@@ -50088,11 +50109,14 @@
         const g = grupos.find(gr => String(gr._id || gr.id) === String(item.grupoId));
         const nombreGrupoLabel = g ? g.nombre : (item.grupoNombre || 'General');
         const idItem = String(item.id || item._id || '').replace(/'/g, "\\'");
+        const ctaRolAl = (typeof saldos !== 'undefined' && Array.isArray(saldos)) ? saldos.find(s => (s.alumnoId && String(s.alumnoId) === String(item.id || item._id)) || (s.alumno && item.nombre && s.alumno.trim().toLowerCase() === item.nombre.trim().toLowerCase() && (!item.grupoId || !s.grupoId || String(s.grupoId) === String(item.grupoId)))) : null;
+        const rolEfectivoAl = (ctaRolAl && ctaRolAl.rolGrupo) || item.rolGrupo || 'regular';
+        const badgeRolAl = rolEfectivoAl === 'coordinador' ? ' <span class="inline-block text-[10px] bg-purple-100 text-purple-800 border border-purple-200 px-2 py-0.5 rounded font-extrabold ml-1.5 align-middle">🎖️ Coordinador (100%)</span>' : (rolEfectivoAl === 'comite' ? ' <span class="inline-block text-[10px] bg-sky-100 text-sky-800 border border-sky-200 px-2 py-0.5 rounded font-extrabold ml-1.5 align-middle">🎖️ Comité (50%)</span>' : '');
 
         tbody.innerHTML += `
           <tr class="hover:bg-slate-50 transition-colors">
             <td class="p-4 font-mono text-sm text-blue-700 font-extrabold">${item.id}</td>
-            <td class="p-4 font-bold text-slate-900">${item.nombre}</td>
+            <td class="p-4 font-bold text-slate-900">${item.nombre}${badgeRolAl}</td>
             <td class="p-4 font-semibold text-xs text-blue-700">
               <span class="bg-blue-50 px-2 py-1 rounded-md border border-blue-200">${nombreGrupoLabel}</span>
             </td>
@@ -56549,11 +56573,14 @@
         const g = grupos.find(gr => String(gr._id || gr.id) === String(item.grupoId));
         const nombreGrupoLabel = g ? g.nombre : (item.grupoNombre || 'General');
         const idItem = String(item.id || item._id || '').replace(/'/g, "\\'");
+        const ctaRolAl = (typeof saldos !== 'undefined' && Array.isArray(saldos)) ? saldos.find(s => (s.alumnoId && String(s.alumnoId) === String(item.id || item._id)) || (s.alumno && item.nombre && s.alumno.trim().toLowerCase() === item.nombre.trim().toLowerCase() && (!item.grupoId || !s.grupoId || String(s.grupoId) === String(item.grupoId)))) : null;
+        const rolEfectivoAl = (ctaRolAl && ctaRolAl.rolGrupo) || item.rolGrupo || 'regular';
+        const badgeRolAl = rolEfectivoAl === 'coordinador' ? ' <span class="inline-block text-[10px] bg-purple-100 text-purple-800 border border-purple-200 px-2 py-0.5 rounded font-extrabold ml-1.5 align-middle">🎖️ Coordinador (100%)</span>' : (rolEfectivoAl === 'comite' ? ' <span class="inline-block text-[10px] bg-sky-100 text-sky-800 border border-sky-200 px-2 py-0.5 rounded font-extrabold ml-1.5 align-middle">🎖️ Comité (50%)</span>' : '');
 
         tbody.innerHTML += `
           <tr class="hover:bg-slate-50 transition-colors">
             <td class="p-4 font-mono text-sm text-blue-700 font-extrabold">${item.id}</td>
-            <td class="p-4 font-bold text-slate-900">${item.nombre}</td>
+            <td class="p-4 font-bold text-slate-900">${item.nombre}${badgeRolAl}</td>
             <td class="p-4 font-semibold text-xs text-blue-700">
               <span class="bg-blue-50 px-2 py-1 rounded-md border border-blue-200">${nombreGrupoLabel}</span>
             </td>
@@ -63010,11 +63037,14 @@
         const g = grupos.find(gr => String(gr._id || gr.id) === String(item.grupoId));
         const nombreGrupoLabel = g ? g.nombre : (item.grupoNombre || 'General');
         const idItem = String(item.id || item._id || '').replace(/'/g, "\\'");
+        const ctaRolAl = (typeof saldos !== 'undefined' && Array.isArray(saldos)) ? saldos.find(s => (s.alumnoId && String(s.alumnoId) === String(item.id || item._id)) || (s.alumno && item.nombre && s.alumno.trim().toLowerCase() === item.nombre.trim().toLowerCase() && (!item.grupoId || !s.grupoId || String(s.grupoId) === String(item.grupoId)))) : null;
+        const rolEfectivoAl = (ctaRolAl && ctaRolAl.rolGrupo) || item.rolGrupo || 'regular';
+        const badgeRolAl = rolEfectivoAl === 'coordinador' ? ' <span class="inline-block text-[10px] bg-purple-100 text-purple-800 border border-purple-200 px-2 py-0.5 rounded font-extrabold ml-1.5 align-middle">🎖️ Coordinador (100%)</span>' : (rolEfectivoAl === 'comite' ? ' <span class="inline-block text-[10px] bg-sky-100 text-sky-800 border border-sky-200 px-2 py-0.5 rounded font-extrabold ml-1.5 align-middle">🎖️ Comité (50%)</span>' : '');
 
         tbody.innerHTML += `
           <tr class="hover:bg-slate-50 transition-colors">
             <td class="p-4 font-mono text-sm text-blue-700 font-extrabold">${item.id}</td>
-            <td class="p-4 font-bold text-slate-900">${item.nombre}</td>
+            <td class="p-4 font-bold text-slate-900">${item.nombre}${badgeRolAl}</td>
             <td class="p-4 font-semibold text-xs text-blue-700">
               <span class="bg-blue-50 px-2 py-1 rounded-md border border-blue-200">${nombreGrupoLabel}</span>
             </td>
@@ -69474,11 +69504,14 @@
         const g = grupos.find(gr => String(gr._id || gr.id) === String(item.grupoId));
         const nombreGrupoLabel = g ? g.nombre : (item.grupoNombre || 'General');
         const idItem = String(item.id || item._id || '').replace(/'/g, "\\'");
+        const ctaRolAl = (typeof saldos !== 'undefined' && Array.isArray(saldos)) ? saldos.find(s => (s.alumnoId && String(s.alumnoId) === String(item.id || item._id)) || (s.alumno && item.nombre && s.alumno.trim().toLowerCase() === item.nombre.trim().toLowerCase() && (!item.grupoId || !s.grupoId || String(s.grupoId) === String(item.grupoId)))) : null;
+        const rolEfectivoAl = (ctaRolAl && ctaRolAl.rolGrupo) || item.rolGrupo || 'regular';
+        const badgeRolAl = rolEfectivoAl === 'coordinador' ? ' <span class="inline-block text-[10px] bg-purple-100 text-purple-800 border border-purple-200 px-2 py-0.5 rounded font-extrabold ml-1.5 align-middle">🎖️ Coordinador (100%)</span>' : (rolEfectivoAl === 'comite' ? ' <span class="inline-block text-[10px] bg-sky-100 text-sky-800 border border-sky-200 px-2 py-0.5 rounded font-extrabold ml-1.5 align-middle">🎖️ Comité (50%)</span>' : '');
 
         tbody.innerHTML += `
           <tr class="hover:bg-slate-50 transition-colors">
             <td class="p-4 font-mono text-sm text-blue-700 font-extrabold">${item.id}</td>
-            <td class="p-4 font-bold text-slate-900">${item.nombre}</td>
+            <td class="p-4 font-bold text-slate-900">${item.nombre}${badgeRolAl}</td>
             <td class="p-4 font-semibold text-xs text-blue-700">
               <span class="bg-blue-50 px-2 py-1 rounded-md border border-blue-200">${nombreGrupoLabel}</span>
             </td>
