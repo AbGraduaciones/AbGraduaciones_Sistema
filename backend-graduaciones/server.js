@@ -2677,8 +2677,20 @@ app.post('/api/ordenes-compra/preview-grupos', requireAuth, async (req, res) => 
     for (const cta of cuentas) {
       const paqueteRaw = String(cta.paquete || '').trim();
       const paqNorm = normClave(paqueteRaw);
+      const esSoloFotosDigitales = /^solo fotos digitales$/i.test(paqueteRaw.trim()) || (paqNorm.includes('solo fotos digitales') && !paqNorm.includes('calenda'));
+      const esSoloFotosDigitalesCalenda = /^solo fotos digitales calenda$/i.test(paqueteRaw.trim()) || (paqNorm.includes('solo fotos digitales') && paqNorm.includes('calenda'));
+
+      if (esSoloFotosDigitales) {
+        continue;
+      }
 
       if (paqueteRaw && paqNorm !== 'sin paquete') {
+        const grpCtaProv = (global.datosCompartidos && Array.isArray(global.datosCompartidos.grupos) && cta.grupoId)
+          ? global.datosCompartidos.grupos.find(gr => String(gr._id || gr.id) === String(cta.grupoId))
+          : null;
+        const exclProv = (grpCtaProv && grpCtaProv.exclusiones) || {};
+
+        if (!esSoloFotosDigitalesCalenda) {
         const partes = paqueteRaw.split(' - ');
         const modeloBase = partes.length > 1
           ? partes.slice(1).join(' - ').trim()
@@ -2709,7 +2721,9 @@ app.post('/api/ordenes-compra/preview-grupos', requireAuth, async (req, res) => 
           sumar('otro', 'IMPRESION FOTOGRAFICA 8X20', '8X20', 1, 'IMPRESION FOTOGRAFICA 8X20');
           sumar('otro', 'IMPRESION FOTOGRAFICA 11X14', '11X14', 1, 'IMPRESION FOTOGRAFICA 11X14');
         }
+        } // fin !esSoloFotosDigitalesCalenda para bloques A, B y B2
 
+        if (!esSoloFotosDigitalesCalenda) {
         if (acabadoNorm.includes('escultura')) {
           const _espEscPan = String(cta.especialidadEscultura || '').trim();
           sumar('otro', 'ESCULTURA', _espEscPan ? _espEscPan.toUpperCase() : 'ESTANDAR', 1, 'ESCULTURA');
@@ -2723,14 +2737,11 @@ app.post('/api/ordenes-compra/preview-grupos', requireAuth, async (req, res) => 
           }
           sumar('otro', 'BOTON GRABADO', 'ESTANDAR', 2, 'BOTON GRABADO');
         }
+        }
 
         // C) Gastos por Calendas/Cena y After (Por alumno, respetando exclusiones del grupo)
-        const grpCtaProv = (global.datosCompartidos && Array.isArray(global.datosCompartidos.grupos) && cta.grupoId)
-          ? global.datosCompartidos.grupos.find(gr => String(gr._id || gr.id) === String(cta.grupoId))
-          : null;
-        const exclProv = (grpCtaProv && grpCtaProv.exclusiones) || {};
 
-        if (paqNorm.includes('calenda') && !exclProv.sinCalenda) {
+        if ((paqNorm.includes('calenda') || esSoloFotosDigitalesCalenda) && !exclProv.sinCalenda) {
           const obsCal = String(cta.obsequioCalenda || '').trim();
           if (obsCal && obsCal.toLowerCase() !== 'charola de cerveza') {
             sumar('otro', obsCal.toUpperCase() + ' (A CAMBIO DE CHAROLA DE CERVEZA)', 'POR ALUMNO', 1, 'CHAROLA DE CERVEZA');
@@ -2744,11 +2755,11 @@ app.post('/api/ordenes-compra/preview-grupos', requireAuth, async (req, res) => 
         if (paqNorm.includes('after') && !exclProv.sinAfter) {
           sumar('otro', 'AFTER', 'POR ALUMNO', 1, 'AFTER');
         }
-        if (paqNorm.includes('calenda') && !exclProv.sinCalenda) hayCalendaEnGrupo = true;
+        if ((paqNorm.includes('calenda') || esSoloFotosDigitalesCalenda) && !exclProv.sinCalenda) hayCalendaEnGrupo = true;
       }
 
-      // D) Prendas y Casco independientes por alumno (aplica en todas las líneas excepto Línea Basic)
-      const esBasicCta = paqNorm.includes('linea basic');
+      // D) Prendas y Casco independientes por alumno (aplica en todas las líneas excepto Línea Basic y Solo Fotos Digitales)
+      const esBasicCta = paqNorm.includes('linea basic') || esSoloFotosDigitales;
       if (!esBasicCta) {
         const limpiarTalla = (t) => {
           const v = String(t || '').trim();
