@@ -809,6 +809,13 @@
           <div id="contenedorPreciosGrupo" class="space-y-3 max-h-[40vh] overflow-y-auto pr-1"></div>
         </div>
 
+        <div class="bg-amber-50/70 border border-amber-200 rounded-xl p-3 space-y-2">
+          <div class="text-xs font-extrabold text-amber-900 uppercase">🚫 Exclusiones de este grupo (no aplican en paquetes ni proveedores)</div>
+          <label class="flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer"><input type="checkbox" id="grupoExclSinCena" class="rounded"> Sin Cena de Gala</label>
+          <label class="flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer"><input type="checkbox" id="grupoExclSinAfter" class="rounded"> Sin After</label>
+          <label class="flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer"><input type="checkbox" id="grupoExclSinCalenda" class="rounded"> Sin Calenda</label>
+        </div>
+
         <div class="flex justify-between items-center pt-4 border-t border-slate-100">
           <div>
             <button type="button" id="btnEliminarGrupoModal" onclick="eliminarGrupoDesdeModal()" class="hidden px-4 py-2.5 bg-red-50 hover:bg-red-100 text-red-600 font-bold rounded-xl border border-red-200 text-xs transition-all">
@@ -1995,6 +2002,7 @@
       let instVal = '';
       let carreraVal = '';
       let preciosVal = JSON.parse(JSON.stringify(PAQUETES_CATALOGO_BASE));
+      let exG = { sinCena: false, sinAfter: false, sinCalenda: false };
 
       if (idGrupo) {
         const g = grupos.find(gr => String(gr._id || gr.id) === String(idGrupo));
@@ -2005,6 +2013,7 @@
           if (g.preciosPaquetes && Object.keys(g.preciosPaquetes).length > 0) {
             preciosVal = g.preciosPaquetes;
           }
+          if (g.exclusiones) exG = g.exclusiones;
         }
         document.getElementById('modalGrupoTitulo').innerText = "⚙️ Editar Grupo y Tarifas";
       } else {
@@ -2014,6 +2023,9 @@
       document.getElementById('grupoInputNombre').value = nombreVal;
       document.getElementById('grupoInputInstitucion').value = instVal;
       document.getElementById('grupoInputCarrera').value = carreraVal;
+      if (document.getElementById('grupoExclSinCena')) document.getElementById('grupoExclSinCena').checked = Boolean(exG.sinCena);
+      if (document.getElementById('grupoExclSinAfter')) document.getElementById('grupoExclSinAfter').checked = Boolean(exG.sinAfter);
+      if (document.getElementById('grupoExclSinCalenda')) document.getElementById('grupoExclSinCalenda').checked = Boolean(exG.sinCalenda);
 
       const btnDelModal = document.getElementById('btnEliminarGrupoModal');
       if (btnDelModal) {
@@ -2168,7 +2180,17 @@
         preciosConstruidos[linea].push({ modelo, precio });
       });
 
-      const payload = { nombre, institucion, carrera, preciosPaquetes: preciosConstruidos };
+      const payload = {
+        nombre,
+        institucion,
+        carrera,
+        preciosPaquetes: preciosConstruidos,
+        exclusiones: {
+          sinCena: Boolean(document.getElementById('grupoExclSinCena') && document.getElementById('grupoExclSinCena').checked),
+          sinAfter: Boolean(document.getElementById('grupoExclSinAfter') && document.getElementById('grupoExclSinAfter').checked),
+          sinCalenda: Boolean(document.getElementById('grupoExclSinCalenda') && document.getElementById('grupoExclSinCalenda').checked)
+        }
+      };
 
       const btn = document.getElementById('btnGuardarGrupo');
       btn.disabled = true;
@@ -3493,16 +3515,30 @@
       const extraMarcosSal = (chkEFS && chkEFS.checked ? (Number(inpEFS && inpEFS.value) || 0) : 0) +
                              (chkEDS && chkEDS.checked ? (Number(inpEDS && inpEDS.value) || 0) : 0);
 
-      const precioBaseConDesc = esContado ? Math.round(precioBase * 0.95) : precioBase;
+      const selRolM = document.getElementById("selectRolGrupoSaldoModal");
+      const rolGrupoM = selRolM ? selRolM.value : "regular";
+      if ((rolGrupoM === "coordinador" || rolGrupoM === "comite") && checkContado && checkContado.checked) {
+        checkContado.checked = false;
+      }
+      const esContadoRealM = Boolean(checkContado && checkContado.checked);
+      let precioBaseConDesc = precioBase;
+      if (rolGrupoM === "coordinador") precioBaseConDesc = 0;
+      else if (rolGrupoM === "comite") precioBaseConDesc = Math.round(precioBase * 0.5);
+      else if (esContadoRealM) precioBaseConDesc = Math.round(precioBase * 0.95);
       const precioFinal = precioBaseConDesc + cargoExtraActual + extraMarcosSal;
 
       if (labelDescuento) {
-        if (esContado) {
-          labelDescuento.innerText = `(Lista: $${precioBase.toLocaleString()} - 5% Contado${cargoExtraActual > 0 ? ' + $' + cargoExtraActual.toLocaleString() + ' 2da regalía' : ''}${extraMarcosSal > 0 ? ' + $' + extraMarcosSal.toLocaleString() + ' extras marco' : ''} = $${precioFinal.toLocaleString()})`;
+        const sufExtrasM = (cargoExtraActual > 0 ? " + $" + cargoExtraActual.toLocaleString() + " 2da regalía" : "") + (extraMarcosSal > 0 ? " + $" + extraMarcosSal.toLocaleString() + " extras marco" : "");
+        if (rolGrupoM === "coordinador") {
+          labelDescuento.innerText = "(Coordinador: 100% Desc. paquete" + sufExtrasM + " = $" + precioFinal.toLocaleString() + ")";
+        } else if (rolGrupoM === "comite") {
+          labelDescuento.innerText = "(Comité: 50% Desc. paquete $" + precioBaseConDesc.toLocaleString() + sufExtrasM + " = $" + precioFinal.toLocaleString() + ")";
+        } else if (esContadoRealM) {
+          labelDescuento.innerText = "(Lista: $" + precioBase.toLocaleString() + " - 5% Contado" + sufExtrasM + " = $" + precioFinal.toLocaleString() + ")";
         } else if (cargoExtraActual > 0 || extraMarcosSal > 0) {
-          labelDescuento.innerText = `(Incluye${cargoExtraActual > 0 ? ' +$' + cargoExtraActual.toLocaleString() + ' 2da regalía' : ''}${extraMarcosSal > 0 ? ' +$' + extraMarcosSal.toLocaleString() + ' extras marco' : ''} = $${precioFinal.toLocaleString()})`;
+          labelDescuento.innerText = "(Incluye" + sufExtrasM + " = $" + precioFinal.toLocaleString() + ")";
         } else {
-          labelDescuento.innerText = '';
+          labelDescuento.innerText = "";
         }
       }
 
@@ -3748,19 +3784,32 @@
       const inpEDAl = modalAl.querySelector("[id^='precioExtraDiploma_']");
       const extraMarcosAl = (chkEFAl && chkEFAl.checked ? (Number(inpEFAl && inpEFAl.value) || 0) : 0) +
                             (chkEDAl && chkEDAl.checked ? (Number(inpEDAl && inpEDAl.value) || 0) : 0);
-      const precioFinal = (esContado ? Math.round(precioBase * 0.95) : precioBase) + cargoExtra + extraMarcosAl;
+      const selRolA = document.getElementById("selectRolGrupoAlumnoModal");
+      const rolGrupoA = selRolA ? selRolA.value : "regular";
+      if ((rolGrupoA === "coordinador" || rolGrupoA === "comite") && checkContado && checkContado.checked) {
+        checkContado.checked = false;
+      }
+      const esContadoRealA = Boolean(checkContado && checkContado.checked);
+      let precioBaseConDescuento = precioBase;
+      if (rolGrupoA === "coordinador") precioBaseConDescuento = 0;
+      else if (rolGrupoA === "comite") precioBaseConDescuento = Math.round(precioBase * 0.5);
+      else if (esContadoRealA) precioBaseConDescuento = Math.round(precioBase * 0.95);
+      const precioFinal = precioBaseConDescuento + cargoExtra + extraMarcosAl;
 
       if (labelDescuento) {
-        if (esContado) {
-          labelDescuento.innerText = `(Lista: $${precioBase.toLocaleString()} - 5% Contado${cargoExtra > 0 ? ' + $' + cargoExtra.toLocaleString() + ' 2da regalía' : ''}${extraMarcosAl > 0 ? ' + $' + extraMarcosAl.toLocaleString() + ' extras marco' : ''} = $${precioFinal.toLocaleString()})`;
+        const sufExtrasA = (cargoExtra > 0 ? " + $" + cargoExtra.toLocaleString() + " 2da regalía" : "") + (extraMarcosAl > 0 ? " + $" + extraMarcosAl.toLocaleString() + " extras marco" : "");
+        if (rolGrupoA === "coordinador") {
+          labelDescuento.innerText = "(Coordinador: 100% Desc. paquete" + sufExtrasA + " = $" + precioFinal.toLocaleString() + ")";
+        } else if (rolGrupoA === "comite") {
+          labelDescuento.innerText = "(Comité: 50% Desc. paquete $" + precioBaseConDescuento.toLocaleString() + sufExtrasA + " = $" + precioFinal.toLocaleString() + ")";
+        } else if (esContadoRealA) {
+          labelDescuento.innerText = "(Lista: $" + precioBase.toLocaleString() + " - 5% Contado" + sufExtrasA + " = $" + precioFinal.toLocaleString() + ")";
         } else if (cargoExtra > 0 || extraMarcosAl > 0) {
-          labelDescuento.innerText = `(Incluye${cargoExtra > 0 ? ' +$' + cargoExtra.toLocaleString() + ' 2da regalía' : ''}${extraMarcosAl > 0 ? ' +$' + extraMarcosAl.toLocaleString() + ' extras marco' : ''} = $${precioFinal.toLocaleString()})`;
+          labelDescuento.innerText = "(Incluye" + sufExtrasA + " = $" + precioFinal.toLocaleString() + ")";
         } else {
-          labelDescuento.innerText = '';
+          labelDescuento.innerText = "";
         }
       }
-
-      const precioBaseConDescuento = esContado ? Math.round(precioBase * 0.95) : precioBase;
       if (inputMonto) inputMonto.value = precioFinal;
       if (esContado && inputPrimerPago) {
         const valActual = Number(inputPrimerPago.value) || 0;
@@ -3822,6 +3871,14 @@
                 ${opcionesGruposHtml}
               </select>
             </div>
+          </div>
+          <div class="mb-2">
+            <label class="block text-xs font-extrabold text-indigo-800 uppercase tracking-wider mb-1">🎖️ Rol / Beneficio en el Grupo</label>
+            <select id="selectRolGrupoSaldoModal" onchange="actualizarPrecioModeloModal()" class="w-full p-2.5 border border-indigo-200 rounded-xl bg-indigo-50/40 font-bold text-slate-800 text-sm">
+              <option value="regular" ${(datos.rolGrupo || "regular") === "regular" ? "selected" : ""}>Alumno regular (0% desc.)</option>
+              <option value="comite" ${datos.rolGrupo === "comite" ? "selected" : ""}>Comité (50% desc. paquete)</option>
+              <option value="coordinador" ${datos.rolGrupo === "coordinador" ? "selected" : ""}>Coordinador (100% desc. paquete)</option>
+            </select>
           </div>
           <div class="grid grid-cols-2 gap-4">
             <div>
@@ -3977,6 +4034,14 @@
             </label>
 
             <div id="bloqueSaldoEnAlumno" class="space-y-3 p-4 bg-blue-50/40 border border-blue-200 rounded-xl">
+              <div class="mb-2">
+                <label class="block text-xs font-extrabold text-indigo-800 uppercase tracking-wider mb-1">🎖️ Rol / Beneficio en el Grupo</label>
+                <select id="selectRolGrupoAlumnoModal" onchange="actualizarPrecioAlumnoModal()" class="w-full p-2.5 border border-indigo-200 rounded-xl bg-indigo-50/40 font-bold text-slate-800 text-sm">
+                  <option value="regular" selected>Alumno regular (0% desc.)</option>
+                  <option value="comite">Comité (50% desc. paquete)</option>
+                  <option value="coordinador">Coordinador (100% desc. paquete)</option>
+                </select>
+              </div>
               <div class="grid grid-cols-2 gap-3">
                 <div>
                   <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Línea Paquete</label>
