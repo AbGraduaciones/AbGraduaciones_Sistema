@@ -2039,6 +2039,9 @@
       grupoSeleccionadoId = idGrupo;
       renderizarGruposSidebar();
       cargarContenido(vistaActual);
+      if (idGrupo && typeof abrirModalGrupo === 'function') {
+        abrirModalGrupo(idGrupo);
+      }
     }
 
     function actualizarBannerGrupo() {
