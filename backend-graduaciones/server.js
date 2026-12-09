@@ -42,6 +42,11 @@ const GrupoSchema = new mongoose.Schema({
   institucion: { type: String, trim: true, default: '' },
   carrera: { type: String, trim: true, default: '' },
   preciosPaquetes: { type: mongoose.Schema.Types.Mixed, default: {} },
+  exclusiones: {
+    sinCena: { type: Boolean, default: false },
+    sinAfter: { type: Boolean, default: false },
+    sinCalenda: { type: Boolean, default: false }
+  },
   activo: { type: Boolean, default: true }
 }, { timestamps: true });
 
@@ -105,6 +110,7 @@ const Cuenta = cargarModelo(['./models/Cuenta', './models/cuenta', './models/Cue
   extraMarcoDiploma: { type: String, default: '' },
   extraColorMarcoDiploma: { type: String, default: '' },
   tallaAnillo: { type: String, default: '' },
+  rolGrupo: { type: String, default: "regular" },
   esContadoEfectivo: Boolean,
   pagada: Boolean,
   grupoId: { type: mongoose.Schema.Types.Mixed, default: null },
@@ -496,6 +502,7 @@ async function sincronizarMemoriaDesdeBD() {
         extraDiplomaMarco: Boolean(cta.extraDiplomaMarco),
         precioDiplomaMarco: Number(cta.precioDiplomaMarco) || 0,
         tallaAnillo: cta.tallaAnillo || '',
+        rolGrupo: cta.rolGrupo || "regular",
         esContadoEfectivo: Boolean(cta.esContadoEfectivo),
         grupoId: cta.grupoId ? String(cta.grupoId) : null,
         grupoNombre: cta.grupoNombre || ''
@@ -747,6 +754,7 @@ app.post('/api/datos', async (req, res) => {
               extraColorMarcoDiploma: s.extraColorMarcoDiploma !== undefined ? String(s.extraColorMarcoDiploma || '').trim() : (cuentaExistente ? (cuentaExistente.extraColorMarcoDiploma || '') : ''),
               precioDiplomaMarco: s.precioDiplomaMarco !== undefined ? (Number(s.precioDiplomaMarco) || 0) : (cuentaExistente ? (Number(cuentaExistente.precioDiplomaMarco) || 0) : 0),
               tallaAnillo: s.tallaAnillo !== undefined ? s.tallaAnillo : (cuentaExistente ? cuentaExistente.tallaAnillo : ''),
+              rolGrupo: s.rolGrupo !== undefined ? String(s.rolGrupo || "regular").trim() : (cuentaExistente ? (cuentaExistente.rolGrupo || "regular") : "regular"),
               esContadoEfectivo: Boolean(s.esContadoEfectivo),
               pagada: saldoFinal <= 0,
               grupoId: s.grupoId || (cuentaExistente ? cuentaExistente.grupoId : null),
@@ -1311,6 +1319,7 @@ function generarReciboPDFBuffer(datos = {}) {
         generacion = "",
         eleccionEspecial = "",
         cargoExtraRegalia = 0,
+        rolGrupo = "regular",
         entregas = {}
       } = merged;
 
@@ -1334,7 +1343,8 @@ function generarReciboPDFBuffer(datos = {}) {
       doc.fillColor("#0369a1").fontSize(9).text("DATOS DEL ALUMNO Y PAQUETE", 50, doc.y + 10);
       doc.fillColor("#0f172a").fontSize(12).text("Alumno: " + alumno, 50);
       doc.fontSize(10).text("Carrera / Institución: " + carrera + " - " + universidad + (generacion ? ("  |  Generación: " + generacion) : ""), 50);
-      doc.text("Paquete: " + paquete, 50);
+      const etiquetaRolPdf = rolGrupo === "coordinador" ? "Coordinador de Grupo (100% Desc. en Paquete)" : (rolGrupo === "comite" ? "Miembro del Comité (50% Desc. en Paquete)" : "");
+      doc.text("Paquete: " + paquete + (etiquetaRolPdf ? ("  [" + etiquetaRolPdf + "]") : ""), 50);
       if (merged.colorMarco && String(merged.colorMarco).trim() !== "") {
         doc.text("Color del Marco: " + String(merged.colorMarco).trim(), 50);
       }
@@ -1383,10 +1393,14 @@ function generarReciboPDFBuffer(datos = {}) {
         doc.text("• Panorámica con marco: " + tipoPanoramica + detPanoBackend);
       }
 
-      const incluyeCalendaPdf = /calenda/i.test(String(paquete || ""));
-      const detCalendaPdf = (obsequioCalenda && obsequioCalenda !== "Charola de cerveza")
+      const grpPdf = (global.datosCompartidos && Array.isArray(global.datosCompartidos.grupos) && merged.grupoId)
+        ? global.datosCompartidos.grupos.find(gr => String(gr._id || gr.id) === String(merged.grupoId))
+        : null;
+      const exclPdf = (grpPdf && grpPdf.exclusiones) || {};
+      const incluyeCalendaPdf = !exclPdf.sinCalenda && /calenda/i.test(String(paquete || ""));
+      const detCalendaPdf = exclPdf.sinCalenda ? "" : ((obsequioCalenda && obsequioCalenda !== "Charola de cerveza")
         ? (obsequioCalenda + " (a cambio de charola de cerveza)")
-        : (incluyeCalendaPdf ? "Charola de cerveza" : "");
+        : (incluyeCalendaPdf ? "Charola de cerveza" : ""));
       if (detCalendaPdf) {
         doc.text("• Obsequio de Calenda: " + detCalendaPdf);
       }
@@ -1484,7 +1498,7 @@ function generarReciboPDFBuffer(datos = {}) {
         const labelPano = "Panorámica con marco (" + tipoPanoramica + detPanoChk + ")";
         listaChecklist.push({ nombre: labelPano, ok: esEntregado([labelPano, "Panorámica con marco (" + tipoPanoramica + ")", "Panorámica con marco", "Panorámica"]) });
       }
-      if (obsequioCalenda && obsequioCalenda !== "Charola de cerveza") {
+      if (!exclPdf.sinCalenda && obsequioCalenda && obsequioCalenda !== "Charola de cerveza") {
         const lblCalendaChk = obsequioCalenda + " (a cambio de charola de cerveza)";
         listaChecklist.push({ nombre: lblCalendaChk, ok: esEntregado([lblCalendaChk, obsequioCalenda, "Obsequio Calenda"]) });
       }
@@ -1979,17 +1993,23 @@ app.get('/api/grupos', requireAuth, async (req, res) => {
 
 app.post('/api/grupos', requireAuth, async (req, res) => {
   try {
-    const { nombre, institucion, carrera, preciosPaquetes } = req.body;
+    const { nombre, institucion, carrera, preciosPaquetes, exclusiones } = req.body;
     if (!nombre || !nombre.trim()) {
       return res.status(400).json({ ok: false, error: 'El nombre del grupo es obligatorio.' });
     }
+    const exclNorm = {
+      sinCena: Boolean(exclusiones && exclusiones.sinCena),
+      sinAfter: Boolean(exclusiones && exclusiones.sinAfter),
+      sinCalenda: Boolean(exclusiones && exclusiones.sinCalenda)
+    };
 
     if (mongoose.connection.readyState === 1) {
       const nuevoGrupo = new Grupo({
         nombre: nombre.trim(),
         institucion: institucion ? institucion.trim() : '',
         carrera: carrera ? carrera.trim() : '',
-        preciosPaquetes: preciosPaquetes || {}
+        preciosPaquetes: preciosPaquetes || {},
+        exclusiones: exclNorm
       });
       await nuevoGrupo.save();
       await sincronizarMemoriaDesdeBD();
@@ -2001,7 +2021,8 @@ app.post('/api/grupos', requireAuth, async (req, res) => {
         nombre: nombre.trim(),
         institucion: institucion || '',
         carrera: carrera || '',
-        preciosPaquetes: preciosPaquetes || {}
+        preciosPaquetes: preciosPaquetes || {},
+        exclusiones: exclNorm
       };
       global.datosCompartidos.grupos.push(gLocal);
       res.json({ ok: true, grupo: gLocal });
@@ -2014,7 +2035,12 @@ app.post('/api/grupos', requireAuth, async (req, res) => {
 app.put('/api/grupos/:id', requireAuth, async (req, res) => {
   try {
     const { id } = req.params;
-    const { nombre, institucion, carrera, preciosPaquetes } = req.body;
+    const { nombre, institucion, carrera, preciosPaquetes, exclusiones } = req.body;
+    const exclNorm = exclusiones !== undefined ? {
+      sinCena: Boolean(exclusiones && exclusiones.sinCena),
+      sinAfter: Boolean(exclusiones && exclusiones.sinAfter),
+      sinCalenda: Boolean(exclusiones && exclusiones.sinCalenda)
+    } : null;
 
     if (mongoose.connection.readyState === 1 && mongoose.Types.ObjectId.isValid(id)) {
       const g = await Grupo.findById(id);
@@ -2024,6 +2050,7 @@ app.put('/api/grupos/:id', requireAuth, async (req, res) => {
       if (institucion !== undefined) g.institucion = institucion.trim();
       if (carrera !== undefined) g.carrera = carrera.trim();
       if (preciosPaquetes) g.preciosPaquetes = preciosPaquetes;
+      if (exclNorm) g.exclusiones = exclNorm;
 
       await g.save();
       await sincronizarMemoriaDesdeBD();
@@ -2035,6 +2062,7 @@ app.put('/api/grupos/:id', requireAuth, async (req, res) => {
         if (institucion !== undefined) global.datosCompartidos.grupos[idx].institucion = institucion;
         if (carrera !== undefined) global.datosCompartidos.grupos[idx].carrera = carrera;
         if (preciosPaquetes) global.datosCompartidos.grupos[idx].preciosPaquetes = preciosPaquetes;
+        if (exclNorm) global.datosCompartidos.grupos[idx].exclusiones = exclNorm;
       }
       res.json({ ok: true, grupo: global.datosCompartidos.grupos[idx] });
     }
@@ -2674,8 +2702,13 @@ app.post('/api/ordenes-compra/preview-grupos', requireAuth, async (req, res) => 
           sumar('otro', 'BOTON GRABADO', 'ESTANDAR', 2, 'BOTON GRABADO');
         }
 
-        // C) Gastos por Calendas/Cena y After (Por alumno)
-        if (paqNorm.includes('calenda')) {
+        // C) Gastos por Calendas/Cena y After (Por alumno, respetando exclusiones del grupo)
+        const grpCtaProv = (global.datosCompartidos && Array.isArray(global.datosCompartidos.grupos) && cta.grupoId)
+          ? global.datosCompartidos.grupos.find(gr => String(gr._id || gr.id) === String(cta.grupoId))
+          : null;
+        const exclProv = (grpCtaProv && grpCtaProv.exclusiones) || {};
+
+        if (paqNorm.includes('calenda') && !exclProv.sinCalenda) {
           const obsCal = String(cta.obsequioCalenda || '').trim();
           if (obsCal && obsCal.toLowerCase() !== 'charola de cerveza') {
             sumar('otro', obsCal.toUpperCase() + ' (A CAMBIO DE CHAROLA DE CERVEZA)', 'POR ALUMNO', 1, 'CHAROLA DE CERVEZA');
@@ -2683,13 +2716,13 @@ app.post('/api/ordenes-compra/preview-grupos', requireAuth, async (req, res) => 
             sumar('otro', 'CHAROLA DE CERVEZA', 'POR ALUMNO', 1, 'CHAROLA DE CERVEZA');
           }
         }
-        if (paqNorm.includes('cena')) {
+        if (paqNorm.includes('cena') && !exclProv.sinCena) {
           sumar('otro', 'CENA DE GALA', 'POR ALUMNO', 1, 'CENA DE GALA');
         }
-        if (paqNorm.includes('after')) {
+        if (paqNorm.includes('after') && !exclProv.sinAfter) {
           sumar('otro', 'AFTER', 'POR ALUMNO', 1, 'AFTER');
         }
-        if (paqNorm.includes('calenda')) hayCalendaEnGrupo = true;
+        if (paqNorm.includes('calenda') && !exclProv.sinCalenda) hayCalendaEnGrupo = true;
       }
 
       // D) Prendas y Casco independientes por alumno (aplica en todas las líneas excepto Línea Basic)
