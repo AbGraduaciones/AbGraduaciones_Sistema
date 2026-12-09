@@ -2481,7 +2481,7 @@
       const selectPaquete = document.getElementById('filtroPaquete');
       if (!selectPaquete) return;
       const paqueteSeleccionado = selectPaquete.value;
-      const grupoInicialId = datos.grupoId || grupoSeleccionadoId || (grupos[0] ? String(grupos[0]._id || grupos[0].id) : "");
+      const grupoInicialId = grupoSeleccionadoId || (Array.isArray(grupos) && grupos[0] ? String(grupos[0]._id || grupos[0].id) : "");
       const catalogoActivo = filtrarCatalogoPorGrupo(obtenerCatalogoPreciosActivo(), grupoInicialId);
       const paquetesUnicos = Object.keys(catalogoActivo);
       
