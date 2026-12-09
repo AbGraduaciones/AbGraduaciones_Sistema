@@ -2291,9 +2291,12 @@
     function obtenerAlumnosFiltrados() {
       if (!grupoSeleccionadoId) return alumnos;
       const g = grupos.find(gr => String(gr._id || gr.id) === String(grupoSeleccionadoId));
+      if (!g) { grupoSeleccionadoId = null; return alumnos; }
+      const nomGrp = String(g.nombre || '').trim().toLowerCase();
       return alumnos.filter(a => {
-        if (a.grupoId) return String(a.grupoId) === String(grupoSeleccionadoId);
-        if (g && a.escuela && a.escuela.toLowerCase() === g.nombre.toLowerCase()) return true;
+        if (a.grupoId && String(a.grupoId) === String(grupoSeleccionadoId)) return true;
+        const nomAluGrp = String(a.grupoNombre || a.escuela || '').trim().toLowerCase();
+        if (nomGrp && nomAluGrp === nomGrp) return true;
         return false;
       });
     }
@@ -2301,11 +2304,18 @@
     function obtenerSaldosFiltrados() {
       if (!grupoSeleccionadoId) return saldos;
       const g = grupos.find(gr => String(gr._id || gr.id) === String(grupoSeleccionadoId));
-      const alumnosDelGrupoNombres = new Set(obtenerAlumnosFiltrados().map(a => (a.nombre || '').toLowerCase()));
+      if (!g) { grupoSeleccionadoId = null; return saldos; }
+      const nomGrp = String(g.nombre || '').trim().toLowerCase();
+      const alusGrp = obtenerAlumnosFiltrados();
+      const alumnosDelGrupoIds = new Set(alusGrp.map(a => String(a.id || a._id || '')).filter(Boolean));
+      const alumnosDelGrupoNombres = new Set(alusGrp.map(a => String(a.nombre || '').trim().toLowerCase()).filter(Boolean));
 
       return saldos.filter(s => {
-        if (s.grupoId) return String(s.grupoId) === String(grupoSeleccionadoId);
-        if (s.alumno && alumnosDelGrupoNombres.has(s.alumno.toLowerCase())) return true;
+        if (s.grupoId && String(s.grupoId) === String(grupoSeleccionadoId)) return true;
+        const nomSalGrp = String(s.grupoNombre || '').trim().toLowerCase();
+        if (nomGrp && nomSalGrp === nomGrp) return true;
+        if (s.cliente && alumnosDelGrupoIds.has(String(s.cliente))) return true;
+        if (s.alumno && alumnosDelGrupoNombres.has(String(s.alumno).trim().toLowerCase())) return true;
         return false;
       });
     }
@@ -4348,6 +4358,13 @@
             }
           }
 
+          const sumaPagosCapturados = pagosCapturados.reduce((acc, v) => acc + (Number(v) || 0), 0);
+          if (sumaPagosCapturados > monto + 0.01) {
+            alertaError.innerText = "⚠️ El total abonado ($" + sumaPagosCapturados.toLocaleString() + ") no puede ser mayor al monto total del paquete con descuento ($" + monto.toLocaleString() + ").";
+            alertaError.classList.remove('hidden');
+            btnGuardar.disabled = false;
+            return;
+          }
           const idCuentaUso = (idxEncontrado !== -1) ? (saldos[idxEncontrado].id || saldos[idxEncontrado]._id) : ('CTA-' + Date.now());
           
           pagosCapturados.forEach((montoP, idxP) => {
@@ -4541,7 +4558,13 @@
               if (linea && modelo && montoSaldo > 0) {
                 const esContado = document.getElementById('checkContadoEfectivoAlumno')?.checked || false;
                 const primerAbonoInput = parseFloat(document.getElementById('fPrimerPagoAlumno')?.value) || 0;
-                const primerAbono = Math.max(0, Math.min(primerAbonoInput, montoSaldo));
+                if (primerAbonoInput > montoSaldo + 0.01) {
+                  alertaError.innerText = "⚠️ El primer pago ($" + primerAbonoInput.toLocaleString() + ") no puede ser mayor al monto total del paquete con descuento ($" + montoSaldo.toLocaleString() + ").";
+                  alertaError.classList.remove('hidden');
+                  btnGuardar.disabled = false;
+                  return;
+                }
+                const primerAbono = Math.max(0, primerAbonoInput);
                 const obsSaldo = document.getElementById('fObservacionesAlumnoSaldo')?.value.trim() || '';
                 const colorMarcoNuevo = document.getElementById('fColorMarcoAlumno')?.value.trim() || '';
                 const idCuentaNueva = 'CTA-' + Date.now();
@@ -8390,8 +8413,17 @@
 
         const saldo = Math.max(0, totalFinal - pagoActual);
         const lineas = ["<div class='flex justify-between'><span>Paquete base (precio de lista):</span><span class='font-bold'>" + fmt(precioListaBase) + "</span></div>"];
-        if (esContado && descuento5 > 0) lineas.push("<div class='flex justify-between text-emerald-300'><span>Descuento 5% contado <em class='text-[10px] text-emerald-200/80'>(solo sobre paquete base)</em>:</span><span class='font-bold'>-" + fmt(descuento5) + "</span></div>");
-        else if (precioListaBase > 0) lineas.push("<div class='text-[11px] text-slate-400 italic'>💡 Si liquida de contado hoy: 5% desc. solo sobre paquete base (-" + fmt(Math.round(precioListaBase * 0.05)) + ")</div>");
+        if (rolDesglose === "coordinador") {
+          lineas.push("<div class='flex justify-between text-purple-300'><span>🎁 Beneficio Coordinador (100% cortesía / regalo):</span><span class='font-bold'>-" + fmt(precioListaBase) + "</span></div>");
+        } else if (rolDesglose === "comite") {
+          const ahorroComite = Math.max(0, precioListaBase - precioBaseConRol);
+          lineas.push("<div class='flex justify-between text-indigo-300'><span>🏅 Beneficio Comité (50% precio preferencial):</span><span class='font-bold'>-" + fmt(ahorroComite) + "</span></div>");
+          lineas.push("<div class='text-[11px] text-indigo-200/80 italic'>ℹ️ Precio preferencial de Comité aplicado (no acumulable con 5% de contado).</div>");
+        } else if (esContado && descuento5 > 0) {
+          lineas.push("<div class='flex justify-between text-emerald-300'><span>Descuento 5% contado <em class='text-[10px] text-emerald-200/80'>(solo sobre paquete base)</em>:</span><span class='font-bold'>-" + fmt(descuento5) + "</span></div>");
+        } else if (precioListaBase > 0) {
+          lineas.push("<div class='text-[11px] text-slate-400 italic'>💡 Si liquida de contado hoy: 5% desc. solo sobre paquete base (-" + fmt(Math.round(precioListaBase * 0.05)) + ")</div>");
+        }
         if (cargoReg > 0) lineas.push("<div class='flex justify-between text-sky-300'><span>+ 2da Regalía (Anillo + Personalizador):</span><span class='font-bold'>+" + fmt(cargoReg) + "</span></div>");
         if (montoEF > 0) lineas.push("<div class='flex justify-between text-sky-300'><span>+ Foto de agradecimiento con marco:</span><span class='font-bold'>+" + fmt(montoEF) + "</span></div>");
         if (montoED > 0) lineas.push("<div class='flex justify-between text-sky-300'><span>+ Diploma con marco:</span><span class='font-bold'>+" + fmt(montoED) + "</span></div>");
@@ -8405,7 +8437,9 @@
         if (elL) elL.innerHTML = lineas.join(""); if (elT) elT.textContent = fmt(totalFinal); if (elLP) elLP.textContent = etqPago; if (elP) elP.textContent = fmt(pagoActual);
         if (elS) { elS.textContent = (totalFinal > 0 && saldo === 0) ? "$0 — ¡CUENTA LIQUIDADA!" : fmt(saldo); elS.className = (totalFinal > 0 && saldo === 0) ? "text-emerald-400 font-extrabold" : "text-amber-300 font-extrabold"; }
         if (elB) {
-          if (esContado) { elB.textContent = "Contado (-5% en base)"; elB.className = "text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-600/40 text-emerald-200 border border-emerald-500/40"; }
+          if (rolDesglose === "coordinador") { elB.textContent = "Coordinador (100% Cortesía)"; elB.className = "text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-600/40 text-purple-200 border border-purple-500/40"; }
+          else if (rolDesglose === "comite") { elB.textContent = "Comité (50% Preferencial)"; elB.className = "text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-600/40 text-indigo-200 border border-indigo-500/40"; }
+          else if (esContado) { elB.textContent = "Contado (-5% en base)"; elB.className = "text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-600/40 text-emerald-200 border border-emerald-500/40"; }
           else if (totalFinal > 0 && saldo === 0) { elB.textContent = "Liquidado"; elB.className = "text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-600/40 text-emerald-200"; }
           else { elB.textContent = "En parcialidades"; elB.className = "text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-700 text-slate-200"; }
         }
