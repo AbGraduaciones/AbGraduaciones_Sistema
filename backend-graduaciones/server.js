@@ -680,6 +680,17 @@ app.post('/api/datos', async (req, res) => {
     }
 
     if (Array.isArray(saldos)) {
+      for (const sVal of saldos) {
+        if (!sVal || !sVal.alumno) continue;
+        const mVal = Number(sVal.monto) || 0;
+        const pVal = Array.isArray(sVal.pagos) ? sVal.pagos.reduce((a, b) => a + (Number(b) || 0), 0) : 0;
+        if (mVal < 0 || pVal > mVal + 0.01) {
+          return res.status(400).json({
+            ok: false,
+            error: "Monto inválido en " + sVal.alumno + ": el total abonado ($" + pVal + ") no puede superar el monto total ($" + mVal + ")."
+          });
+        }
+      }
       const nombresVistos = new Set();
       for (const s of saldos) {
         if (!s || !s.alumno) continue;
