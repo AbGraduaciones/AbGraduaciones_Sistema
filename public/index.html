@@ -2688,6 +2688,7 @@
       actualizarDatalistAlumnos();
 
       if (vista === 'saldos') {
+        vistaActual = 'saldos';
         titulo.innerText = "Saldos y Productos";
         textoBtn.innerText = "Nuevo Saldo";
         iconoBtn.innerText = "+";
@@ -4800,6 +4801,7 @@
       }
     }
     function renderizarTablaSaldos(data) {
+      if (vistaActual !== 'saldos') return;
       let encabezados = `
         <tr>
           <th class="p-3 sticky left-0 bg-slate-100 z-10 border-r border-slate-200">Alumno</th>
@@ -4913,6 +4915,7 @@
     }
 
     function renderizarTablaAlumnos(data) {
+      if (vistaActual !== 'alumnos') return;
       let encabezados = `
         <tr>
           <th class="p-4">ID</th>
