@@ -2043,16 +2043,25 @@ app.put('/api/grupos/:id', requireAuth, async (req, res) => {
     } : null;
 
     if (mongoose.connection.readyState === 1 && mongoose.Types.ObjectId.isValid(id)) {
-      const g = await Grupo.findById(id);
+      const updateFields = {};
+      if (nombre) updateFields.nombre = nombre.trim();
+      if (institucion !== undefined) updateFields.institucion = institucion.trim();
+      if (carrera !== undefined) updateFields.carrera = carrera.trim();
+      if (preciosPaquetes) updateFields.preciosPaquetes = preciosPaquetes;
+      if (exclNorm) {
+        updateFields.exclusiones = exclNorm;
+        updateFields["exclusiones.sinCena"] = exclNorm.sinCena;
+        updateFields["exclusiones.sinAfter"] = exclNorm.sinAfter;
+        updateFields["exclusiones.sinCalenda"] = exclNorm.sinCalenda;
+      }
+
+      const g = await Grupo.findByIdAndUpdate(
+        id,
+        { $set: updateFields },
+        { new: true, strict: false }
+      ).lean();
       if (!g) return res.status(404).json({ ok: false, error: 'Grupo no encontrado' });
 
-      if (nombre) g.nombre = nombre.trim();
-      if (institucion !== undefined) g.institucion = institucion.trim();
-      if (carrera !== undefined) g.carrera = carrera.trim();
-      if (preciosPaquetes) g.preciosPaquetes = preciosPaquetes;
-      if (exclNorm) g.exclusiones = exclNorm;
-
-      await g.save();
       await sincronizarMemoriaDesdeBD();
       res.json({ ok: true, grupo: g });
     } else {

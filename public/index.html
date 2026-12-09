@@ -1695,6 +1695,13 @@
       if (excl.sinCalenda && n.includes("calenda")) return false;
       return true;
     }
+    setInterval(() => {
+      const selAlG = document.getElementById("fAlumnoGrupo");
+      if (selAlG && !selAlG.closest(".hidden") && selAlG.dataset.ultimoGrupoFiltrado !== selAlG.value) {
+        selAlG.dataset.ultimoGrupoFiltrado = selAlG.value;
+        refrescarLineasPorGrupoModal(selAlG.value);
+      }
+    }, 250);
     function refrescarLineasPorGrupoModal(grupoId) {
       const catFiltrado = filtrarCatalogoPorGrupo(obtenerCatalogoPreciosActivo(), grupoId);
       const pares = [
@@ -4242,7 +4249,7 @@
             </div>
             <div>
               <label class="block text-xs font-bold uppercase tracking-wider text-blue-700 mb-1">Grupo Asignado</label>
-              <select id="fAlumnoGrupo" class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-blue-600 focus:bg-white transition-all text-sm font-semibold" onchange="refrescarLineasPorGrupoModal(this.value)">
+              <select id="fAlumnoGrupo" data-auto-filtrar="1" class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-blue-600 focus:bg-white transition-all text-sm font-semibold" onchange="refrescarLineasPorGrupoModal(this.value)">
                 ${opcionesGruposHtml}
               </select>
             </div>
