@@ -782,7 +782,7 @@
 
       <div id="alertaErrorGrupo" class="hidden mb-4 p-3.5 bg-red-50 border border-red-200 text-red-700 rounded-xl text-sm font-medium"></div>
 
-      <form id="formGrupo" onsubmit="guardarGrupo(event)" class="space-y-4">
+      <form id="formGrupo" onsubmit="event.preventDefault(); event.stopPropagation(); guardarGrupo(event); return false;" class="space-y-4">
         <input type="hidden" id="editGrupoId">
 
         <div>
@@ -2138,8 +2138,32 @@
       }
     }
 
+    function cerrarTodosLosModales() {
+      [
+        "modalGrupo",
+        "modalFormulario",
+        "modalEgreso",
+        "modalEditarUsuario",
+        "modalCobroRapido",
+        "modalCambiarMiPassword",
+        "modalDesglosePagos",
+        "modalEntregas",
+        "modalGruposArchivados",
+        "modalPasarelaPago"
+      ].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.classList.add("hidden");
+          el.classList.remove("flex");
+        }
+      });
+    }
     function cerrarModalGrupo() {
-      document.getElementById('modalGrupo').classList.add('hidden');
+      const el = document.getElementById('modalGrupo');
+      if (el) {
+        el.classList.add('hidden');
+        el.classList.remove('flex');
+      }
     }
 
     function construirInputsPreciosGrupo(catalogoPrecios) {
@@ -2246,9 +2270,10 @@
             grupoSeleccionadoId = String(data.grupo._id || data.grupo.id);
           }
           localStorage.setItem('app_grupos_10p', JSON.stringify(grupos));
-          cerrarModalGrupo();
+          cerrarTodosLosModales();
           renderizarGruposSidebar();
           cargarContenido(vistaActual);
+          setTimeout(cerrarTodosLosModales, 80);
         } else {
           alerta.innerText = data.error || 'Error al guardar grupo';
           alerta.classList.remove('hidden');
@@ -2540,7 +2565,7 @@
         });
 
         if (res.ok) {
-          cerrarModalEgreso();
+          cerrarTodosLosModales(); setTimeout(cerrarTodosLosModales, 80);
           await cargarEgresosServidor();
           cargarContenido('egresos');
         } else {
@@ -3364,7 +3389,7 @@
           return;
         }
 
-        cerrarModalEditarUsuario();
+        cerrarTodosLosModales(); setTimeout(cerrarTodosLosModales, 80);
         await cargarYRenderizarUsuarios();
       } catch (err) {
         console.error('Error al guardar usuario:', err);
@@ -4583,10 +4608,12 @@
           renderizarGruposSidebar();
         }
 
+        cerrarTodosLosModales();
         await guardarEnLocalStorage();
-        cerrarModal();
+        cerrarTodosLosModales();
         renderizarGruposSidebar();
         cargarContenido(vistaActual);
+        setTimeout(cerrarTodosLosModales, 80);
       } catch (errSubmit) {
         console.error('Error al procesar guardarRegistro:', errSubmit);
         alertaError.innerText = 'Ocurrió un error al guardar: ' + errSubmit.message;
@@ -6717,7 +6744,7 @@
           alerta.innerText = data.error || 'No se pudo cambiar la contraseña.';
           alerta.classList.remove('hidden');
         } else {
-          cerrarModalCambiarMiPassword();
+          cerrarTodosLosModales(); setTimeout(cerrarTodosLosModales, 80);
           alert('✅ Contraseña actualizada correctamente. Inicia sesión nuevamente con tu nueva clave.');
           cerrarSesionAdmin();
         }
@@ -10279,7 +10306,7 @@
         });
 
         await guardarEnLocalStorage();
-        cerrarModalCobroRapido();
+        cerrarTodosLosModales(); setTimeout(cerrarTodosLosModales, 80);
         renderizarTablaSaldos(obtenerSaldosFiltrados());
       } catch (err) {
         errBox.textContent = 'Error al registrar el pago: ' + err.message;
