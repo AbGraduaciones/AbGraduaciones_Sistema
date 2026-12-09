@@ -4359,6 +4359,18 @@
           }
 
           const sumaPagosCapturados = pagosCapturados.reduce((acc, v) => acc + (Number(v) || 0), 0);
+          if (monto < 0) {
+            alertaError.innerText = "⚠️ El monto total del paquete no puede ser negativo.";
+            alertaError.classList.remove('hidden');
+            btnGuardar.disabled = false;
+            return;
+          }
+          if (idxEncontrado !== -1 && sumaPagosCapturados > monto + 0.01) {
+            alertaError.innerText = "⚠️ No puedes guardar un Monto Total ($" + monto.toLocaleString() + ") menor a lo que el alumno ya tiene abonado ($" + sumaPagosCapturados.toLocaleString() + "). Ajusta primero los abonos.";
+            alertaError.classList.remove('hidden');
+            btnGuardar.disabled = false;
+            return;
+          }
           if (sumaPagosCapturados > monto + 0.01) {
             alertaError.innerText = "⚠️ El total abonado ($" + sumaPagosCapturados.toLocaleString() + ") no puede ser mayor al monto total del paquete con descuento ($" + monto.toLocaleString() + ").";
             alertaError.classList.remove('hidden');
@@ -4532,7 +4544,12 @@
                 }
                 if (chkEFEdit && chkEDEdit) {
                   const prevM = (s.extraFotoAgradecimiento ? (Number(s.precioFotoAgradecimiento) || 0) : 0) + (s.extraDiplomaMarco ? (Number(s.precioDiplomaMarco) || 0) : 0);
-                  s.monto = Math.max(0, (Number(s.monto) || 0) - prevM + nMEF + nMED);
+                  const nuevoMontoEdit = Math.max(0, (Number(s.monto) || 0) - prevM + nMEF + nMED);
+                  const yaAbonadoEdit = Array.isArray(s.pagos) ? s.pagos.reduce((acc, v) => acc + (Number(v) || 0), 0) : 0;
+                  if (yaAbonadoEdit > nuevoMontoEdit + 0.01) {
+                    throw new Error("El nuevo monto total ($" + nuevoMontoEdit.toLocaleString() + ") no puede ser menor a lo ya abonado ($" + yaAbonadoEdit.toLocaleString() + ").");
+                  }
+                  s.monto = nuevoMontoEdit;
                 }
                 if (typeof window.leerBloqueIntegradoModal === 'function') {
                   Object.assign(s, window.leerBloqueIntegradoModal(document.getElementById('modalAlumno')));
@@ -10302,8 +10319,255 @@
         errBox.classList.remove('hidden');
         return;
       }
-      if (montoAbono > saldoActual) {
-        errBox.textContent = 'El abono ($' + montoAbono.toLocaleString('es-MX') + ') no puede ser mayor al saldo pendiente ($' + saldoActual.toLocaleString('es-MX') + ').';
+      const montoTotalCuenta = Number(item.monto) || 0;
+      if (montoAbono > saldoActual + 0.01 || (totalPagadoPrevio + montoAbono) > montoTotalCuenta + 0.01) {
+        errBox.textContent = 'El abono (
+
+      const btn = document.getElementById('crBtnGuardar');
+      btn.disabled = true;
+
+      try {
+        if (!Array.isArray(item.pagos)) item.pagos = [0,0,0,0,0,0,0,0,0,0];
+        while (item.pagos.length < 10) item.pagos.push(0);
+        item.pagos[idxPago] = montoAbono;
+
+        const idCuentaUso = item.id || item._id || ('CTA-' + Date.now());
+        const conceptoP = 'Pago ' + (idxPago + 1);
+        const idGeneradoP = 'PAG-' + idCuentaUso + '-C' + (idxPago + 1);
+
+        const alumnoObj = alumnos.find(a => String(a.id) === String(item.cliente) || normalizarTextoComparacion(a.nombre) === normalizarTextoComparacion(item.alumno));
+
+        pagos = pagos.filter(p => p.id !== idGeneradoP && !(p.cuentaId === String(idCuentaUso) && p.concepto === conceptoP));
+        pagos.push({
+          id: idGeneradoP,
+          folio: idGeneradoP,
+          cuentaId: String(idCuentaUso),
+          alumnoId: alumnoObj ? String(alumnoObj.id) : String(item.cliente || ''),
+          alumno: item.alumno,
+          nombreAlumno: item.alumno,
+          concepto: conceptoP,
+          monto: montoAbono,
+          montoAbonado: montoAbono,
+          fecha: fechaPago,
+          metodo: metodoPago,
+          estado: 'Completado',
+          grupoId: item.grupoId || null
+        });
+
+        await guardarEnLocalStorage();
+        cerrarTodosLosModales(); setTimeout(cerrarTodosLosModales, 80);
+        renderizarTablaSaldos(obtenerSaldosFiltrados());
+      } catch (err) {
+        errBox.textContent = 'Error al registrar el pago: ' + err.message;
+        errBox.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+  </script>
+
+
+    <script>
+      (function () {
+        function actualizarDesgloseMP() {
+          const inp = document.getElementById("pasarelaMontoInput");
+          const elNeto = document.getElementById("desgloseAbonoNeto");
+          const elCom = document.getElementById("desgloseComisionMP");
+          const elTot = document.getElementById("desgloseTotalMP");
+          if (!inp || !elNeto || !elCom || !elTot) return;
+          const neto = Math.max(0, parseFloat(inp.value) || 0);
+          if (neto <= 0) {
+            elNeto.textContent = "$0.00 MXN";
+            elCom.textContent = "+$0.00 MXN";
+            elTot.textContent = "$0.00 MXN";
+            return;
+          }
+          const total = Number(((neto + 4.64) / 0.959516).toFixed(2));
+          const comision = Number((total - neto).toFixed(2));
+          const fmt = (n) => "$" + n.toLocaleString("es-MX", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " MXN";
+          elNeto.textContent = fmt(neto);
+          elCom.textContent = "+" + fmt(comision);
+          elTot.textContent = fmt(total);
+        }
+        document.addEventListener("DOMContentLoaded", () => {
+          const inp = document.getElementById("pasarelaMontoInput");
+          if (inp) {
+            inp.addEventListener("input", actualizarDesgloseMP);
+            inp.addEventListener("change", actualizarDesgloseMP);
+            const obs = new MutationObserver(actualizarDesgloseMP);
+            obs.observe(inp, { attributes: true, attributeFilter: ["value", "max"] });
+            setInterval(actualizarDesgloseMP, 400);
+            actualizarDesgloseMP();
+          }
+        });
+      })();
+    </script>
+</body>
+</html> + montoAbono.toLocaleString('es-MX') + ') no puede ser mayor al saldo pendiente (
+
+      const btn = document.getElementById('crBtnGuardar');
+      btn.disabled = true;
+
+      try {
+        if (!Array.isArray(item.pagos)) item.pagos = [0,0,0,0,0,0,0,0,0,0];
+        while (item.pagos.length < 10) item.pagos.push(0);
+        item.pagos[idxPago] = montoAbono;
+
+        const idCuentaUso = item.id || item._id || ('CTA-' + Date.now());
+        const conceptoP = 'Pago ' + (idxPago + 1);
+        const idGeneradoP = 'PAG-' + idCuentaUso + '-C' + (idxPago + 1);
+
+        const alumnoObj = alumnos.find(a => String(a.id) === String(item.cliente) || normalizarTextoComparacion(a.nombre) === normalizarTextoComparacion(item.alumno));
+
+        pagos = pagos.filter(p => p.id !== idGeneradoP && !(p.cuentaId === String(idCuentaUso) && p.concepto === conceptoP));
+        pagos.push({
+          id: idGeneradoP,
+          folio: idGeneradoP,
+          cuentaId: String(idCuentaUso),
+          alumnoId: alumnoObj ? String(alumnoObj.id) : String(item.cliente || ''),
+          alumno: item.alumno,
+          nombreAlumno: item.alumno,
+          concepto: conceptoP,
+          monto: montoAbono,
+          montoAbonado: montoAbono,
+          fecha: fechaPago,
+          metodo: metodoPago,
+          estado: 'Completado',
+          grupoId: item.grupoId || null
+        });
+
+        await guardarEnLocalStorage();
+        cerrarTodosLosModales(); setTimeout(cerrarTodosLosModales, 80);
+        renderizarTablaSaldos(obtenerSaldosFiltrados());
+      } catch (err) {
+        errBox.textContent = 'Error al registrar el pago: ' + err.message;
+        errBox.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+  </script>
+
+
+    <script>
+      (function () {
+        function actualizarDesgloseMP() {
+          const inp = document.getElementById("pasarelaMontoInput");
+          const elNeto = document.getElementById("desgloseAbonoNeto");
+          const elCom = document.getElementById("desgloseComisionMP");
+          const elTot = document.getElementById("desgloseTotalMP");
+          if (!inp || !elNeto || !elCom || !elTot) return;
+          const neto = Math.max(0, parseFloat(inp.value) || 0);
+          if (neto <= 0) {
+            elNeto.textContent = "$0.00 MXN";
+            elCom.textContent = "+$0.00 MXN";
+            elTot.textContent = "$0.00 MXN";
+            return;
+          }
+          const total = Number(((neto + 4.64) / 0.959516).toFixed(2));
+          const comision = Number((total - neto).toFixed(2));
+          const fmt = (n) => "$" + n.toLocaleString("es-MX", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " MXN";
+          elNeto.textContent = fmt(neto);
+          elCom.textContent = "+" + fmt(comision);
+          elTot.textContent = fmt(total);
+        }
+        document.addEventListener("DOMContentLoaded", () => {
+          const inp = document.getElementById("pasarelaMontoInput");
+          if (inp) {
+            inp.addEventListener("input", actualizarDesgloseMP);
+            inp.addEventListener("change", actualizarDesgloseMP);
+            const obs = new MutationObserver(actualizarDesgloseMP);
+            obs.observe(inp, { attributes: true, attributeFilter: ["value", "max"] });
+            setInterval(actualizarDesgloseMP, 400);
+            actualizarDesgloseMP();
+          }
+        });
+      })();
+    </script>
+</body>
+</html> + saldoActual.toLocaleString('es-MX') + ') ni superar el total del paquete (
+
+      const btn = document.getElementById('crBtnGuardar');
+      btn.disabled = true;
+
+      try {
+        if (!Array.isArray(item.pagos)) item.pagos = [0,0,0,0,0,0,0,0,0,0];
+        while (item.pagos.length < 10) item.pagos.push(0);
+        item.pagos[idxPago] = montoAbono;
+
+        const idCuentaUso = item.id || item._id || ('CTA-' + Date.now());
+        const conceptoP = 'Pago ' + (idxPago + 1);
+        const idGeneradoP = 'PAG-' + idCuentaUso + '-C' + (idxPago + 1);
+
+        const alumnoObj = alumnos.find(a => String(a.id) === String(item.cliente) || normalizarTextoComparacion(a.nombre) === normalizarTextoComparacion(item.alumno));
+
+        pagos = pagos.filter(p => p.id !== idGeneradoP && !(p.cuentaId === String(idCuentaUso) && p.concepto === conceptoP));
+        pagos.push({
+          id: idGeneradoP,
+          folio: idGeneradoP,
+          cuentaId: String(idCuentaUso),
+          alumnoId: alumnoObj ? String(alumnoObj.id) : String(item.cliente || ''),
+          alumno: item.alumno,
+          nombreAlumno: item.alumno,
+          concepto: conceptoP,
+          monto: montoAbono,
+          montoAbonado: montoAbono,
+          fecha: fechaPago,
+          metodo: metodoPago,
+          estado: 'Completado',
+          grupoId: item.grupoId || null
+        });
+
+        await guardarEnLocalStorage();
+        cerrarTodosLosModales(); setTimeout(cerrarTodosLosModales, 80);
+        renderizarTablaSaldos(obtenerSaldosFiltrados());
+      } catch (err) {
+        errBox.textContent = 'Error al registrar el pago: ' + err.message;
+        errBox.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+  </script>
+
+
+    <script>
+      (function () {
+        function actualizarDesgloseMP() {
+          const inp = document.getElementById("pasarelaMontoInput");
+          const elNeto = document.getElementById("desgloseAbonoNeto");
+          const elCom = document.getElementById("desgloseComisionMP");
+          const elTot = document.getElementById("desgloseTotalMP");
+          if (!inp || !elNeto || !elCom || !elTot) return;
+          const neto = Math.max(0, parseFloat(inp.value) || 0);
+          if (neto <= 0) {
+            elNeto.textContent = "$0.00 MXN";
+            elCom.textContent = "+$0.00 MXN";
+            elTot.textContent = "$0.00 MXN";
+            return;
+          }
+          const total = Number(((neto + 4.64) / 0.959516).toFixed(2));
+          const comision = Number((total - neto).toFixed(2));
+          const fmt = (n) => "$" + n.toLocaleString("es-MX", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " MXN";
+          elNeto.textContent = fmt(neto);
+          elCom.textContent = "+" + fmt(comision);
+          elTot.textContent = fmt(total);
+        }
+        document.addEventListener("DOMContentLoaded", () => {
+          const inp = document.getElementById("pasarelaMontoInput");
+          if (inp) {
+            inp.addEventListener("input", actualizarDesgloseMP);
+            inp.addEventListener("change", actualizarDesgloseMP);
+            const obs = new MutationObserver(actualizarDesgloseMP);
+            obs.observe(inp, { attributes: true, attributeFilter: ["value", "max"] });
+            setInterval(actualizarDesgloseMP, 400);
+            actualizarDesgloseMP();
+          }
+        });
+      })();
+    </script>
+</body>
+</html> + montoTotalCuenta.toLocaleString('es-MX') + ').';
         errBox.classList.remove('hidden');
         return;
       }
