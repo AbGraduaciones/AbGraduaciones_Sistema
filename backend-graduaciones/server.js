@@ -432,7 +432,12 @@ async function sincronizarMemoriaDesdeBD() {
       nombre: g.nombre,
       institucion: g.institucion || '',
       carrera: g.carrera || '',
-      preciosPaquetes: g.preciosPaquetes || {}
+      preciosPaquetes: g.preciosPaquetes || {},
+      exclusiones: {
+        sinCena: Boolean(g.exclusiones && g.exclusiones.sinCena),
+        sinAfter: Boolean(g.exclusiones && g.exclusiones.sinAfter),
+        sinCalenda: Boolean(g.exclusiones && g.exclusiones.sinCalenda)
+      }
     }));
 
     global.datosCompartidos.alumnos = clientesBD.map(c => ({
