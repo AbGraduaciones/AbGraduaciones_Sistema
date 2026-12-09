@@ -8101,7 +8101,7 @@
         inp.value = "";
         if (wrapDet) wrapDet.classList.add("hidden");
       }
-      recalcularTotalPorExtras(prefix);
+      if (typeof recalcularTotalConExtras === 'function') recalcularTotalConExtras(prefix);
     };
 
     window.onInputPrecioExtraMarco = function (prefix, tipo) {
