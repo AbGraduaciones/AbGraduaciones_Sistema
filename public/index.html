@@ -813,12 +813,7 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
         </div>
 
         <div class="pt-4 border-t border-slate-100">
-          <div class="flex justify-between items-center mb-2">
-            <label class="block text-xs font-bold uppercase tracking-wider text-blue-700">Precios de los Paquetes para este Grupo</label>
-            <span class="text-[11px] text-slate-400">Edita solo los montos que cambien para este grupo</span>
-          </div>
-          <div id="contenedorPreciosGrupo" class="space-y-3 max-h-[40vh] overflow-y-auto pr-1"></div>
-        </div>
+          
 
         <div class="bg-amber-50/70 border border-amber-200 rounded-xl p-3 space-y-2">
           <div class="text-xs font-extrabold text-amber-900 uppercase">🚫 Exclusiones de este grupo (no aplican en paquetes ni proveedores)</div>
@@ -887,6 +882,13 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
               <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="chk-foto-grupo rounded" value="Galería digital completa" checked> Galería digital</label>
             </div>
           </div>
+        </div>
+
+        <div class="flex justify-between items-center mb-2">
+            <label class="block text-xs font-bold uppercase tracking-wider text-blue-700">Precios de los Paquetes para este Grupo</label>
+            <span class="text-[11px] text-slate-400">Edita solo los montos que cambien para este grupo</span>
+          </div>
+          <div id="contenedorPreciosGrupo" class="space-y-3 max-h-[40vh] overflow-y-auto pr-1"></div>
         </div>
 
         <div class="bg-blue-50/70 border border-blue-200 rounded-xl p-3 space-y-2">
@@ -2208,8 +2210,67 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
       const contPrecios = document.getElementById("contenedorPreciosGrupo");
       const wrapPrecios = contPrecios ? contPrecios.parentElement : null;
       if (wrapPrecios && wrapPrecios.id !== "modalGrupo") {
-        wrapPrecios.classList.toggle("hidden", esDigital);
-        wrapPrecios.style.display = esDigital ? "none" : "";
+        wrapPrecios.classList.remove("hidden");
+        wrapPrecios.style.display = "";
+      }
+
+      const tarjetaDig = document.getElementById("tarjetaPrecioModalidadDigital");
+      const etiquetasDigitales = {
+        digital: { linea: "Solo Fotos Digitales", modelo: "Digital", defPrecio: 4800 },
+        digital_calenda: { linea: "Solo Fotos Digitales Calenda", modelo: "Digital Calenda", defPrecio: 7500 },
+        digital_after: { linea: "Solo Fotos Digitales After", modelo: "Digital After", defPrecio: 6500 },
+        digital_cena: { linea: "Solo Fotos Digitales Cena", modelo: "Digital Cena", defPrecio: 7000 },
+        digital_calenda_after: { linea: "Solo Fotos Digitales Calenda After", modelo: "Digital Calenda After", defPrecio: 8800 },
+        digital_calenda_cena: { linea: "Solo Fotos Digitales Calenda Cena", modelo: "Digital Calenda Cena", defPrecio: 9200 },
+        digital_after_cena: { linea: "Solo Fotos Digitales After Cena", modelo: "Digital After Cena", defPrecio: 8500 },
+        digital_calenda_after_cena: { linea: "Solo Fotos Digitales Calenda After Cena", modelo: "Digital Calenda After Cena", defPrecio: 10500 }
+      };
+
+      // Mostrar/ocultar tarjetas del catálogo según modalidad
+      document.querySelectorAll("#contenedorPreciosGrupo [data-tarjeta-linea]").forEach(function (card) {
+        const cardEsDig = card.getAttribute("data-es-digital") === "1";
+        if (esDigital) {
+          card.style.display = "none";
+        } else {
+          card.style.display = cardEsDig ? "none" : "";
+        }
+      });
+
+      if (tarjetaDig) {
+        if (esDigital) {
+          const cfg = etiquetasDigitales[mod] || { linea: "Solo Fotos Digitales", modelo: "Digital", defPrecio: 4800 };
+          let precioPrevio = cfg.defPrecio;
+          const inpExistente = document.querySelector('#contenedorPreciosGrupo [data-tarjeta-linea="' + cfg.linea + '"] .input-precio-paquete');
+          if (inpExistente && inpExistente.value !== "") {
+            precioPrevio = inpExistente.value;
+          } else {
+            const idGrp = document.getElementById("editGrupoId")?.value;
+            const grpActual = (idGrp && typeof grupos !== "undefined" && Array.isArray(grupos))
+              ? grupos.find(function (g) { return String(g._id || g.id) === String(idGrp); })
+              : null;
+            const arrGuardado = grpActual && grpActual.preciosPaquetes && grpActual.preciosPaquetes[cfg.linea];
+            if (Array.isArray(arrGuardado) && arrGuardado[0] && arrGuardado[0].precio !== undefined) {
+              precioPrevio = arrGuardado[0].precio;
+            }
+          }
+          tarjetaDig.classList.remove("hidden");
+          tarjetaDig.style.display = "";
+          tarjetaDig.innerHTML =
+            '<div class="flex items-center justify-between gap-2">' +
+              '<div>' +
+                '<div class="text-xs font-extrabold uppercase tracking-wider text-indigo-900">📸 ' + cfg.linea + '</div>' +
+                '<div class="text-[11px] text-slate-600">Tarifa para este grupo digital (sin líneas de marcos físicos)</div>' +
+              '</div>' +
+              '<div class="flex items-center gap-1.5 shrink-0">' +
+                '<span class="text-sm font-bold text-slate-500">$</span>' +
+                '<input type="number" data-linea="' + cfg.linea + '" data-modelo="' + cfg.modelo + '" value="' + precioPrevio + '" class="input-precio-paquete w-28 p-2 bg-white border border-indigo-300 rounded-lg text-right font-mono font-extrabold text-sm text-indigo-800 focus:outline-none focus:border-indigo-600">' +
+              '</div>' +
+            '</div>';
+        } else {
+          tarjetaDig.classList.add("hidden");
+          tarjetaDig.style.display = "none";
+          tarjetaDig.innerHTML = "";
+        }
       }
 
       const tieneCalenda = mod.indexOf("calenda") !== -1;
@@ -2250,9 +2311,6 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
             chk.checked = true;
           }
         });
-      } else if (wrapPrecios) {
-        wrapPrecios.classList.remove("hidden");
-        wrapPrecios.style.display = "";
       }
     };
 
@@ -2438,8 +2496,9 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
           `;
         });
 
+        const esTarjetaDigital = String(lineaNombre || "").toLowerCase().indexOf("solo fotos digitales") !== -1;
         contenedor.innerHTML += `
-          <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl">
+          <div data-tarjeta-linea="${lineaNombre}" data-es-digital="${esTarjetaDigital ? "1" : "0"}" class="p-3 bg-slate-50 border border-slate-200 rounded-xl">
             <h5 class="text-xs font-bold text-slate-900 mb-2">${lineaNombre}</h5>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
               ${htmlModelos}
@@ -2447,6 +2506,9 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
           </div>
         `;
       });
+      if (!document.getElementById("tarjetaPrecioModalidadDigital")) {
+        contenedor.insertAdjacentHTML("afterbegin", '<div id="tarjetaPrecioModalidadDigital" class="hidden p-3.5 bg-indigo-50/70 border border-indigo-200 rounded-xl space-y-2"></div>');
+      }
     }
 
     async function guardarGrupo(e) {
