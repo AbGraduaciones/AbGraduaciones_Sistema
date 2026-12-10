@@ -11156,15 +11156,17 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
             var chkBloque = scope.querySelector("#pdfChecklistGrupoBloque") || document.getElementById("pdfChecklistGrupoBloque");
             var chkLista = scope.querySelector("#pdfChecklistGrupoLista") || document.getElementById("pdfChecklistGrupoLista");
             var listaChk = Array.isArray(info && info.checklist) ? info.checklist : [];
-            var entregasChk = (cta && cta.entregasChecklistFotos && typeof cta.entregasChecklistFotos === "object")
-              ? cta.entregasChecklistFotos
-              : {};
+            var entregasChk = cta && cta.entregasChecklistFotos ? cta.entregasChecklistFotos : [];
+            var esArrayEntregasChk = Array.isArray(entregasChk);
+            var objEntregasChk = (!esArrayEntregasChk && typeof entregasChk === "object") ? entregasChk : {};
 
             if (chkBloque && chkLista) {
               if (listaChk.length > 0) {
                 chkLista.innerHTML = listaChk.map(function (item, idx) {
                   var nom = typeof item === "string" ? item : (item.nombre || item.label || ("Item " + (idx + 1)));
-                  var hecho = Boolean(entregasChk[idx] || entregasChk[nom]);
+                  var hecho = esArrayEntregasChk
+                    ? entregasChk.some(function (val) { return String(val).trim().toLowerCase() === String(nom).trim().toLowerCase(); })
+                    : Boolean(objEntregasChk[idx] || objEntregasChk[nom]);
                   return "<div style='margin-top:2px;'>" + (hecho ? "✅" : "⬜") + " " + nom + " — <strong>" + (hecho ? "Listo" : "Pendiente") + "</strong></div>";
                 }).join("");
                 chkBloque.style.display = "";
