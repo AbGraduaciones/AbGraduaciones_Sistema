@@ -2230,7 +2230,6 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
       const incAft = Boolean(document.getElementById("stdIncAfter")?.checked);
       const incCen = Boolean(document.getElementById("stdIncCena")?.checked);
 
-      // Sincronizar exclusiones internas del grupo para mantener compatibilidad total
       const exclCal = document.getElementById("grupoExclSinCalenda");
       const exclAft = document.getElementById("grupoExclSinAfter");
       const exclCen = document.getElementById("grupoExclSinCena");
@@ -2252,7 +2251,6 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
         const nom = String(card.getAttribute("data-tarjeta-linea") || "");
         const low = nom.toLowerCase();
 
-        // Validar línea (Basic, Deluxe, Prime, Elite)
         let lineaPermitida = true;
         ["basic", "deluxe", "prime", "elite"].forEach(function (ln) {
           if (low.indexOf(ln) !== -1 && lineasActivas[ln] === false) {
@@ -2260,19 +2258,24 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
           }
         });
 
-        // Validar combinación exacta de eventos de esa tarjeta
+        // Solo ocultar por evento si el usuario desmarcó ese evento específico
         const tieneCal = low.indexOf("calenda") !== -1;
         const tieneAft = low.indexOf("after") !== -1;
         const tieneCen = low.indexOf("cena") !== -1;
-        const eventoCoincide = (tieneCal === incCal) && (tieneAft === incAft) && (tieneCen === incCen);
 
-        const mostrar = lineaPermitida && eventoCoincide;
+        const excluidoPorEvento =
+          (!incCal && tieneCal) ||
+          (!incAft && tieneAft) ||
+          (!incCen && tieneCen);
+
+        const mostrar = lineaPermitida && !excluidoPorEvento;
         card.style.display = mostrar ? "" : "none";
         card.querySelectorAll(".input-precio-paquete").forEach(function (inp) {
           inp.dataset.excluido = mostrar ? "0" : "1";
         });
       });
     };
+
 
     window.aplicarModalidadGrupoEnModal = function () {
       const selMod = document.getElementById("grupoReglaModalidad");
