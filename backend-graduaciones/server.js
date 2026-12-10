@@ -443,13 +443,7 @@ async function sincronizarMemoriaDesdeBD() {
         bata: !(g.prendasIncluidas && g.prendasIncluidas.bata === false),
         playera: !(g.prendasIncluidas && g.prendasIncluidas.playera === false),
         casco: !(g.prendasIncluidas && g.prendasIncluidas.casco === false)
-      },
-  prendasIncluidas: {
-    camisa: { type: Boolean, default: true },
-    bata: { type: Boolean, default: true },
-    playera: { type: Boolean, default: true },
-    casco: { type: Boolean, default: true }
-  }
+      }
     }));
 
     global.datosCompartidos.alumnos = clientesBD.map(c => ({

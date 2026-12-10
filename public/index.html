@@ -817,7 +817,7 @@
         </div>
 
         <div class="bg-blue-50/70 border border-blue-200 rounded-xl p-3 space-y-2">
-          <div class="text-xs font-extrabold text-blue-900 uppercase">👕 Prendas incluidas por defecto en este grupo</div>
+          <div class="text-xs font-extrabold text-blue-900 uppercase">👕 Selecciona las prendas que se van a incluir en este grupo</div>
           <div class="grid grid-cols-2 gap-2">
             <label class="flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer"><input type="checkbox" id="grupoPrendaCamisa" class="rounded" checked> Camisa</label>
             <label class="flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer"><input type="checkbox" id="grupoPrendaBata" class="rounded" checked> Bata</label>
@@ -1721,7 +1721,7 @@
     window.aplicarPrendasGrupoEnFormulario = function (grupoId, prefix) {
       try {
         const g = (Array.isArray(grupos) ? grupos : []).find(gr => String(gr._id || gr.id) === String(grupoId || ""));
-        const pr = Object.assign({ camisa: true, bata: true, playera: true, casco: true }, (g && g.prendasIncluidas) || {});
+        const pr = normalizarPrendasIncluidas(g && g.prendasIncluidas);
         const prefs = prefix ? [prefix] : Array.from(document.querySelectorAll('[id^="bloque-integrado-"]')).map(el => el.id.replace("bloque-integrado-", ""));
         for (const p of prefs) {
           const mapa = [
@@ -1733,9 +1733,16 @@
           for (const item of mapa) {
             const chkEl = document.getElementById(item.chk);
             const selEl = document.getElementById(item.sel);
-            if (!chkEl) continue;
+            const contEl = (chkEl && (chkEl.closest("label") || chkEl.closest("div.flex") || chkEl.parentElement)) || (selEl && selEl.closest("div"));
             const incluida = pr[item.key] !== false;
-            chkEl.checked = incluida;
+            if (contEl) {
+              contEl.classList.toggle("hidden", !incluida);
+              contEl.style.display = incluida ? "" : "none";
+            }
+            if (chkEl) {
+              chkEl.checked = incluida;
+              chkEl.disabled = !incluida;
+            }
             if (selEl) {
               selEl.disabled = !incluida;
               if (!incluida && item.key !== "casco") selEl.value = "";
