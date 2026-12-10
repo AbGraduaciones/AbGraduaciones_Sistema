@@ -2075,6 +2075,8 @@ function normalizarReglasGrupo(raw) {
     habilitarAgradecimiento: r.habilitarAgradecimiento !== false,
     habilitarExtras: r.habilitarExtras !== false,
     habilitarCharola: r.habilitarCharola !== false,
+    precioExtraAnillo: Math.max(0, Number(r.precioExtraAnillo) || 0),
+    precioExtraPersonalizador: Math.max(0, Number(r.precioExtraPersonalizador) || 0),
     fechaLimiteCambios: String(r.fechaLimiteCambios || "").trim(),
     fechaLimiteLiquidacion: String(r.fechaLimiteLiquidacion || "").trim(),
     checklistFotos

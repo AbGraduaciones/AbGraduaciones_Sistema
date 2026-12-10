@@ -11236,10 +11236,28 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
     });
 
     window.__abExtrasSeleccionadosAlumno = resumenExtras;
-    const inpMonto = document.getElementById("fAlumnoMontoTotal") || document.getElementById("inputMontoTotalAlumnoModal");
-    if (inpMonto && typeof window.__abPrecioBaseAlumno === "number") {
-      const nuevoTotal = Math.max(0, window.__abPrecioBaseAlumno + extraSum);
-      inpMonto.value = nuevoTotal;
+    const modalAluEl = document.getElementById("modalAlumno");
+    if (modalAluEl) {
+      modalAluEl.querySelectorAll("div").forEach(function (d) {
+        if (d === modalAluEl || d.contains(modalAluEl)) return;
+        if (d.children && d.children.length > 8) return;
+        const t = (d.textContent || "").toLowerCase();
+        if (t.includes("agradecimiento incluido en paquete") || t.includes("modelo de agradecimiento")) {
+          const box = d.closest("div.p-3, div.p-4, div.rounded-xl") || d;
+          if (box && box !== modalAluEl && !box.contains(modalAluEl)) {
+            box.style.display = esDig ? "none" : "";
+            box.classList.toggle("hidden", esDig);
+          }
+        }
+      });
+    }
+    const inpMonto = document.getElementById("inputMontoAlumnoModal") || document.getElementById("fAlumnoMontoTotal") || document.getElementById("inputMontoTotalAlumnoModal");
+    if (inpMonto) {
+      const baseNum = (typeof window.__abPrecioBaseAlumno === "number") ? window.__abPrecioBaseAlumno : (parseFloat(inpMonto.value) || 0);
+      const nuevoTotal = Math.max(0, baseNum + extraSum);
+      if (extraSum > 0 || (typeof window.__abPrecioBaseAlumno === "number" && Number(inpMonto.value) !== nuevoTotal)) {
+        inpMonto.value = nuevoTotal;
+      }
       if (typeof actualizarDesgloseCobroModal === "function") actualizarDesgloseCobroModal();
     }
   };
@@ -11248,7 +11266,7 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
   if (typeof _origActPrecioAlu === "function" && !_origActPrecioAlu.__abExtrasWrap) {
     window.actualizarPrecioAlumnoModal = function () {
       const r = _origActPrecioAlu.apply(this, arguments);
-      const inpMonto = document.getElementById("fAlumnoMontoTotal") || document.getElementById("inputMontoTotalAlumnoModal");
+      const inpMonto = document.getElementById("inputMontoAlumnoModal") || document.getElementById("fAlumnoMontoTotal") || document.getElementById("inputMontoTotalAlumnoModal");
       if (inpMonto) {
         window.__abPrecioBaseAlumno = parseFloat(inpMonto.value) || 0;
       }
