@@ -1247,6 +1247,7 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
             <div id="pdfModalidadPagoAviso" style="font-size: 11px; color: #16a34a; font-weight: bold; margin-top: 2px; display: none;">🏷️ Modalidad: Pago Contado Efectivo (-5% Descuento Aplicado)</div>
             <div id="pdfCargoExtraRegaliaAviso" style="font-size: 11px; color: #4338ca; font-weight: bold; margin-top: 2px; display: none;">✨ Incluye 2da Regalía Adicional (+$0.00)</div>
             <div id="pdfExtrasAdicionalesAviso" style="font-size: 11px; color: #047857; font-weight: bold; margin-top: 2px; display: none;"></div>
+            <div id="pdfModalidadGrupoAviso" style="font-size: 11px; color: #4338ca; font-weight: bold; margin-top: 2px; display: none;"></div>
             <div style="font-size: 11px; color: #334155; margin-top: 4px;">Monto Total Contratado: <span id="pdfMontoTotalHeader" style="font-weight: bold; color: #0f172a;">$0.00</span></div>
           </td>
         </tr>
@@ -1322,6 +1323,10 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
           ⏳ Artículos Pendientes de Elaboración / Entrega
         </div>
         <div id="pdfListaPendientes" style="padding-left: 6px; font-size: 11px; color: #334155;"></div>
+        <div id="pdfChecklistGrupoBloque" style="margin-top: 12px; padding: 8px 10px; background-color: #f8fafc; border: 1px solid #cbd5e1; border-radius: 6px; display: none;">
+          <div style="font-size: 11px; font-weight: bold; color: #1e3a8a; margin-bottom: 4px;">CHECKLIST DE FOTOS Y ENTREGABLES DEL GRUPO</div>
+          <div id="pdfChecklistGrupoLista" style="font-size: 11px; color: #334155;"></div>
+        </div>
       </div>
 
       <div style="margin-top: 40px; border: 1px solid #cbd5e1; border-radius: 10px; padding: 16px; background-color: #ffffff;">
@@ -11113,6 +11118,66 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
           return res;
         };
         window.renderizarEgresosProveedoresGrupo.__abReglasHook = true;
+      }
+    })();
+
+    (function () {
+      if (typeof window.sincronizarPlantillaReciboPDF === "function" && !window.sincronizarPlantillaReciboPDF.__abModalidadChecklist) {
+        var prevSyncPdf = window.sincronizarPlantillaReciboPDF;
+        window.sincronizarPlantillaReciboPDF = function (ctaParam, raizOpcional) {
+          var res = prevSyncPdf.apply(this, arguments);
+          try {
+            var scope = raizOpcional || document;
+            var cta = window.__cuentaReciboActual || ctaParam || {};
+            var grpId = cta.grupoId || cta.idGrupo || "";
+            var info = (typeof window.obtenerReglasEfectivasGrupo === "function")
+              ? window.obtenerReglasEfectivasGrupo(grpId)
+              : { esDigital: false, modalidad: "estandar", checklist: [] };
+
+            var avisoMod = scope.querySelector("#pdfModalidadGrupoAviso") || document.getElementById("pdfModalidadGrupoAviso");
+            if (avisoMod) {
+              if (info && info.esDigital) {
+                var etiqueta = String(info.modalidad || "digital").replace(/_/g, " ").toUpperCase();
+                avisoMod.textContent = "📸 Modalidad del grupo: " + etiqueta + " (Entrega digital)";
+                avisoMod.style.display = "";
+              } else {
+                avisoMod.textContent = "";
+                avisoMod.style.display = "none";
+              }
+            }
+
+            if (info && info.esDigital) {
+              scope.querySelectorAll("#pdf-p1-prendas-extras, #pdf-p2-prendas-extras").forEach(function (el) {
+                el.style.display = "none";
+              });
+            }
+
+            var chkBloque = scope.querySelector("#pdfChecklistGrupoBloque") || document.getElementById("pdfChecklistGrupoBloque");
+            var chkLista = scope.querySelector("#pdfChecklistGrupoLista") || document.getElementById("pdfChecklistGrupoLista");
+            var listaChk = Array.isArray(info && info.checklist) ? info.checklist : [];
+            var entregasChk = (cta && cta.entregasChecklistFotos && typeof cta.entregasChecklistFotos === "object")
+              ? cta.entregasChecklistFotos
+              : {};
+
+            if (chkBloque && chkLista) {
+              if (listaChk.length > 0) {
+                chkLista.innerHTML = listaChk.map(function (item, idx) {
+                  var nom = typeof item === "string" ? item : (item.nombre || item.label || ("Item " + (idx + 1)));
+                  var hecho = Boolean(entregasChk[idx] || entregasChk[nom]);
+                  return "<div style='margin-top:2px;'>" + (hecho ? "✅" : "⬜") + " " + nom + " — <strong>" + (hecho ? "Listo" : "Pendiente") + "</strong></div>";
+                }).join("");
+                chkBloque.style.display = "";
+              } else {
+                chkLista.innerHTML = "";
+                chkBloque.style.display = "none";
+              }
+            }
+          } catch (errPdf) {
+            console.warn("Aviso al sincronizar recibo PDF:", errPdf);
+          }
+          return res;
+        };
+        window.sincronizarPlantillaReciboPDF.__abModalidadChecklist = true;
       }
     })();
 
