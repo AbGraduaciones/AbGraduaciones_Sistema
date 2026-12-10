@@ -2064,6 +2064,16 @@
       banner.classList.remove('hidden');
     }
 
+    function normalizarPrendasIncluidas(raw) {
+      const base = (raw && typeof raw === 'object') ? raw : {};
+      return {
+        camisa: base.camisa !== false,
+        bata: base.bata !== false,
+        playera: base.playera !== false,
+        casco: base.casco !== false
+      };
+    }
+
     function abrirModalGrupo(idGrupo = null) {
       if (rolUsuarioConectado !== 'admin') {
         alert('🔒 Acceso restringido: solo el Administrador puede crear grupos o modificar tarifas.');
