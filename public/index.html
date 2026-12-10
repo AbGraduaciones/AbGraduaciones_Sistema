@@ -2298,12 +2298,9 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
         digital_calenda_after_cena: { linea: "Solo Fotos Digitales Calenda After Cena", modelo: "Digital Calenda After Cena", defPrecio: 10500 }
       };
 
-      // Mostrar/ocultar tarjetas del catálogo según modalidad
       document.querySelectorAll("#contenedorPreciosGrupo [data-tarjeta-linea]").forEach(function (card) {
         const cardEsDig = card.getAttribute("data-es-digital") === "1";
         if (esDigital) {
-        const barraStd = document.getElementById("barraFiltroEstandarGrupo");
-        if (barraStd) barraStd.style.display = "none";
           card.style.display = "none";
         } else {
           card.style.display = cardEsDig ? "none" : "";
@@ -2359,7 +2356,12 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
       const exclAfter = document.getElementById("grupoExclSinAfter");
       const exclCal = document.getElementById("grupoExclSinCalenda");
 
+      const idsExtrasFisicos = ["grupoRegMarco", "grupoRegEscultura", "grupoRegPanoramica", "grupoRegAgradecimiento", "grupoRegExtras"];
+      const idsExtrasMantener = ["grupoRegAnillo", "grupoRegCharola"];
+
       if (esDigital) {
+        const barraStd = document.getElementById("barraFiltroEstandarGrupo");
+        if (barraStd) barraStd.style.display = "none";
         if (chkCam) chkCam.checked = tieneCalenda;
         if (chkBat) chkBat.checked = false;
         if (chkPla) chkPla.checked = false;
@@ -2369,10 +2371,23 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
         if (exclAfter) exclAfter.checked = !tieneAfter;
         if (exclCena) exclCena.checked = !tieneCena;
 
-        ["grupoRegMarco", "grupoRegEscultura", "grupoRegPanoramica", "grupoRegAnillo", "grupoRegAgradecimiento", "grupoRegExtras"].forEach(function (id) {
+        idsExtrasFisicos.forEach(function (id) {
           const el = document.getElementById(id);
-          if (el) el.checked = false;
+          if (el) {
+            el.checked = false;
+            const lbl = el.closest("label");
+            if (lbl) lbl.style.display = "none";
+          }
         });
+
+        idsExtrasMantener.forEach(function (id) {
+          const el = document.getElementById(id);
+          if (el) {
+            const lbl = el.closest("label");
+            if (lbl) lbl.style.display = "";
+          }
+        });
+
         const regChar = document.getElementById("grupoRegCharola");
         if (regChar) regChar.checked = (tieneCalenda || tieneAfter || tieneCena);
 
@@ -2385,6 +2400,21 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
             chk.checked = true;
           }
         });
+      } else {
+        idsExtrasFisicos.forEach(function (id) {
+          const el = document.getElementById(id);
+          if (el) {
+            const lbl = el.closest("label");
+            if (lbl) lbl.style.display = "";
+          }
+        });
+        if (wrapPrecios) {
+          wrapPrecios.classList.remove("hidden");
+          wrapPrecios.style.display = "";
+        }
+        const barraStd = document.getElementById("barraFiltroEstandarGrupo");
+        if (barraStd) barraStd.style.display = "";
+        if (typeof window.filtrarTarjetasEstandarGrupo === "function") window.filtrarTarjetasEstandarGrupo();
       }
     };
 
