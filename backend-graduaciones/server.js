@@ -47,6 +47,29 @@ const GrupoSchema = new mongoose.Schema({
     sinAfter: { type: Boolean, default: false },
     sinCalenda: { type: Boolean, default: false }
   },
+  prendasIncluidas: {
+    camisa: { type: Boolean, default: true },
+    bata: { type: Boolean, default: true },
+    playera: { type: Boolean, default: true },
+    casco: { type: Boolean, default: true }
+  },
+  reglasGrupo: {
+    modalidad: { type: String, default: "estandar" },
+    permitirIntercambio: { type: Boolean, default: false },
+    intercambios: { type: [String], default: [] },
+    habilitarMarco: { type: Boolean, default: true },
+    habilitarEsculturaPlaca: { type: Boolean, default: true },
+    habilitarPanoramica: { type: Boolean, default: true },
+    habilitarAnilloPersonalizador: { type: Boolean, default: true },
+    habilitarAgradecimiento: { type: Boolean, default: true },
+    habilitarExtras: { type: Boolean, default: true },
+    habilitarCharola: { type: Boolean, default: true },
+    precioExtraAnillo: { type: Number, default: 0 },
+    precioExtraPersonalizador: { type: Number, default: 0 },
+    fechaLimiteCambios: { type: String, default: "" },
+    fechaLimiteLiquidacion: { type: String, default: "" },
+    checklistFotos: { type: [String], default: [] }
+  },
   activo: { type: Boolean, default: true }
 }, { strict: false, timestamps: true });
 
