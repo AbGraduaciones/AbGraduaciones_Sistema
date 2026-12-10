@@ -5763,6 +5763,114 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
       renderizarTablaSaldos(obtenerSaldosFiltrados());
     } 
 
+    function buscarGrupoDeSaldoEntrega(saldoObj) {
+      try {
+        if (!saldoObj || typeof grupos === "undefined" || !Array.isArray(grupos)) return null;
+        const gNombre = String(saldoObj.grupo || saldoObj.nombreGrupo || "").trim().toLowerCase();
+        const gId = String(saldoObj.grupoId || "").trim();
+        return grupos.find(function (g) {
+          if (!g) return false;
+          if (gId && (String(g._id || "") === gId || String(g.id || "") === gId)) return true;
+          return gNombre && String(g.nombre || "").trim().toLowerCase() === gNombre;
+        }) || null;
+      } catch (_e) {
+        return null;
+      }
+    }
+
+    window.toggleChecklistFotoGrupoEntrega = function (saldoId, idx, checked) {
+      try {
+        if (typeof saldos === "undefined" || !Array.isArray(saldos)) return;
+        const s = saldos.find(function (item) { return String(item._id || item.id) === String(saldoId); });
+        if (!s) return;
+        if (!Array.isArray(s.entregasChecklistFotos)) s.entregasChecklistFotos = [];
+        const lista = s._checklistFotosGrupo || [];
+        const nombreFoto = lista[idx];
+        if (!nombreFoto) return;
+        if (checked) {
+          if (!s.entregasChecklistFotos.includes(nombreFoto)) s.entregasChecklistFotos.push(nombreFoto);
+        } else {
+          s.entregasChecklistFotos = s.entregasChecklistFotos.filter(function (x) { return x !== nombreFoto; });
+        }
+        if (typeof guardarSaldosEnServidor === "function") {
+          guardarSaldosEnServidor();
+        } else if (typeof persistirSaldos === "function") {
+          persistirSaldos();
+        }
+      } catch (_e) {}
+    };
+
+    function renderizarReglasYChecklistEnEntregas(saldoObj) {
+      try {
+        const cont = document.getElementById("listaMaterialesEntregas");
+        if (!cont || !saldoObj) return;
+        let panelExtra = document.getElementById("panelReglasChecklistGrupoEntregas");
+        if (!panelExtra) {
+          panelExtra = document.createElement("div");
+          panelExtra.id = "panelReglasChecklistGrupoEntregas";
+          panelExtra.className = "mt-3 space-y-2.5";
+          cont.insertAdjacentElement("afterend", panelExtra);
+        }
+
+        const grp = buscarGrupoDeSaldoEntrega(saldoObj);
+        const reglas = (grp && grp.reglasGrupo && typeof grp.reglasGrupo === "object") ? grp.reglasGrupo : {};
+        const checklist = Array.isArray(reglas.checklistFotos) ? reglas.checklistFotos.filter(Boolean) : [];
+        const marcadas = Array.isArray(saldoObj.entregasChecklistFotos) ? saldoObj.entregasChecklistFotos : [];
+        saldoObj._checklistFotosGrupo = checklist;
+
+        const wrapPan = document.getElementById("selectTipoPanoramicaAdmin")?.closest("div");
+        if (wrapPan) wrapPan.style.display = reglas.habilitarPanoramica === false ? "none" : "";
+
+        const wrapEsc = document.getElementById("inputEspecialidadEsculturaAdmin")?.closest("div");
+        if (wrapEsc) wrapEsc.style.display = reglas.habilitarEsculturaPlaca === false ? "none" : "";
+
+        const wrapAni = document.getElementById("selectTallaAnilloAdmin")?.closest("div");
+        if (wrapAni) wrapAni.style.display = reglas.habilitarAnilloPersonalizador === false ? "none" : "";
+
+        const modEtiqueta = reglas.modalidad === "digital"
+          ? "Solo Fotos Digitales"
+          : (reglas.modalidad === "digital_calenda" ? "Solo Fotos Digitales Calenda" : "Estándar / Graduación");
+
+        const chipsReglas = [];
+        chipsReglas.push("Modalidad: " + modEtiqueta);
+        if (reglas.fechaLimiteCambios) chipsReglas.push("Límite cambios: " + reglas.fechaLimiteCambios);
+        if (reglas.fechaLimiteLiquidacion) chipsReglas.push("Límite liquidación: " + reglas.fechaLimiteLiquidacion);
+        if (reglas.permitirIntercambio) {
+          const txtInt = Array.isArray(reglas.intercambios) && reglas.intercambios.length ? reglas.intercambios.join(", ") : "Autorizado";
+          chipsReglas.push("Intercambio: " + txtInt);
+        }
+
+        const saldoIdAttr = String(saldoObj._id || saldoObj.id || "").replace(/"/g, "&quot;");
+        const checklistHtml = checklist.length
+          ? "<div class='p-3 bg-indigo-50/70 border border-indigo-200 rounded-xl space-y-2'>" +
+              "<div class='text-xs font-extrabold text-indigo-900 uppercase'>📸 Checklist de Fotos y Entregables del Grupo</div>" +
+              "<div class='grid grid-cols-1 sm:grid-cols-2 gap-1.5'>" +
+              checklist.map(function (fotoNom, idx) {
+                const checkedAttr = marcadas.includes(fotoNom) ? "checked" : "";
+                const safeNom = String(fotoNom).replace(/</g, "&lt;").replace(/>/g, "&gt;");
+                return "<label class='flex items-center gap-2 text-xs font-semibold text-slate-800 bg-white px-2.5 py-1.5 rounded-lg border border-indigo-100 cursor-pointer'>" +
+                  "<input type='checkbox' " + checkedAttr + " data-saldo-id='" + saldoIdAttr + "' data-idx='" + idx + "' onchange='window.toggleChecklistFotoGrupoEntrega(this.dataset.saldoId, Number(this.dataset.idx), this.checked)' class='w-4 h-4 accent-indigo-600 rounded'>" +
+                  "<span>" + safeNom + "</span>" +
+                "</label>";
+              }).join("") +
+              "</div>" +
+            "</div>"
+          : "<div class='p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-[11px] text-slate-500'>Este grupo no tiene un checklist de fotos específico configurado todavía.</div>";
+
+        panelExtra.innerHTML =
+          "<div class='p-2.5 bg-amber-50/70 border border-amber-200 rounded-xl'>" +
+            "<div class='text-[11px] font-extrabold text-amber-900 uppercase mb-1'>📋 Reglas Activas del Grupo</div>" +
+            "<div class='flex flex-wrap gap-1.5'>" +
+              chipsReglas.map(function (c) {
+                const safeC = String(c).replace(/</g, "&lt;").replace(/>/g, "&gt;");
+                return "<span class='px-2 py-0.5 bg-white border border-amber-200 rounded-full text-[11px] font-semibold text-slate-700'>" + safeC + "</span>";
+              }).join("") +
+            "</div>" +
+          "</div>" +
+          checklistHtml;
+      } catch (_e) {}
+    }
+
     function renderizarItemsModalEntregas(saldoObj) {
       const contenedor = document.getElementById('listaMaterialesEntregas');
       contenedor.innerHTML = '';
@@ -8979,6 +9087,12 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
     // Observador inmediato de apertura/cierre de cualquier modal en el DOM
     var observer = new MutationObserver(function () {
       procesarModalesVisibles();
+      try {
+        var _mEnt = document.getElementById("modalEntregas");
+        if (_mEnt && !_mEnt.classList.contains("hidden") && typeof saldoActualEntregas !== "undefined" && saldoActualEntregas && typeof renderizarReglasYChecklistEnEntregas === "function") {
+          renderizarReglasYChecklistEnEntregas(saldoActualEntregas);
+        }
+      } catch (_e) {}
     });
     observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "style"] });
 
