@@ -2517,6 +2517,23 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
       if (document.getElementById('grupoPrendaBata')) document.getElementById('grupoPrendaBata').checked = prG.bata !== false;
       if (document.getElementById('grupoPrendaPlayera')) document.getElementById('grupoPrendaPlayera').checked = prG.playera !== false;
       if (document.getElementById('grupoPrendaCasco')) document.getElementById('grupoPrendaCasco').checked = prG.casco !== false;
+      const gEditObj = idGrupo ? grupos.find(gr => String(gr._id || gr.id) === String(idGrupo)) : null;
+      const rgEdit = (gEditObj && gEditObj.reglasGrupo && typeof gEditObj.reglasGrupo === "object") ? gEditObj.reglasGrupo : {};
+      const selModGrupo = document.getElementById("grupoReglaModalidad");
+      if (selModGrupo) {
+        selModGrupo.value = rgEdit.modalidad || "estandar";
+      }
+      if (document.getElementById("grupoPermitirIntercambio")) document.getElementById("grupoPermitirIntercambio").checked = Boolean(rgEdit.permitirIntercambio);
+      if (document.getElementById("grupoIntercambiosTexto")) document.getElementById("grupoIntercambiosTexto").value = Array.isArray(rgEdit.intercambios) ? rgEdit.intercambios.join(", ") : "";
+      if (document.getElementById("grupoRegMarco")) document.getElementById("grupoRegMarco").checked = rgEdit.habilitarMarco !== false;
+      if (document.getElementById("grupoRegEscultura")) document.getElementById("grupoRegEscultura").checked = rgEdit.habilitarEsculturaPlaca !== false;
+      if (document.getElementById("grupoRegPanoramica")) document.getElementById("grupoRegPanoramica").checked = rgEdit.habilitarPanoramica !== false;
+      if (document.getElementById("grupoRegAnillo")) document.getElementById("grupoRegAnillo").checked = rgEdit.habilitarAnilloPersonalizador !== false;
+      if (document.getElementById("grupoRegAgradecimiento")) document.getElementById("grupoRegAgradecimiento").checked = rgEdit.habilitarAgradecimiento !== false;
+      if (document.getElementById("grupoRegExtras")) document.getElementById("grupoRegExtras").checked = rgEdit.habilitarExtras !== false;
+      if (document.getElementById("grupoRegCharola")) document.getElementById("grupoRegCharola").checked = rgEdit.habilitarCharola !== false;
+      if (document.getElementById("grupoFechaLimiteCambios")) document.getElementById("grupoFechaLimiteCambios").value = rgEdit.fechaLimiteCambios || "";
+      if (document.getElementById("grupoFechaLimiteLiquidacion")) document.getElementById("grupoFechaLimiteLiquidacion").value = rgEdit.fechaLimiteLiquidacion || "";
 
       const btnDelModal = document.getElementById('btnEliminarGrupoModal');
       if (btnDelModal) {
@@ -2736,7 +2753,8 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
           bata: Boolean(!document.getElementById('grupoPrendaBata') || document.getElementById('grupoPrendaBata').checked),
           playera: Boolean(!document.getElementById('grupoPrendaPlayera') || document.getElementById('grupoPrendaPlayera').checked),
           casco: Boolean(!document.getElementById('grupoPrendaCasco') || document.getElementById('grupoPrendaCasco').checked)
-        }
+        },
+        reglasGrupo: reglasGrupoPayload
       };
 
       const btn = document.getElementById('btnGuardarGrupo');
