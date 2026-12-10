@@ -4588,8 +4588,12 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
         const idSugerido = datos.id || generarNuevoIdAlumno();
         const esNuevoAlumno = !datos.id;
 
+        const grupoInicialModal = datos.grupoId || (typeof grupoSeleccionadoId !== "undefined" ? grupoSeleccionadoId : "") || (grupos[0] ? String(grupos[0]._id || grupos[0].id) : "");
+        const catalogoModalInicial = (typeof filtrarCatalogoPorGrupo === "function" && grupoInicialModal)
+          ? filtrarCatalogoPorGrupo(catalogoActivo, grupoInicialModal)
+          : catalogoActivo;
         let opcionesLineasHtml = '<option value="">Seleccionar...</option>';
-        Object.keys(catalogoActivo).forEach(lin => {
+        Object.keys(catalogoModalInicial).forEach(lin => {
           opcionesLineasHtml += `<option value="${lin}">${lin}</option>`;
         });
 
@@ -4806,7 +4810,7 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
             </div>
             <div>
               <label class="block text-xs font-bold uppercase tracking-wider text-blue-700 mb-1">Grupo Asignado</label>
-              <select id="fAlumnoGrupo" data-auto-filtrar="1" onchange="if (typeof refrescarLineasPorGrupoModal === 'function') refrescarLineasPorGrupoModal(this.value); if (typeof window.aplicarPrendasGrupoEnFormulario === 'function') window.aplicarPrendasGrupoEnFormulario(this.value);" class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-blue-600 focus:bg-white transition-all text-sm font-semibold" onchange="refrescarLineasPorGrupoModal(this.value); if (typeof window.aplicarPrendasGrupoEnFormulario === 'function') window.aplicarPrendasGrupoEnFormulario(this.value)">
+              <select id="fAlumnoGrupo" data-auto-filtrar="1" onchange="if (typeof refrescarLineasPorGrupoModal === 'function') refrescarLineasPorGrupoModal(this.value); if (typeof window.aplicarPrendasGrupoEnFormulario === 'function') window.aplicarPrendasGrupoEnFormulario(this.value);" class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-blue-600 focus:bg-white transition-all text-sm font-semibold">
                 ${opcionesGruposHtml}
               </select>
             </div>
