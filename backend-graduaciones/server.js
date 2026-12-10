@@ -165,7 +165,7 @@ const ProveedorSchema = new mongoose.Schema({
   diasProduccionDefault: { type: Number, default: 15 },
   notas: { type: String, default: '' },
   activo: { type: Boolean, default: true }
-}, { timestamps: true });
+}, { strict: false, timestamps: true });
 
 const Proveedor = cargarModelo(['./models/Proveedor', './models/proveedor']) || mongoose.model('Proveedor', ProveedorSchema);
 
