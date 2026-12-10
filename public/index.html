@@ -11197,6 +11197,78 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
       }
     })();
 
+    (function () {
+      if (typeof window.exportarReporteGrupoPDF === "function" && !window.exportarReporteGrupoPDF.__abResumenAfterEntregas) {
+        var prevExportRep = window.exportarReporteGrupoPDF;
+        window.exportarReporteGrupoPDF = async function () {
+          var res = await prevExportRep.apply(this, arguments);
+          try {
+            var tbodyPdf = document.getElementById("pdfCuerpoTablaReporteGrupo");
+            var plantillaRep = document.getElementById("plantillaPdfReporteGrupo");
+            if (!tbodyPdf || !plantillaRep) return res;
+
+            var grpId = (typeof grupoSeleccionadoId !== "undefined") ? grupoSeleccionadoId : "";
+            var infoGrp = (typeof window.obtenerReglasEfectivasGrupo === "function")
+              ? window.obtenerReglasEfectivasGrupo(grpId)
+              : { esDigital: false, excl: { sinAfter: false, sinCalenda: false, sinCena: false } };
+
+            var saldosGrp = (typeof obtenerSaldosFiltrados === "function") ? obtenerSaldosFiltrados() : [];
+            var conteoTallasAnillo = {};
+            var conteoPrendas = {};
+            var conteoEntregas = 0;
+            var alumnosConAfter = 0;
+
+            saldosGrp.forEach(function (s) {
+              if (!s) return;
+              if (s.tallaAnillo && String(s.tallaAnillo).trim() !== "" && s.tallaAnillo !== "-") {
+                var kAni = "Anillo #" + String(s.tallaAnillo).trim();
+                conteoTallasAnillo[kAni] = (conteoTallasAnillo[kAni] || 0) + 1;
+              }
+              [["Camisa", s.tallaCamisa], ["Bata", s.tallaBata], ["Playera", s.tallaPlayera], ["Casco", s.tallaCasco]].forEach(function (pair) {
+                if (pair[1] && String(pair[1]).trim() !== "" && pair[1] !== "-") {
+                  var kPre = pair[0] + " (" + String(pair[1]).trim() + ")";
+                  conteoPrendas[kPre] = (conteoPrendas[kPre] || 0) + 1;
+                }
+              });
+              var textoPaq = String((s.paquete || "") + " " + (s.linea || "") + " " + (s.modelo || "")).toLowerCase();
+              if (/after/i.test(textoPaq) && !(infoGrp.excl && infoGrp.excl.sinAfter)) {
+                alumnosConAfter++;
+              }
+              if (s.entregas && typeof s.entregas === "object") {
+                Object.keys(s.entregas).forEach(function (k) {
+                  if (s.entregas[k]) conteoEntregas++;
+                });
+              }
+            });
+
+            var resumenBox = document.getElementById("pdfResumenEntregasTallasGrupo");
+            if (!resumenBox) {
+              resumenBox = document.createElement("div");
+              resumenBox.id = "pdfResumenEntregasTallasGrupo";
+              resumenBox.style.cssText = "margin-top:12px;padding:10px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:6px;font-size:11px;color:#1e293b;";
+              tbodyPdf.parentElement.parentElement.appendChild(resumenBox);
+            }
+
+            var txtAnillos = Object.keys(conteoTallasAnillo).map(function (k) { return k + ": " + conteoTallasAnillo[k]; }).join(", ") || "Sin tallas registradas";
+            var txtPrendas = infoGrp.esDigital ? "N/A (Modalidad digital)" : (Object.keys(conteoPrendas).map(function (k) { return k + ": " + conteoPrendas[k]; }).join(", ") || "Sin tallas registradas");
+            var txtAfter = alumnosConAfter > 0
+              ? ("Cargo After ($1,500 c/u): " + alumnosConAfter + " alumno(s) = $" + (alumnosConAfter * 1500).toLocaleString("es-MX"))
+              : "Cargo After ($1,500 c/u): 0 alumnos con After activo";
+
+            resumenBox.innerHTML =
+              "<div style='font-weight:bold;color:#1e3a8a;margin-bottom:4px;'>RESUMEN DE ENTREGAS, TALLAS Y AFTER POR ALUMNO</div>" +
+              "<div><strong>Entregas marcadas:</strong> " + conteoEntregas + " | <strong>" + txtAfter + "</strong></div>" +
+              "<div style='margin-top:3px;'><strong>Tallas anillo:</strong> " + txtAnillos + "</div>" +
+              "<div style='margin-top:3px;'><strong>Tallas prendas:</strong> " + txtPrendas + "</div>";
+          } catch (errRep) {
+            console.warn("Aviso resumen reporte grupo:", errRep);
+          }
+          return res;
+        };
+        window.exportarReporteGrupoPDF.__abResumenAfterEntregas = true;
+      }
+    })();
+
   </script>
 
 
