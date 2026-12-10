@@ -11109,11 +11109,20 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
         window.renderizarEgresosProveedoresGrupo = function () {
           const res = prevProv.apply(this, arguments);
           // Resaltar o filtrar filas/etiquetas de eventos excluidos del grupo cuando aplique
-          document.querySelectorAll("[data-grupo-id-prov]").forEach(function (row) {
-            const gId = row.getAttribute("data-grupo-id-prov");
-            const info = window.obtenerReglasEfectivasGrupo(gId);
+          document.querySelectorAll("[data-grupo-id-prov], #tbody-egresos-proveedores tr").forEach(function (row) {
+            const gId = row.getAttribute("data-grupo-id-prov") || row.getAttribute("data-grupo-id") || (typeof grupoSeleccionadoId !== "undefined" ? grupoSeleccionadoId : "");
+            const info = gId ? window.obtenerReglasEfectivasGrupo(gId) : null;
             if (info && info.esDigital) {
               row.setAttribute("data-modalidad-grupo", info.modalidad);
+              if (!row.querySelector(".ab-badge-digital-prov")) {
+                const celda = row.querySelector("td");
+                if (celda) {
+                  const badge = document.createElement("span");
+                  badge.className = "ab-badge-digital-prov ml-2 inline-block px-2 py-0.5 text-[10px] font-bold rounded bg-indigo-100 text-indigo-800";
+                  badge.textContent = "Digital";
+                  celda.appendChild(badge);
+                }
+              }
             }
           });
           return res;
