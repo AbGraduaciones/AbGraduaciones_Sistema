@@ -11148,8 +11148,16 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
             }
 
             if (info && info.esDigital) {
-              scope.querySelectorAll("#pdf-p1-prendas-extras, #pdf-p2-prendas-extras").forEach(function (el) {
+              scope.querySelectorAll("#pdf-p1-prendas-extras, #pdf-p2-prendas-extras, .ab-extra-item-pdf").forEach(function (el) {
                 el.style.display = "none";
+              });
+              var reFisicoPdf = /camisa|bata|playera|casco|anillo|personalizador|escultura|panor[aá]mica|marco|moldura|diploma|agradecimiento|charola|cerveza|prenda|regal[ií]a/i;
+              var selListasPdf = "#pdfEntregadosLista li, #pdfPendientesLista li, [id*='entregados'] li, [id*='pendientes'] li, [id*='Entregados'] li, [id*='Pendientes'] li";
+              scope.querySelectorAll(selListasPdf).forEach(function (li) {
+                var txtLi = String(li.textContent || "").trim();
+                if (txtLi && reFisicoPdf.test(txtLi)) {
+                  li.style.display = "none";
+                }
               });
             }
 
