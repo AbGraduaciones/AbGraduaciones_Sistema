@@ -11696,5 +11696,131 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
         });
       })();
     </script>
+
+// === AB_ENFORCAR_MODAL_ALUMNO_DEFINITIVO ===
+(function () {
+  function ocultarEl(el, ocultar) {
+    if (!el) return;
+    if (ocultar) {
+      el.classList.add("hidden");
+      el.style.setProperty("display", "none", "important");
+    } else {
+      el.classList.remove("hidden");
+      el.style.removeProperty("display");
+    }
+  }
+
+  window.__abEnforcarModalAlumno = function () {
+    const modal = document.getElementById("modalAlumno");
+    if (!modal) return;
+
+    const selGrp = document.getElementById("fAlumnoGrupo");
+    const gId = String((selGrp && selGrp.value) || "");
+    const lista = (typeof grupos !== "undefined" && Array.isArray(grupos)) ? grupos : [];
+    const grp = lista.find(g => String(g._id || g.id) === gId || String(g.nombre || "").trim() === gId.trim()) || null;
+
+    const rg = (grp && grp.reglasGrupo && typeof grp.reglasGrupo === "object") ? grp.reglasGrupo : {};
+    const excl = (grp && grp.exclusiones && typeof grp.exclusiones === "object") ? grp.exclusiones : {};
+    const prendasInc = (grp && grp.prendasIncluidas && typeof grp.prendasIncluidas === "object")
+      ? grp.prendasIncluidas
+      : { camisa: true, bata: true, playera: true, casco: true };
+
+    const mod = String(rg.modalidad || "estandar").toLowerCase().trim();
+    const selLinea = document.getElementById("inputLineaAlumnoModal");
+    const lineaTxt = String((selLinea && selLinea.value) || "").toLowerCase();
+    const esDig = mod.startsWith("digital") || mod.includes("solo fotos digitales") || lineaTxt.includes("digital") || lineaTxt.includes("solo fotos digitales");
+    const tieneCalenda = !excl.sinCalenda && (mod.includes("calenda") || rg.habilitarCharola !== false || lineaTxt.includes("calenda"));
+
+    // 1. Ocultar bloque de agradecimiento en modalidades digitales
+    const pAgradAlu = document.getElementById("panel-agradecimiento-Alumno");
+    ocultarEl(pAgradAlu, esDig);
+    modal.querySelectorAll("div").forEach(function (d) {
+      if (d === modal || d.contains(modal) || d.children.length > 8) return;
+      const t = (d.textContent || "").toLowerCase();
+      if (t.includes("agradecimiento incluido en paquete") || t.includes("modelo de agradecimiento")) {
+        const box = d.closest('[id^="panel-agradecimiento-"], div.p-3, div.p-4, div.rounded-xl') || d;
+        if (box && box !== modal && !box.contains(modal)) {
+          ocultarEl(box, esDig);
+        }
+      }
+    });
+
+    // 2. Ocultar elementos físicos en digital (marco, panorámica, regalía especial física, extras de marco/diploma)
+    const marcoEl = document.getElementById("fColorMarcoAlumno");
+    if (marcoEl) ocultarEl(marcoEl.closest("div.mb-3") || marcoEl.parentElement, esDig);
+
+    const panEl = document.getElementById("selectTipoPanoramicaAlumnoModal");
+    if (panEl) ocultarEl(panEl.closest("div.p-2\.5, div.space-y-2, div.mb-3") || panEl.parentElement, esDig);
+
+    ocultarEl(document.getElementById("contenedorRegaliaAlumnoModal"), esDig);
+    ocultarEl(document.getElementById("wrapperTallaAnilloAlumnoModal"), esDig);
+    ocultarEl(document.getElementById("wrapperModeloAnilloAlumnoModal"), esDig);
+    ocultarEl(document.getElementById("contenedorCargoExtraAlumnoModal"), esDig);
+    ocultarEl(document.getElementById("wrapperEspecialidadEsculturaAlumnoModal"), esDig);
+
+    modal.querySelectorAll('[id^="chkExtraFoto_"], [id^="chkExtraDiploma_"]').forEach(function (chk) {
+      const card = chk.closest("div.p-2, div.rounded-lg, label") || chk;
+      ocultarEl(card, esDig);
+    });
+
+    // 3. Prendas incluidas del grupo en panel-prendas-Alumno
+    const panelPrendas = document.getElementById("panel-prendas-Alumno");
+    if (panelPrendas) {
+      const hayAlgunaPrenda = ["camisa", "bata", "playera", "casco"].some(k => prendasInc[k] !== false);
+      ocultarEl(panelPrendas, !hayAlgunaPrenda);
+      [
+        { key: "camisa", id: "chkCamisa_Alumno" },
+        { key: "bata", id: "chkBata_Alumno" },
+        { key: "playera", id: "chkPlayera_Alumno" },
+        { key: "casco", id: "chkCasco_Alumno" }
+      ].forEach(function (item) {
+        const chk = document.getElementById(item.id);
+        if (chk) {
+          const hab = prendasInc[item.key] !== false;
+          const card = chk.closest("div.p-2, div.rounded-lg") || chk.parentElement;
+          ocultarEl(card, !hab);
+          if (!hab) chk.checked = false;
+        }
+      });
+    }
+
+    // 4. Calenda / intercambio y precios extra de anillo y personalizador
+    const calWrap = document.getElementById("wrapperObsequioCalendaAlumnoModal");
+    if (calWrap) ocultarEl(calWrap, !tieneCalenda);
+    const pCalAlu = document.getElementById("panel-calenda-intercambio-Alumno");
+    if (pCalAlu) ocultarEl(pCalAlu, !tieneCalenda);
+
+    const pAnillo = Number(rg.precioExtraAnillo || 0) || 0;
+    const pPers = Number(rg.precioExtraPersonalizador || 0) || 0;
+    const lblAn = document.getElementById("txtMontoExtraAnillo_Alumno");
+    if (lblAn) lblAn.textContent = "$" + pAnillo.toLocaleString("es-MX");
+    const lblPe = document.getElementById("txtMontoExtraPers_Alumno");
+    if (lblPe) lblPe.textContent = "$" + pPers.toLocaleString("es-MX");
+
+    const pDigReg = document.getElementById("panel-extras-digital-regalia-Alumno");
+    if (pDigReg) {
+      ocultarEl(pDigReg, !(esDig || pAnillo > 0 || pPers > 0));
+    }
+  };
+
+  const obs = new MutationObserver(function () {
+    const m = document.getElementById("modalAlumno");
+    if (m && !m.classList.contains("hidden")) {
+      window.__abEnforcarModalAlumno();
+    }
+  });
+  obs.observe(document.body, { childList: true, subtree: true });
+
+  document.addEventListener("change", function (ev) {
+    if (!ev || !ev.target) return;
+    if (["fAlumnoGrupo", "inputLineaAlumnoModal", "inputModeloAlumnoModal", "chkExtraAnilloDig_Alumno", "chkExtraPersDig_Alumno", "chkCamisa_Alumno", "chkBata_Alumno", "chkPlayera_Alumno", "chkCasco_Alumno", "chkCharolaCalenda_Alumno", "selCambioPrendaCharola_Alumno"].includes(ev.target.id)) {
+      if (typeof window.abSincronizarExtrasYPreciosAlumno === "function") {
+        window.abSincronizarExtrasYPreciosAlumno();
+      }
+      window.__abEnforcarModalAlumno();
+    }
+  }, true);
+})();
+
 </body>
 </html>
