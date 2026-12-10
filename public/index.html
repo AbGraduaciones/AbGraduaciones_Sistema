@@ -1882,27 +1882,39 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
         ? grupos.find(g => String(g._id || g.id) === String(grupoId))
         : null;
       const modRaw = String((grpObj && grpObj.reglasGrupo && grpObj.reglasGrupo.modalidad) || "").toLowerCase().trim();
-      const esModDigital = modRaw.startsWith("digital") || modRaw.includes("solo fotos digitales");
-      const pideCalenda = modRaw.includes("calenda");
-      const pideAfter = modRaw.includes("after");
+      const mapaMod = {"digital":{"linea":"Solo Fotos Digitales","modelo":"Digital","precio":4800},"digital_calenda":{"linea":"Solo Fotos Digitales Calenda","modelo":"Digital Calenda","precio":7500},"digital_after":{"linea":"Solo Fotos Digitales After","modelo":"Digital After","precio":6200},"digital_cena":{"linea":"Solo Fotos Digitales Cena","modelo":"Digital Cena","precio":6500},"digital_calenda_after":{"linea":"Solo Fotos Digitales Calenda After","modelo":"Digital Calenda After","precio":8800},"digital_calenda_cena":{"linea":"Solo Fotos Digitales Calenda Cena","modelo":"Digital Calenda Cena","precio":9200},"digital_after_cena":{"linea":"Solo Fotos Digitales After Cena","modelo":"Digital After Cena","precio":8200},"digital_calenda_after_cena":{"linea":"Solo Fotos Digitales Calenda After Cena","modelo":"Digital Calenda After Cena","precio":10500}};
+      const cfgDigital = mapaMod[modRaw] || null;
+      const esModDigital = Boolean(cfgDigital) || modRaw.startsWith("digital") || modRaw.includes("solo fotos digitales");
+
+      if (esModDigital) {
+        const solo = {};
+        const nombreLinea = cfgDigital ? cfgDigital.linea : "Solo Fotos Digitales";
+        const modeloDef = cfgDigital ? cfgDigital.modelo : nombreLinea;
+        const precioDef = cfgDigital ? cfgDigital.precio : 4800;
+
+        Object.keys(catalogo || {}).forEach(k => {
+          const kl = String(k || "").toLowerCase().trim();
+          const coincideExacto = kl === nombreLinea.toLowerCase();
+          if (coincideExacto && lineaPermitidaEnGrupo(k, excl)) {
+            solo[k] = catalogo[k];
+          }
+        });
+
+        if (!Object.keys(solo).length && lineaPermitidaEnGrupo(nombreLinea, excl)) {
+          const guardados = (grpObj && grpObj.preciosPaquetes && Array.isArray(grpObj.preciosPaquetes[nombreLinea]) && grpObj.preciosPaquetes[nombreLinea].length)
+            ? grpObj.preciosPaquetes[nombreLinea]
+            : (catalogo && Array.isArray(catalogo[nombreLinea]) && catalogo[nombreLinea].length ? catalogo[nombreLinea] : null);
+          solo[nombreLinea] = guardados || [{ modelo: modeloDef, precio: precioDef }];
+        }
+        return solo;
+      }
 
       const filtrado = {};
       Object.keys(catalogo || {}).forEach(k => {
-        if (!lineaPermitidaEnGrupo(k, excl)) return;
-        if (esModDigital) {
-          const kl = String(k || "").toLowerCase();
-          const esLineaDigital = kl.includes("digital") || kl.includes("solo fotos");
-          if (!esLineaDigital) return;
-          if (pideCalenda && !kl.includes("calenda")) return;
-          if (pideAfter && !kl.includes("after")) return;
-        }
-        filtrado[k] = catalogo[k];
+        if (lineaPermitidaEnGrupo(k, excl)) filtrado[k] = catalogo[k];
       });
-
-      if (esModDigital) return filtrado;
       return Object.keys(filtrado).length ? filtrado : catalogo;
     }
-
     function obtenerCatalogoPreciosActivo() {
       if (!grupoSeleccionadoId) return PAQUETES_CATALOGO_BASE;
       const g = grupos.find(gr => String(gr._id || gr.id) === String(grupoSeleccionadoId));
