@@ -836,6 +836,12 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
                 <option value="estandar">Estándar / Graduación</option>
                 <option value="digital">Solo Fotos Digitales</option>
                 <option value="digital_calenda">Solo Fotos Digitales Calenda</option>
+                <option value="digital_after">Solo Fotos Digitales After</option>
+                <option value="digital_cena">Solo Fotos Digitales Cena</option>
+                <option value="digital_calenda_after">Solo Fotos Digitales Calenda After</option>
+                <option value="digital_calenda_cena">Solo Fotos Digitales Calenda Cena</option>
+                <option value="digital_after_cena">Solo Fotos Digitales After Cena</option>
+                <option value="digital_calenda_after_cena">Solo Fotos Digitales Calenda After Cena</option>
               </select>
             </div>
             <div>
@@ -2197,6 +2203,19 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
     window.aplicarModalidadGrupoEnModal = function () {
       const selMod = document.getElementById("grupoReglaModalidad");
       const mod = selMod ? selMod.value : "estandar";
+      const esDigital = mod !== "estandar" && String(mod).indexOf("digital") === 0;
+
+      const contPrecios = document.getElementById("contenedorPreciosGrupo");
+      const wrapPrecios = contPrecios ? contPrecios.parentElement : null;
+      if (wrapPrecios && wrapPrecios.id !== "modalGrupo") {
+        wrapPrecios.classList.toggle("hidden", esDigital);
+        wrapPrecios.style.display = esDigital ? "none" : "";
+      }
+
+      const tieneCalenda = mod.indexOf("calenda") !== -1;
+      const tieneAfter = mod.indexOf("after") !== -1;
+      const tieneCena = mod.indexOf("cena") !== -1;
+
       const chkCam = document.getElementById("grupoPrendaCamisa");
       const chkBat = document.getElementById("grupoPrendaBata");
       const chkPla = document.getElementById("grupoPrendaPlayera");
@@ -2205,32 +2224,35 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
       const exclAfter = document.getElementById("grupoExclSinAfter");
       const exclCal = document.getElementById("grupoExclSinCalenda");
 
-      if (mod === "digital") {
-        if (chkCam) chkCam.checked = false;
+      if (esDigital) {
+        if (chkCam) chkCam.checked = tieneCalenda;
         if (chkBat) chkBat.checked = false;
         if (chkPla) chkPla.checked = false;
         if (chkCas) chkCas.checked = false;
-        if (exclCena) exclCena.checked = true;
-        if (exclAfter) exclAfter.checked = true;
-        if (exclCal) exclCal.checked = true;
-        ["grupoRegMarco", "grupoRegEscultura", "grupoRegPanoramica", "grupoRegAnillo", "grupoRegAgradecimiento", "grupoRegExtras", "grupoRegCharola"].forEach(function (id) {
-          const el = document.getElementById(id);
-          if (el) el.checked = false;
-        });
-      } else if (mod === "digital_calenda") {
-        if (chkCam) chkCam.checked = true;
-        if (chkBat) chkBat.checked = false;
-        if (chkPla) chkPla.checked = false;
-        if (chkCas) chkCas.checked = false;
-        if (exclCena) exclCena.checked = true;
-        if (exclAfter) exclAfter.checked = true;
-        if (exclCal) exclCal.checked = false;
+
+        if (exclCal) exclCal.checked = !tieneCalenda;
+        if (exclAfter) exclAfter.checked = !tieneAfter;
+        if (exclCena) exclCena.checked = !tieneCena;
+
         ["grupoRegMarco", "grupoRegEscultura", "grupoRegPanoramica", "grupoRegAnillo", "grupoRegAgradecimiento", "grupoRegExtras"].forEach(function (id) {
           const el = document.getElementById(id);
           if (el) el.checked = false;
         });
         const regChar = document.getElementById("grupoRegCharola");
-        if (regChar) regChar.checked = true;
+        if (regChar) regChar.checked = (tieneCalenda || tieneAfter || tieneCena);
+
+        document.querySelectorAll(".chk-foto-grupo").forEach(function (chk) {
+          const val = String(chk.value || "").toLowerCase();
+          if (val.indexOf("calenda") !== -1) chk.checked = tieneCalenda;
+          else if (val.indexOf("after") !== -1) chk.checked = tieneAfter;
+          else if (val.indexOf("cena") !== -1) chk.checked = tieneCena;
+          else if (val.indexOf("panor") !== -1 || val.indexOf("individual") !== -1 || val.indexOf("formal") !== -1 || val.indexOf("grupal") !== -1 || val.indexOf("digital") !== -1) {
+            chk.checked = true;
+          }
+        });
+      } else if (wrapPrecios) {
+        wrapPrecios.classList.remove("hidden");
+        wrapPrecios.style.display = "";
       }
     };
 
@@ -2286,6 +2308,7 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
         else btnDelModal.classList.add('hidden');
       }
       construirInputsPreciosGrupo(preciosVal);
+      if (typeof window.aplicarModalidadGrupoEnModal === 'function') window.aplicarModalidadGrupoEnModal();
       document.getElementById('modalGrupo').classList.remove('hidden');
     }
 
