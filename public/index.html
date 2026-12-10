@@ -11079,7 +11079,7 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
         document.querySelectorAll(cfg.sel).forEach(function (el) {
           // Solo actuar sobre controles o contenedores dentro de modales de alumno/saldo, nunca sobre el modal de grupo ni barra principal
           if (el.closest("#modalGrupo") || el.closest("#barraFiltroEstandarGrupo")) return;
-          const wrap = el.closest("div.space-y-1, div.space-y-1\.5, div.space-y-2, div.p-2, div.p-3, label") || el;
+          const wrap = el.closest("div.space-y-1, div.space-y-1\\.5, div.space-y-2, div.p-2, div.p-3, label") || el;
           if (wrap && !wrap.id) {
             wrap.style.display = habilitado ? "" : "none";
           }
@@ -11159,7 +11159,7 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
         setVis(marcoEl ? (marcoEl.closest("div.mb-3") || marcoEl.parentElement) : null, !esDig);
 
         const panEl = document.getElementById("selectTipoPanoramicaAlumnoModal");
-        setVis(panEl ? (panEl.closest("div.space-y-1, div.space-y-1\.5, div.space-y-2, div.mb-2, div.mb-3") || panEl.parentElement) : null, !esDig);
+        setVis(panEl ? (panEl.closest("div.space-y-1, div.space-y-1\\.5, div.space-y-2, div.mb-2, div.mb-3") || panEl.parentElement) : null, !esDig);
 
         setVis(document.getElementById("contenedorRegaliaAlumnoModal"), !esDig);
         setVis(document.getElementById("wrapperTallaAnilloAlumnoModal"), !esDig);
@@ -11172,7 +11172,7 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
 
         if (modal) {
           modal.querySelectorAll("[id^=\"panel-prendas-\"], [id^=\"chkExtraFoto_\"], [id^=\"chkExtraDiploma_\"]").forEach(item => {
-            const cont = item.closest("div.space-y-1, div.space-y-1\.5, div.space-y-2, div.p-2, div.p-3, div.mb-2, div.mb-3, label") || item;
+            const cont = item.closest("div.space-y-1, div.space-y-1\\.5, div.space-y-2, div.p-2, div.p-3, div.mb-2, div.mb-3, label") || item;
             if (cont && !cont.id) {
               setVis(cont, !esDig);
             } else {
