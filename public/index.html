@@ -1853,8 +1853,14 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
     };
 
     function refrescarLineasPorGrupoModal(grupoId) {
-      const catFiltrado = filtrarCatalogoPorGrupo(obtenerCatalogoPreciosActivo(), grupoId);
-      if (typeof window.aplicarPrendasGrupoEnFormulario === 'function') window.aplicarPrendasGrupoEnFormulario(grupoId);
+      const grpObj = (typeof grupos !== "undefined" && Array.isArray(grupos) && grupoId)
+        ? grupos.find(g => String(g._id || g.id) === String(grupoId) || String(g.nombre || "").trim() === String(grupoId).trim())
+        : null;
+      const catBase = (grpObj && grpObj.preciosPaquetes && Object.keys(grpObj.preciosPaquetes).length > 0)
+        ? grpObj.preciosPaquetes
+        : obtenerCatalogoPreciosActivo();
+      const catFiltrado = filtrarCatalogoPorGrupo(catBase, grupoId);
+      if (typeof window.aplicarPrendasGrupoEnFormulario === "function") window.aplicarPrendasGrupoEnFormulario(grupoId);
       const pares = [
         { selL: document.getElementById("inputLineaModal"), selM: document.getElementById("inputModeloModal"), fn: "actualizarPrecioModeloModal" },
         { selL: document.getElementById("inputLineaAlumnoModal"), selM: document.getElementById("inputModeloAlumnoModal"), fn: "actualizarPrecioAlumnoModal" }
@@ -1875,11 +1881,14 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
           if (typeof window[fn] === "function") window[fn]();
         }
       });
+      if (typeof window.aplicarEstrictoModalidadGrupoEnModalAlumno === "function") {
+        window.aplicarEstrictoModalidadGrupoEnModalAlumno(grupoId);
+      }
     }
     function filtrarCatalogoPorGrupo(catalogo, grupoId) {
       const excl = obtenerExclusionesGrupo(grupoId);
       const grpObj = (typeof grupos !== "undefined" && Array.isArray(grupos) && grupoId)
-        ? grupos.find(g => String(g._id || g.id) === String(grupoId))
+        ? grupos.find(g => String(g._id || g.id) === String(grupoId) || String(g.nombre || "").trim() === String(grupoId).trim())
         : null;
       const modRaw = String((grpObj && grpObj.reglasGrupo && grpObj.reglasGrupo.modalidad) || "").toLowerCase().trim();
       const mapaMod = {"digital":{"linea":"Solo Fotos Digitales","modelo":"Digital","precio":4800},"digital_calenda":{"linea":"Solo Fotos Digitales Calenda","modelo":"Digital Calenda","precio":7500},"digital_after":{"linea":"Solo Fotos Digitales After","modelo":"Digital After","precio":6200},"digital_cena":{"linea":"Solo Fotos Digitales Cena","modelo":"Digital Cena","precio":6500},"digital_calenda_after":{"linea":"Solo Fotos Digitales Calenda After","modelo":"Digital Calenda After","precio":8800},"digital_calenda_cena":{"linea":"Solo Fotos Digitales Calenda Cena","modelo":"Digital Calenda Cena","precio":9200},"digital_after_cena":{"linea":"Solo Fotos Digitales After Cena","modelo":"Digital After Cena","precio":8200},"digital_calenda_after_cena":{"linea":"Solo Fotos Digitales Calenda After Cena","modelo":"Digital Calenda After Cena","precio":10500}};
@@ -1909,11 +1918,17 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
         return solo;
       }
 
+      const fuente = (grpObj && grpObj.preciosPaquetes && Object.keys(grpObj.preciosPaquetes).length > 0)
+        ? grpObj.preciosPaquetes
+        : (catalogo || {});
+
       const filtrado = {};
-      Object.keys(catalogo || {}).forEach(k => {
-        if (lineaPermitidaEnGrupo(k, excl)) filtrado[k] = catalogo[k];
+      Object.keys(fuente).forEach(k => {
+        const low = String(k || "").toLowerCase();
+        if (low.indexOf("solo fotos digitales") !== -1) return;
+        if (lineaPermitidaEnGrupo(k, excl)) filtrado[k] = fuente[k];
       });
-      return Object.keys(filtrado).length ? filtrado : catalogo;
+      return Object.keys(filtrado).length ? filtrado : fuente;
     }
     function obtenerCatalogoPreciosActivo() {
       if (!grupoSeleccionadoId) return PAQUETES_CATALOGO_BASE;
