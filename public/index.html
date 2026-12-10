@@ -5208,7 +5208,12 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
                   esContadoEfectivo: esContado,
         rolGrupo: (document.getElementById("selectRolGrupoAlumnoModal") ? document.getElementById("selectRolGrupoAlumnoModal").value : "regular"),
                   grupoId: grupoIdAsignado,
-                  grupoNombre: gObj ? gObj.nombre : ''
+                  grupoNombre: gObj ? gObj.nombre : '',
+                  extraAnilloDigital: Boolean(document.getElementById('chkExtraAnilloDig_Alumno')?.checked),
+                  extraPersonalizadorDigital: Boolean(document.getElementById('chkExtraPersDig_Alumno')?.checked),
+                  charolaCalenda: Boolean(document.getElementById('chkCharolaCalenda_Alumno')?.checked),
+                  cambioPrendaCharola: document.getElementById('selCambioPrendaCharola_Alumno')?.value || '',
+                  extrasDigitales: Array.isArray(window.__abExtrasSeleccionadosAlumno) ? window.__abExtrasSeleccionadosAlumno.slice() : []
                 }));
 
                 if (primerAbono > 0) {
