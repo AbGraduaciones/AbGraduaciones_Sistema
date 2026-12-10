@@ -827,6 +827,62 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
           <label class="flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer"><input type="checkbox" id="grupoExclSinCalenda" class="rounded"> Sin Calenda</label>
         </div>
 
+                <div class="bg-indigo-50/70 border border-indigo-200 rounded-xl p-3 space-y-2.5">
+          <div class="text-xs font-extrabold text-indigo-900 uppercase">⚙️ Reglas y Contenido del Grupo</div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">Modalidad del Grupo</label>
+              <select id="grupoReglaModalidad" onchange="aplicarModalidadGrupoEnModal()" class="w-full p-2 bg-white border border-indigo-200 rounded-lg text-xs font-bold text-slate-800">
+                <option value="estandar">Estándar / Graduación</option>
+                <option value="digital">Solo Fotos Digitales</option>
+                <option value="digital_calenda">Solo Fotos Digitales Calenda</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">Límite Cambios Producción</label>
+              <input type="date" id="grupoFechaLimiteCambios" class="w-full p-2 bg-white border border-indigo-200 rounded-lg text-xs font-semibold text-slate-800">
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">Fecha Límite Liquidación</label>
+              <input type="date" id="grupoFechaLimiteLiquidacion" class="w-full p-2 bg-white border border-indigo-200 rounded-lg text-xs font-semibold text-slate-800">
+            </div>
+          </div>
+
+          <div class="pt-1 border-t border-indigo-100">
+            <div class="text-[11px] font-extrabold text-indigo-900 uppercase mb-1.5">Elementos, Regalías y Extras Habilitados</div>
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs font-semibold text-slate-700">
+              <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="grupoRegMarco" checked class="rounded"> Color de Marco</label>
+              <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="grupoRegEscultura" checked class="rounded"> Escultura / Placa</label>
+              <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="grupoRegPanoramica" checked class="rounded"> Panorámica</label>
+              <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="grupoRegAnillo" checked class="rounded"> Anillo / Personalizador</label>
+              <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="grupoRegAgradecimiento" checked class="rounded"> Agradecimiento</label>
+              <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="grupoRegExtras" checked class="rounded"> Fotos / Diplomas Extra</label>
+              <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="grupoRegCharola" checked class="rounded"> Charola de Cerveza</label>
+            </div>
+          </div>
+
+          <div class="pt-1 border-t border-indigo-100 space-y-1.5">
+            <label class="flex items-center gap-2 text-xs font-bold text-indigo-900 cursor-pointer">
+              <input type="checkbox" id="grupoPermitirIntercambio" class="rounded"> Permitir intercambio / equivalencia autorizada en este grupo
+            </label>
+            <input type="text" id="grupoIntercambiosTexto" placeholder="Ej: Camisa por Charola de cerveza (separados por coma)" class="w-full p-2 bg-white border border-indigo-200 rounded-lg text-xs">
+          </div>
+
+          <div class="pt-1 border-t border-indigo-100">
+            <div class="text-[11px] font-extrabold text-indigo-900 uppercase mb-1.5">📸 Checklist de Fotos y Entregables del Grupo</div>
+            <div id="grupoChecklistFotosContenedor" class="grid grid-cols-2 sm:grid-cols-3 gap-1.5 text-xs font-semibold text-slate-700">
+              <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="chk-foto-grupo rounded" value="Toma individual toga/birrete" checked> Toma individual</label>
+              <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="chk-foto-grupo rounded" value="Toma formal / traje" checked> Toma formal</label>
+              <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="chk-foto-grupo rounded" value="Foto grupal generación" checked> Foto grupal</label>
+              <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="chk-foto-grupo rounded" value="Panorámica" checked> Panorámica</label>
+              <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="chk-foto-grupo rounded" value="Cobertura Calenda" checked> Cobertura Calenda</label>
+              <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="chk-foto-grupo rounded" value="Cobertura After"> Cobertura After</label>
+              <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="chk-foto-grupo rounded" value="Cobertura Cena"> Cobertura Cena</label>
+              <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="chk-foto-grupo rounded" value="Galería digital completa" checked> Galería digital</label>
+            </div>
+          </div>
+        </div>
+
         <div class="bg-blue-50/70 border border-blue-200 rounded-xl p-3 space-y-2">
           <div class="text-xs font-extrabold text-blue-900 uppercase">👕 Selecciona las prendas que se van a incluir en este grupo</div>
           <div class="grid grid-cols-2 gap-2">
@@ -2092,6 +2148,92 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
       };
     }
 
+    window.aplicarPrecioBaseLineaGrupo = function (idxLinea) {
+      const inpBase = document.getElementById("precioBaseLineaGrupo_" + idxLinea);
+      if (!inpBase) return;
+      const val = parseFloat(inpBase.value);
+      if (isNaN(val) || val < 0) return;
+      document.querySelectorAll('.input-precio-paquete[data-linea-idx="' + idxLinea + '"]').forEach(function (inp) {
+        const fila = inp.closest("[data-fila-modelo]");
+        if (fila && fila.dataset.excluido === "1") return;
+        inp.value = String(val);
+        inp.dispatchEvent(new Event("change", { bubbles: true }));
+      });
+    };
+
+    window.quitarModeloGrupoModal = function (btnEl) {
+      const fila = btnEl && btnEl.closest("[data-fila-modelo]");
+      if (!fila) return;
+      fila.dataset.excluido = "1";
+      fila.classList.add("opacity-40", "line-through");
+      const inp = fila.querySelector(".input-precio-paquete");
+      if (inp) inp.dataset.excluido = "1";
+    };
+
+    window.agregarModeloGrupoModal = function (idxLinea, nombreLineaCodificado) {
+      const nombreLinea = decodeURIComponent(nombreLineaCodificado || "");
+      const inpNom = document.getElementById("nuevoModeloNom_" + idxLinea);
+      const inpPre = document.getElementById("nuevoModeloPre_" + idxLinea);
+      const contLista = document.getElementById("listaModelosLineaGrupo_" + idxLinea);
+      if (!inpNom || !inpPre || !contLista) return;
+      const nom = String(inpNom.value || "").trim();
+      const pre = parseFloat(inpPre.value);
+      if (!nom || isNaN(pre) || pre < 0) return;
+      const safeNom = nom.replace(/"/g, "&quot;");
+      const safeLin = String(nombreLinea).replace(/"/g, "&quot;");
+      const rowHtml = '<div data-fila-modelo="1" data-excluido="0" class="flex items-center justify-between gap-2 bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-200">' +
+        '<span class="text-xs font-semibold text-slate-700 truncate">' + nom + '</span>' +
+        '<div class="flex items-center gap-1.5 shrink-0">' +
+          '<span class="text-xs text-slate-400">$</span>' +
+          '<input type="number" data-linea-idx="' + idxLinea + '" data-linea="' + safeLin + '" data-modelo="' + safeNom + '" value="' + pre + '" class="input-precio-paquete w-24 p-1 text-right font-mono font-bold text-xs border border-slate-300 rounded bg-white">' +
+          '<button type="button" onclick="window.quitarModeloGrupoModal(this)" title="Quitar modelo de este grupo" class="px-1.5 py-0.5 text-xs font-bold text-red-600 hover:bg-red-50 rounded">×</button>' +
+        '</div>' +
+      '</div>';
+      contLista.insertAdjacentHTML("beforeend", rowHtml);
+      inpNom.value = "";
+      inpPre.value = "";
+    };
+
+    window.aplicarModalidadGrupoEnModal = function () {
+      const selMod = document.getElementById("grupoReglaModalidad");
+      const mod = selMod ? selMod.value : "estandar";
+      const chkCam = document.getElementById("grupoPrendaCamisa");
+      const chkBat = document.getElementById("grupoPrendaBata");
+      const chkPla = document.getElementById("grupoPrendaPlayera");
+      const chkCas = document.getElementById("grupoPrendaCasco");
+      const exclCena = document.getElementById("grupoExclSinCena");
+      const exclAfter = document.getElementById("grupoExclSinAfter");
+      const exclCal = document.getElementById("grupoExclSinCalenda");
+
+      if (mod === "digital") {
+        if (chkCam) chkCam.checked = false;
+        if (chkBat) chkBat.checked = false;
+        if (chkPla) chkPla.checked = false;
+        if (chkCas) chkCas.checked = false;
+        if (exclCena) exclCena.checked = true;
+        if (exclAfter) exclAfter.checked = true;
+        if (exclCal) exclCal.checked = true;
+        ["grupoRegMarco", "grupoRegEscultura", "grupoRegPanoramica", "grupoRegAnillo", "grupoRegAgradecimiento", "grupoRegExtras", "grupoRegCharola"].forEach(function (id) {
+          const el = document.getElementById(id);
+          if (el) el.checked = false;
+        });
+      } else if (mod === "digital_calenda") {
+        if (chkCam) chkCam.checked = true;
+        if (chkBat) chkBat.checked = false;
+        if (chkPla) chkPla.checked = false;
+        if (chkCas) chkCas.checked = false;
+        if (exclCena) exclCena.checked = true;
+        if (exclAfter) exclAfter.checked = true;
+        if (exclCal) exclCal.checked = false;
+        ["grupoRegMarco", "grupoRegEscultura", "grupoRegPanoramica", "grupoRegAnillo", "grupoRegAgradecimiento", "grupoRegExtras"].forEach(function (id) {
+          const el = document.getElementById(id);
+          if (el) el.checked = false;
+        });
+        const regChar = document.getElementById("grupoRegCharola");
+        if (regChar) regChar.checked = true;
+      }
+    };
+
     function abrirModalGrupo(idGrupo = null) {
       if (rolUsuarioConectado !== 'admin') {
         alert('🔒 Acceso restringido: solo el Administrador puede crear grupos o modificar tarifas.');
@@ -2305,7 +2447,7 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
       }
 
       const preciosConstruidos = {};
-      const inputs = document.querySelectorAll('.input-precio-paquete');
+      const inputs = Array.from(document.querySelectorAll('.input-precio-paquete')).filter(inp => inp.dataset.excluido !== '1');
       inputs.forEach(inp => {
         const linea = inp.dataset.linea;
         const modelo = inp.dataset.modelo;
@@ -2315,6 +2457,24 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
         preciosConstruidos[linea].push({ modelo, precio });
       });
 
+            const intercambiosArr = (document.getElementById('grupoIntercambiosTexto')?.value || '')
+        .split(',').map(s => s.trim()).filter(Boolean);
+      const checklistArr = Array.from(document.querySelectorAll('.chk-foto-grupo:checked')).map(c => c.value);
+      const reglasGrupoPayload = {
+        modalidad: document.getElementById('grupoReglaModalidad')?.value || 'estandar',
+        permitirIntercambio: Boolean(document.getElementById('grupoPermitirIntercambio')?.checked),
+        intercambios: intercambiosArr,
+        habilitarMarco: Boolean(document.getElementById('grupoRegMarco')?.checked),
+        habilitarEsculturaPlaca: Boolean(document.getElementById('grupoRegEscultura')?.checked),
+        habilitarPanoramica: Boolean(document.getElementById('grupoRegPanoramica')?.checked),
+        habilitarAnilloPersonalizador: Boolean(document.getElementById('grupoRegAnillo')?.checked),
+        habilitarAgradecimiento: Boolean(document.getElementById('grupoRegAgradecimiento')?.checked),
+        habilitarExtras: Boolean(document.getElementById('grupoRegExtras')?.checked),
+        habilitarCharola: Boolean(document.getElementById('grupoRegCharola')?.checked),
+        fechaLimiteCambios: document.getElementById('grupoFechaLimiteCambios')?.value || '',
+        fechaLimiteLiquidacion: document.getElementById('grupoFechaLimiteLiquidacion')?.value || '',
+        checklistFotos: checklistArr
+      };
       const payload = {
         nombre,
         institucion,

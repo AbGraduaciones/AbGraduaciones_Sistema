@@ -2015,7 +2015,7 @@ app.get('/api/grupos', requireAuth, async (req, res) => {
 
 app.post('/api/grupos', requireAuth, async (req, res) => {
   try {
-    const { nombre, institucion, carrera, preciosPaquetes, exclusiones } = req.body;
+    const { nombre, institucion, carrera, preciosPaquetes, exclusiones, prendasIncluidas, reglasGrupo } = req.body;
     if (!nombre || !nombre.trim()) {
       return res.status(400).json({ ok: false, error: 'El nombre del grupo es obligatorio.' });
     }
@@ -2025,6 +2025,8 @@ app.post('/api/grupos', requireAuth, async (req, res) => {
       sinCalenda: Boolean(exclusiones && exclusiones.sinCalenda)
     };
 
+    const prendasNorm = normalizarPrendasIncluidas(prendasIncluidas);
+    const reglasNorm = normalizarReglasGrupo(reglasGrupo);
     if (mongoose.connection.readyState === 1) {
       const nuevoGrupo = new Grupo({
         nombre: nombre.trim(),
@@ -2032,7 +2034,8 @@ app.post('/api/grupos', requireAuth, async (req, res) => {
         carrera: carrera ? carrera.trim() : '',
         preciosPaquetes: preciosPaquetes || {},
         exclusiones: exclNorm,
-        prendasIncluidas: prendasNorm
+        prendasIncluidas: prendasNorm,
+        reglasGrupo: reglasNorm
       });
       await nuevoGrupo.save();
       await sincronizarMemoriaDesdeBD();
@@ -2046,7 +2049,8 @@ app.post('/api/grupos', requireAuth, async (req, res) => {
         carrera: carrera || '',
         preciosPaquetes: preciosPaquetes || {},
         exclusiones: exclNorm,
-        prendasIncluidas: prendasNorm
+        prendasIncluidas: prendasNorm,
+        reglasGrupo: reglasNorm
       };
       global.datosCompartidos.grupos.push(gLocal);
       res.json({ ok: true, grupo: gLocal });
@@ -2055,6 +2059,27 @@ app.post('/api/grupos', requireAuth, async (req, res) => {
     res.status(500).json({ ok: false, error: err.message });
   }
 });
+
+function normalizarReglasGrupo(raw) {
+  const r = (raw && typeof raw === "object") ? raw : {};
+  const intercambios = Array.isArray(r.intercambios) ? r.intercambios.filter(Boolean) : [];
+  const checklistFotos = Array.isArray(r.checklistFotos) ? r.checklistFotos.filter(Boolean) : [];
+  return {
+    modalidad: r.modalidad || "estandar",
+    permitirIntercambio: Boolean(r.permitirIntercambio),
+    intercambios,
+    habilitarMarco: r.habilitarMarco !== false,
+    habilitarEsculturaPlaca: r.habilitarEsculturaPlaca !== false,
+    habilitarPanoramica: r.habilitarPanoramica !== false,
+    habilitarAnilloPersonalizador: r.habilitarAnilloPersonalizador !== false,
+    habilitarAgradecimiento: r.habilitarAgradecimiento !== false,
+    habilitarExtras: r.habilitarExtras !== false,
+    habilitarCharola: r.habilitarCharola !== false,
+    fechaLimiteCambios: String(r.fechaLimiteCambios || "").trim(),
+    fechaLimiteLiquidacion: String(r.fechaLimiteLiquidacion || "").trim(),
+    checklistFotos
+  };
+}
 
 function normalizarPrendasIncluidas(raw) {
   const base = (raw && typeof raw === "object") ? raw : {};
@@ -2069,7 +2094,7 @@ function normalizarPrendasIncluidas(raw) {
 app.put('/api/grupos/:id', requireAuth, async (req, res) => {
   try {
     const { id } = req.params;
-    const { nombre, institucion, carrera, preciosPaquetes, exclusiones } = req.body;
+    const { nombre, institucion, carrera, preciosPaquetes, exclusiones, prendasIncluidas, reglasGrupo } = req.body;
     const exclNorm = exclusiones !== undefined ? {
       sinCena: Boolean(exclusiones && exclusiones.sinCena),
       sinAfter: Boolean(exclusiones && exclusiones.sinAfter),
@@ -2082,10 +2107,9 @@ app.put('/api/grupos/:id', requireAuth, async (req, res) => {
       if (institucion !== undefined) updateFields.institucion = institucion.trim();
       if (carrera !== undefined) updateFields.carrera = carrera.trim();
       if (preciosPaquetes) updateFields.preciosPaquetes = preciosPaquetes;
-      if (exclNorm) {
-        updateFields.exclusiones = exclNorm;
-    updateFields.prendasIncluidas = normalizarPrendasIncluidas(req.body.prendasIncluidas);
-      }
+      if (exclNorm) updateFields.exclusiones = exclNorm;
+      if (prendasIncluidas !== undefined) updateFields.prendasIncluidas = normalizarPrendasIncluidas(prendasIncluidas);
+      if (reglasGrupo !== undefined) updateFields.reglasGrupo = normalizarReglasGrupo(reglasGrupo);
 
       const g = await Grupo.findByIdAndUpdate(
         id,
@@ -2104,6 +2128,8 @@ app.put('/api/grupos/:id', requireAuth, async (req, res) => {
         if (carrera !== undefined) global.datosCompartidos.grupos[idx].carrera = carrera;
         if (preciosPaquetes) global.datosCompartidos.grupos[idx].preciosPaquetes = preciosPaquetes;
         if (exclNorm) global.datosCompartidos.grupos[idx].exclusiones = exclNorm;
+        if (prendasIncluidas !== undefined) global.datosCompartidos.grupos[idx].prendasIncluidas = normalizarPrendasIncluidas(prendasIncluidas);
+        if (reglasGrupo !== undefined) global.datosCompartidos.grupos[idx].reglasGrupo = normalizarReglasGrupo(reglasGrupo);
       }
       res.json({ ok: true, grupo: global.datosCompartidos.grupos[idx] });
     }
