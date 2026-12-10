@@ -11182,19 +11182,26 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
         }
       };
 
-      const selGrpAlumno = document.getElementById("fAlumnoGrupo");
-      if (selGrpAlumno && !selGrpAlumno.__abModalidadBound) {
-        selGrpAlumno.addEventListener("change", function () {
-          if (typeof window.aplicarEstrictoModalidadGrupoEnModalAlumno === "function") {
-            window.aplicarEstrictoModalidadGrupoEnModalAlumno(this.value);
+      if (!window.__abDelegacionModalAlumnoBound) {
+        document.addEventListener("change", function (ev) {
+          if (ev && ev.target && ev.target.id === "fAlumnoGrupo") {
+            if (typeof window.aplicarEstrictoModalidadGrupoEnModalAlumno === "function") {
+              window.aplicarEstrictoModalidadGrupoEnModalAlumno(ev.target.value);
+            }
+          }
+        }, true);
+
+        const obsModal = new MutationObserver(function () {
+          const modalEl = document.getElementById("modalAlumno");
+          const selEl = document.getElementById("fAlumnoGrupo");
+          if (modalEl && !modalEl.classList.contains("hidden") && selEl) {
+            if (typeof window.aplicarEstrictoModalidadGrupoEnModalAlumno === "function") {
+              window.aplicarEstrictoModalidadGrupoEnModalAlumno(selEl.value);
+            }
           }
         });
-        selGrpAlumno.__abModalidadBound = true;
-      }
-      if (typeof window.aplicarEstrictoModalidadGrupoEnModalAlumno === "function") {
-        setTimeout(function () {
-          window.aplicarEstrictoModalidadGrupoEnModalAlumno(selGrpAlumno ? selGrpAlumno.value : "");
-        }, 0);
+        obsModal.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "style"] });
+        window.__abDelegacionModalAlumnoBound = true;
       }
 
       if (typeof window.aplicarVisibilidadPaqueteDigitalAlumno === "function" && !window.aplicarVisibilidadPaqueteDigitalAlumno.__abReglasHook) {
