@@ -3907,7 +3907,62 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
       }
     }
 
+    function aplicarVisibilidadPaqueteDigitalAlumno(lineaTexto) {
+      try {
+        const selLinea = document.getElementById("inputLineaAlumnoModal");
+        const txt = String(
+          lineaTexto ||
+          (selLinea && (selLinea.value || (selLinea.options[selLinea.selectedIndex] && selLinea.options[selLinea.selectedIndex].textContent))) ||
+          ""
+        ).toLowerCase().trim();
+
+        const esDigitalCalenda = txt.includes("solo fotos digitales calenda") || (txt.includes("digital") && txt.includes("calenda"));
+        const esDigitalPuro = !esDigitalCalenda && (txt.includes("solo fotos digitales") || txt === "digital");
+        const esDigital = esDigitalPuro || esDigitalCalenda;
+
+        const selMarco = document.getElementById("fColorMarcoAlumno");
+        const contMarco = selMarco ? (selMarco.closest("div.mb-3") || selMarco.parentElement) : null;
+        if (contMarco) {
+          contMarco.classList.toggle("hidden", esDigital);
+          contMarco.style.display = esDigital ? "none" : "";
+        }
+
+        document.querySelectorAll('[id^="panel-prendas-"]').forEach(function (panel) {
+          if (esDigital) {
+            panel.classList.add("hidden");
+            panel.style.display = "none";
+          } else {
+            panel.classList.remove("hidden");
+          }
+        });
+
+        document.querySelectorAll('[id^="chkExtraFoto_"], [id^="chkExtraDiploma_"]').forEach(function (chkEx) {
+          const filaEx = chkEx.closest("div.flex, label, div");
+          if (filaEx && filaEx.id && !filaEx.id.startsWith("bloque-integrado-")) {
+            filaEx.classList.toggle("hidden", esDigital);
+            filaEx.style.display = esDigital ? "none" : "";
+          }
+        });
+
+        document.querySelectorAll('[id*="Calenda"], [id*="calenda"]').forEach(function (el) {
+          if (!el || el.tagName === "SCRIPT" || el.tagName === "STYLE") return;
+          if (el.id === "inputLineaAlumnoModal" || el.id === "inputModeloAlumnoModal") return;
+          const contCal = el.closest("div.p-2, div.p-2\.5, div.p-3, div.mb-2, div.mb-3, label");
+          if (contCal && contCal !== el && contCal.children.length <= 4) {
+            if (esDigitalPuro) {
+              contCal.classList.add("hidden");
+              contCal.style.display = "none";
+            } else if (esDigitalCalenda) {
+              contCal.classList.remove("hidden");
+              contCal.style.display = "";
+            }
+          }
+        });
+      } catch (_e) {}
+    }
+
     function actualizarPrecioAlumnoModal() {
+      if (typeof aplicarVisibilidadPaqueteDigitalAlumno === "function") aplicarVisibilidadPaqueteDigitalAlumno(document.getElementById('inputLineaAlumnoModal')?.value || '');
       const selectModelo = document.getElementById('inputModeloAlumnoModal');
       if (!selectModelo) return;
       const lineaActualCal = document.getElementById('inputLineaAlumnoModal')?.value || '';
