@@ -11275,90 +11275,107 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
     window.sincronizarPlantillaReciboPDF.__abExtrasPdf = true;
   }
 
-  window.aplicarEstrictoModalidadGrupoEnModalAlumno = function (grupoId) {
-        if (window.aplicarEstrictoModalidadGrupoEnModalAlumno.__busy) return;
-        window.aplicarEstrictoModalidadGrupoEnModalAlumno.__busy = true;
-        try {
-          const modal = document.getElementById("modalAlumno");
-          const selGrp = document.getElementById("fAlumnoGrupo");
-          const gId = String(grupoId || (selGrp && selGrp.value) || "");
-          const info = (typeof window.obtenerReglasEfectivasGrupo === "function")
-            ? window.obtenerReglasEfectivasGrupo(gId)
-            : { modalidad: "estandar", esDigital: false, excl: {} };
-          const mod = String(info.modalidad || "estandar").toLowerCase().trim();
-          const esDig = Boolean(info.esDigital) || mod.startsWith("digital");
-          const incluyeCalenda = mod.includes("calenda");
+    window.aplicarEstrictoModalidadGrupoEnModalAlumno = function (grupoId) {
+      if (window.aplicarEstrictoModalidadGrupoEnModalAlumno.__busy) return;
+      window.aplicarEstrictoModalidadGrupoEnModalAlumno.__busy = true;
+      try {
+        const modal = document.getElementById("modalAlumno");
+        const selGrp = document.getElementById("fAlumnoGrupo");
+        const gId = String(grupoId || (selGrp && selGrp.value) || "");
+        const listaGrupos = (typeof grupos !== "undefined" && Array.isArray(grupos)) ? grupos : [];
+        const grpObj = listaGrupos.find(g => String(g._id || g.id) === gId || String(g.nombre || "").trim() === gId.trim()) || null;
+        const info = (typeof window.obtenerReglasEfectivasGrupo === "function")
+          ? window.obtenerReglasEfectivasGrupo(grpObj ? (grpObj._id || grpObj.id) : gId)
+          : { modalidad: "estandar", esDigital: false, excl: {}, grupo: grpObj };
+        const mod = String((grpObj && grpObj.reglasGrupo && grpObj.reglasGrupo.modalidad) || info.modalidad || "estandar").toLowerCase().trim();
+        const esDig = Boolean(info.esDigital) || mod.startsWith("digital") || mod.includes("solo fotos digitales");
+        const excl = (grpObj && grpObj.exclusiones) || info.excl || {};
+        const incluyeCalenda = !excl.sinCalenda && (mod.includes("calenda") || Boolean(grpObj && grpObj.reglasGrupo && grpObj.reglasGrupo.habilitarCharola !== false));
 
-          const selLinea = document.getElementById("inputLineaAlumnoModal");
-          const selModelo = document.getElementById("inputModeloAlumnoModal");
-          if (selLinea && typeof filtrarCatalogoPorGrupo === "function") {
-            const catBase = (typeof obtenerCatalogoPreciosActivo === "function")
-              ? obtenerCatalogoPreciosActivo()
-              : (typeof PAQUETES_CATALOGO_BASE !== "undefined" ? PAQUETES_CATALOGO_BASE : {});
-            const catFiltrado = filtrarCatalogoPorGrupo(catBase, gId);
-            const keys = Object.keys(catFiltrado || {});
-            const valorActual = selLinea.value;
-            let htmlOpts = "<option value=\"\">Seleccionar...</option>";
-            keys.forEach(k => {
-              const esc = String(k).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
-              htmlOpts += "<option value=\"" + esc + "\">" + esc + "</option>";
-            });
-            if (selLinea.innerHTML !== htmlOpts) {
-              selLinea.innerHTML = htmlOpts;
+        const setVis = (el, visible) => {
+          if (!el) return;
+          const wantDisplay = visible ? "" : "none";
+          if (el.classList.contains("hidden") === visible) el.classList.toggle("hidden", !visible);
+          if (el.style.display !== wantDisplay) el.style.display = wantDisplay;
+        };
+
+        const selLinea = document.getElementById("inputLineaAlumnoModal");
+        const selModelo = document.getElementById("inputModeloAlumnoModal");
+        if (selLinea && typeof filtrarCatalogoPorGrupo === "function") {
+          const catBase = (grpObj && grpObj.preciosPaquetes && Object.keys(grpObj.preciosPaquetes).length > 0)
+            ? grpObj.preciosPaquetes
+            : (typeof obtenerCatalogoPreciosActivo === "function" ? obtenerCatalogoPreciosActivo() : {});
+          const catFiltrado = filtrarCatalogoPorGrupo(catBase, grpObj ? (grpObj._id || grpObj.id) : gId);
+          const keys = Object.keys(catFiltrado || {});
+          let htmlOpts = "<option value=\"\">Seleccionar...</option>";
+          keys.forEach(k => {
+            const esc = String(k).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+            htmlOpts += "<option value=\"" + esc + "\">" + esc + "</option>";
+          });
+          if (selLinea.innerHTML !== htmlOpts) {
+            selLinea.innerHTML = htmlOpts;
+          }
+          if (esDig && keys.length === 1) {
+            if (selLinea.value !== keys[0]) {
+              selLinea.value = keys[0];
+              if (typeof actualizarModelosAlumnoModal === "function") actualizarModelosAlumnoModal();
             }
-            if (esDig && keys.length === 1) {
-              if (selLinea.value !== keys[0]) {
-                selLinea.value = keys[0];
-                if (typeof actualizarModelosAlumnoModal === "function") actualizarModelosAlumnoModal();
-              }
-            } else if (valorActual && keys.includes(valorActual)) {
-              selLinea.value = valorActual;
-            } else if (selModelo && !valorActual) {
-              selModelo.innerHTML = "<option value=\"\">Primero elige línea</option>";
-              selModelo.disabled = true;
-              if (typeof actualizarPrecioAlumnoModal === "function") actualizarPrecioAlumnoModal();
-            }
+          } else if (selModelo && !selLinea.value) {
+            selModelo.innerHTML = "<option value=\"\">Primero elige línea</option>";
+            selModelo.disabled = true;
+            if (typeof actualizarPrecioAlumnoModal === "function") actualizarPrecioAlumnoModal();
           }
-
-          const setVis = (el, visible) => {
-            if (!el) return;
-            const wantDisplay = visible ? "" : "none";
-            if (el.classList.contains("hidden") === visible) el.classList.toggle("hidden", !visible);
-            if (el.style.display !== wantDisplay) el.style.display = wantDisplay;
-          };
-
-          const marcoEl = document.getElementById("fColorMarcoAlumno");
-          setVis(marcoEl ? (marcoEl.closest("div.mb-3") || marcoEl.parentElement) : null, !esDig);
-
-          const panEl = document.getElementById("selectTipoPanoramicaAlumnoModal");
-          setVis(panEl ? (panEl.closest("div.space-y-1, div.space-y-1\\.5, div.space-y-2, div.mb-2, div.mb-3") || panEl.parentElement) : null, !esDig);
-
-          setVis(document.getElementById("contenedorRegaliaAlumnoModal"), !esDig);
-          setVis(document.getElementById("wrapperTallaAnilloAlumnoModal"), !esDig);
-          setVis(document.getElementById("wrapperModeloAnilloAlumnoModal"), !esDig);
-          setVis(document.getElementById("contenedorCargoExtraAlumnoModal"), !esDig);
-          setVis(document.getElementById("wrapperEspecialidadEsculturaAlumnoModal"), !esDig);
-
-          const calWrap = document.getElementById("wrapperObsequioCalendaAlumnoModal");
-          setVis(calWrap, esDig ? incluyeCalenda : Boolean(calWrap && !calWrap.classList.contains("hidden")));
-
-          if (modal) {
-            modal.querySelectorAll("[id^=\"panel-prendas-\"], [id^=\"chkExtraFoto_\"], [id^=\"chkExtraDiploma_\"]").forEach(item => {
-              const cont = item.closest("div.space-y-1, div.space-y-1\\.5, div.space-y-2, div.p-2, div.p-3, div.mb-2, div.mb-3, label") || item;
-              if (cont && !cont.id) {
-                setVis(cont, !esDig);
-              } else {
-                setVis(item, !esDig);
-              }
-            });
-          }
-          if (typeof window.abSincronizarExtrasYPreciosAlumno === "function") {
-            window.abSincronizarExtrasYPreciosAlumno();
-          }
-        } finally {
-          window.aplicarEstrictoModalidadGrupoEnModalAlumno.__busy = false;
         }
-      };
+
+        ["Alumno", "Saldo", "Admin"].forEach(function (pref) {
+          const pAgrad = document.getElementById("panel-agradecimiento-" + pref);
+          setVis(pAgrad, !esDig);
+        });
+
+        if (modal) {
+          modal.querySelectorAll("*").forEach(function (el) {
+            if (el.children && el.children.length > 8) return;
+            const txt = (el.textContent || "").toLowerCase();
+            if (txt.includes("agradecimiento incluido en paquete") || txt.includes("modelo de agradecimiento")) {
+              const card = el.closest("div.p-3, div.p-4, div.rounded-xl, div.mb-3, div.mb-4") || el;
+              setVis(card, !esDig);
+            }
+          });
+        }
+
+        const marcoEl = document.getElementById("fColorMarcoAlumno");
+        setVis(marcoEl ? (marcoEl.closest("div.mb-3") || marcoEl.parentElement) : null, !esDig);
+
+        const panEl = document.getElementById("selectTipoPanoramicaAlumnoModal");
+        setVis(panEl ? (panEl.closest("div.space-y-1, div.space-y-1\\.5, div.space-y-2, div.mb-2, div.mb-3") || panEl.parentElement) : null, !esDig);
+
+        setVis(document.getElementById("contenedorRegaliaAlumnoModal"), !esDig);
+        setVis(document.getElementById("wrapperTallaAnilloAlumnoModal"), !esDig);
+        setVis(document.getElementById("wrapperModeloAnilloAlumnoModal"), !esDig);
+        setVis(document.getElementById("contenedorCargoExtraAlumnoModal"), !esDig);
+        setVis(document.getElementById("wrapperEspecialidadEsculturaAlumnoModal"), !esDig);
+
+        const calWrap = document.getElementById("wrapperObsequioCalendaAlumnoModal");
+        setVis(calWrap, incluyeCalenda);
+
+        if (modal) {
+          modal.querySelectorAll("[id^=\"panel-prendas-\"], [id^=\"chkExtraFoto_\"], [id^=\"chkExtraDiploma_\"]").forEach(item => {
+            const cont = item.closest("div.space-y-1, div.space-y-1\\.5, div.space-y-2, div.p-2, div.p-3, div.mb-2, div.mb-3, label") || item;
+            if (cont && !cont.id) {
+              setVis(cont, !esDig);
+            } else {
+              setVis(item, !esDig);
+            }
+          });
+        }
+
+        if (typeof window.abSincronizarExtrasYPreciosAlumno === "function") {
+          window.abSincronizarExtrasYPreciosAlumno();
+        }
+      } finally {
+        window.aplicarEstrictoModalidadGrupoEnModalAlumno.__busy = false;
+      }
+    };
 
       if (!window.__abDelegacionModalAlumnoBound) {
         document.addEventListener("change", function (ev) {
