@@ -11347,14 +11347,19 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
           setVis(pAgrad, !esDig);
         });
 
-        document.querySelectorAll("*").forEach(function (el) {
-          if (!el || (el.children && el.children.length > 10)) return;
-          const txt = (el.textContent || "").toLowerCase();
-          if (txt.includes("agradecimiento incluido en paquete") || txt.includes("modelo de agradecimiento")) {
-            const card = el.closest("div.p-3, div.p-4, div.rounded-xl, div.mb-3, div.mb-4, section") || el;
-            setVis(card, !esDig);
-          }
-        });
+        if (modal) {
+          modal.querySelectorAll("div, section").forEach(function (el) {
+            if (!el || el === modal || el.contains(modal)) return;
+            if (el.children && el.children.length > 8) return;
+            const txt = (el.textContent || "").toLowerCase();
+            if (txt.includes("agradecimiento incluido en paquete") || txt.includes("modelo de agradecimiento")) {
+              const card = el.closest("#panel-agradecimiento-Alumno, #panel-agradecimiento-Saldo, #panel-agradecimiento-Admin, div.p-3, div.rounded-xl") || el;
+              if (card && card !== modal && !card.contains(modal)) {
+                setVis(card, !esDig);
+              }
+            }
+          });
+        }
 
         const marcoEl = document.getElementById("fColorMarcoAlumno");
         setVis(marcoEl ? (marcoEl.closest("div.mb-3") || marcoEl.parentElement) : null, !esDig);
