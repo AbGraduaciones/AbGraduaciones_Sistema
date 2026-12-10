@@ -2056,6 +2056,16 @@ app.post('/api/grupos', requireAuth, async (req, res) => {
   }
 });
 
+function normalizarPrendasIncluidas(raw) {
+  const base = (raw && typeof raw === "object") ? raw : {};
+  return {
+    camisa: base.camisa !== false,
+    bata: base.bata !== false,
+    playera: base.playera !== false,
+    casco: base.casco !== false
+  };
+}
+
 app.put('/api/grupos/:id', requireAuth, async (req, res) => {
   try {
     const { id } = req.params;
