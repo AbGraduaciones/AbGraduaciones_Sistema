@@ -2769,13 +2769,16 @@ app.post('/api/ordenes-compra/preview-grupos', requireAuth, async (req, res) => 
         } // fin !esSoloFotosDigitalesCalenda para bloques A, B y B2
 
         if (!esSoloFotosDigitalesCalenda) {
-        if (acabadoNorm.includes('escultura')) {
+        const _acabadoSafe = (typeof acabadoNorm === "string" && acabadoNorm)
+          ? acabadoNorm
+          : normClave(String(cta.tipoPanoramica || "").trim());
+        if (_acabadoSafe.includes('escultura')) {
           const _espEscPan = String(cta.especialidadEscultura || '').trim();
           sumar('otro', 'ESCULTURA', _espEscPan ? _espEscPan.toUpperCase() : 'ESTANDAR', 1, 'ESCULTURA');
-        } else if (acabadoNorm.includes('placa')) {
-          if (acabadoNorm.includes('dorad')) {
+        } else if (_acabadoSafe.includes('placa')) {
+          if (_acabadoSafe.includes('dorad')) {
             sumar('otro', 'LAMINA DORADO', '30X60', 1, 'LAMINA DORADO');
-          } else if (acabadoNorm.includes('negr')) {
+          } else if (_acabadoSafe.includes('negr')) {
             sumar('otro', 'LAMINA NEGRA', '30X60', 1, 'LAMINA NEGRA');
           } else {
             sumar('otro', 'LAMINA BRONCE', '30X60', 1, 'LAMINA BRONCE');
