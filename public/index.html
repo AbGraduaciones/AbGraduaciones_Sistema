@@ -10995,6 +10995,127 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
         btn.disabled = false;
       }
     }
+    // === CONEXIÓN INTEGRAL: REGLAS DEL GRUPO -> ALTA ALUMNO, ENTREGAS Y PROVEEDORES ===
+    window.obtenerReglasEfectivasGrupo = function (grupoId) {
+      const lista = (typeof grupos !== "undefined" && Array.isArray(grupos)) ? grupos : [];
+      const grp = grupoId ? lista.find(function (g) { return String(g._id || g.id) === String(grupoId); }) : null;
+      const rg = (grp && grp.reglasGrupo) ? grp.reglasGrupo : {};
+      const excl = (typeof obtenerExclusionesGrupo === "function")
+        ? obtenerExclusionesGrupo(grupoId)
+        : { sinCena: false, sinAfter: false, sinCalenda: false };
+      const mod = String(rg.modalidad || "estandar");
+      const esDigital = mod !== "estandar" && mod.indexOf("digital") === 0;
+      const elem = rg.elementosHabilitados || {};
+      return {
+        grupo: grp || null,
+        modalidad: mod,
+        esDigital: esDigital,
+        excl: excl,
+        elementos: elem,
+        intercambios: Array.isArray(rg.intercambiosAutorizados) ? rg.intercambiosAutorizados : [],
+        checklist: Array.isArray(rg.checklistFotos) ? rg.checklistFotos : []
+      };
+    };
+
+    window.sincronizarReglasGrupoEnAlumnoYEntregas = function (grupoId) {
+      const info = window.obtenerReglasEfectivasGrupo(grupoId);
+      const elem = info.elementos || {};
+
+      // Ocultar o mostrar bloques físicos en alta/edición de alumno según modalidad digital y elementos habilitados
+      const mapaSelectoresElementos = [
+        { key: "marco", sel: '[id*="Marco"], [id*="marco"], [data-campo*="marco"]' },
+        { key: "escultura", sel: '[id*="Escultura"], [id*="escultura"], [id*="Placa"], [id*="placa"]' },
+        { key: "panoramica", sel: '[id*="Panoramica"], [id*="panoramica"]' },
+        { key: "agradecimiento", sel: '[id*="Agrad"], [id*="agrad"]' },
+        { key: "extras", sel: '[id*="Extra"], [id*="extra"]' },
+        { key: "anillo", sel: '[id*="Anillo"], [id*="anillo"], [id*="Talla"], [id*="talla"]' },
+        { key: "charola", sel: '[id*="Charola"], [id*="charola"]' }
+      ];
+
+      mapaSelectoresElementos.forEach(function (cfg) {
+        const habilitado = info.esDigital
+          ? (cfg.key === "charola" && elem.charola !== false)
+          : (elem[cfg.key] !== false);
+        document.querySelectorAll(cfg.sel).forEach(function (el) {
+          // Solo actuar sobre controles o contenedores dentro de modales de alumno/saldo, nunca sobre el modal de grupo ni barra principal
+          if (el.closest("#modalGrupo") || el.closest("#barraFiltroEstandarGrupo")) return;
+          const wrap = el.closest("div.space-y-1, div.space-y-1\.5, div.space-y-2, div.p-2, div.p-3, label") || el;
+          if (wrap && !wrap.id) {
+            wrap.style.display = habilitado ? "" : "none";
+          }
+        });
+      });
+
+      // Ocultar prendas físicas cuando el grupo es digital
+      ["Camisa", "Bata", "Playera", "Casco"].forEach(function (prenda) {
+        document.querySelectorAll('[id*="' + prenda + '"]').forEach(function (el) {
+          if (el.closest("#modalGrupo")) return;
+          const wrap = el.closest("div, label") || el;
+          if (wrap && !wrap.id) {
+            wrap.style.display = info.esDigital ? "none" : "";
+          }
+        });
+      });
+    };
+
+    (function () {
+      if (typeof window.refrescarLineasPorGrupoModal === "function" && !window.refrescarLineasPorGrupoModal.__abReglasHook) {
+        const prevRefrescar = window.refrescarLineasPorGrupoModal;
+        window.refrescarLineasPorGrupoModal = function (grupoId) {
+          const res = prevRefrescar.apply(this, arguments);
+          if (typeof window.sincronizarReglasGrupoEnAlumnoYEntregas === "function") {
+            window.sincronizarReglasGrupoEnAlumnoYEntregas(grupoId);
+          }
+          return res;
+        };
+        window.refrescarLineasPorGrupoModal.__abReglasHook = true;
+      }
+
+      if (typeof window.aplicarVisibilidadPaqueteDigitalAlumno === "function" && !window.aplicarVisibilidadPaqueteDigitalAlumno.__abReglasHook) {
+        const prevDig = window.aplicarVisibilidadPaqueteDigitalAlumno;
+        window.aplicarVisibilidadPaqueteDigitalAlumno = function (lineaTexto) {
+          const res = prevDig.apply(this, arguments);
+          const selGrp = document.getElementById("fAlumnoGrupo") || document.getElementById("fSaldoGrupo");
+          if (selGrp && selGrp.value && typeof window.sincronizarReglasGrupoEnAlumnoYEntregas === "function") {
+            window.sincronizarReglasGrupoEnAlumnoYEntregas(selGrp.value);
+          }
+          return res;
+        };
+        window.aplicarVisibilidadPaqueteDigitalAlumno.__abReglasHook = true;
+      }
+
+      if (typeof window.renderizarItemsModalEntregas === "function" && !window.renderizarItemsModalEntregas.__abReglasHook) {
+        const prevRenderEntregas = window.renderizarItemsModalEntregas;
+        window.renderizarItemsModalEntregas = function (saldoObj) {
+          const res = prevRenderEntregas.apply(this, arguments);
+          const grpObj = (typeof buscarGrupoDeSaldoEntrega === "function") ? buscarGrupoDeSaldoEntrega(saldoObj) : null;
+          const grpId = grpObj ? (grpObj._id || grpObj.id) : (saldoObj && (saldoObj.grupoId || saldoObj.idGrupo));
+          if (grpId && typeof window.sincronizarReglasGrupoEnAlumnoYEntregas === "function") {
+            window.sincronizarReglasGrupoEnAlumnoYEntregas(grpId);
+          }
+          return res;
+        };
+        window.renderizarItemsModalEntregas.__abReglasHook = true;
+      }
+
+      if (typeof window.renderizarEgresosProveedoresGrupo === "function" && !window.renderizarEgresosProveedoresGrupo.__abReglasHook) {
+        const prevProv = window.renderizarEgresosProveedoresGrupo;
+        window.renderizarEgresosProveedoresGrupo = function () {
+          const res = prevProv.apply(this, arguments);
+          // Resaltar o filtrar filas/etiquetas de eventos excluidos del grupo cuando aplique
+          document.querySelectorAll("[data-grupo-id-prov]").forEach(function (row) {
+            const gId = row.getAttribute("data-grupo-id-prov");
+            const info = window.obtenerReglasEfectivasGrupo(gId);
+            if (info && info.esDigital) {
+              row.setAttribute("data-modalidad-grupo", info.modalidad);
+            }
+          });
+          return res;
+        };
+        window.renderizarEgresosProveedoresGrupo.__abReglasHook = true;
+      }
+    })();
+
   </script>
 
 
