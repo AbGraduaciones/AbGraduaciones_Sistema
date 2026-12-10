@@ -48,7 +48,7 @@ const GrupoSchema = new mongoose.Schema({
     sinCalenda: { type: Boolean, default: false }
   },
   activo: { type: Boolean, default: true }
-}, { timestamps: true });
+}, { strict: false, timestamps: true });
 
 const Grupo = cargarModelo(['./models/Grupo', './models/grupo']) || mongoose.model('Grupo', GrupoSchema);
 

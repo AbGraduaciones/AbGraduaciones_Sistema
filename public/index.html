@@ -11181,6 +11181,21 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
       }
     })();
 
+    (function () {
+      const origGetById = document.getElementById.bind(document);
+      if (!document.getElementById.__abSyncTodos) {
+        const obs = new MutationObserver(function () {
+          const nodos = document.querySelectorAll('[id="conteoGrupo_todos"]');
+          if (nodos.length > 1 && nodos[1].textContent !== nodos[0].textContent) {
+            nodos[1].textContent = nodos[0].textContent;
+          }
+        });
+        const primerTodos = origGetById("conteoGrupo_todos");
+        if (primerTodos) obs.observe(primerTodos, { childList: true, characterData: true, subtree: true });
+        document.getElementById.__abSyncTodos = true;
+      }
+    })();
+
   </script>
 
 
