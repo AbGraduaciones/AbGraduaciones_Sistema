@@ -1878,10 +1878,28 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
     }
     function filtrarCatalogoPorGrupo(catalogo, grupoId) {
       const excl = obtenerExclusionesGrupo(grupoId);
+      const grpObj = (typeof grupos !== "undefined" && Array.isArray(grupos) && grupoId)
+        ? grupos.find(g => String(g._id || g.id) === String(grupoId))
+        : null;
+      const modRaw = String((grpObj && grpObj.reglasGrupo && grpObj.reglasGrupo.modalidad) || "").toLowerCase().trim();
+      const esModDigital = modRaw.startsWith("digital") || modRaw.includes("solo fotos digitales");
+      const pideCalenda = modRaw.includes("calenda");
+      const pideAfter = modRaw.includes("after");
+
       const filtrado = {};
       Object.keys(catalogo || {}).forEach(k => {
-        if (lineaPermitidaEnGrupo(k, excl)) filtrado[k] = catalogo[k];
+        if (!lineaPermitidaEnGrupo(k, excl)) return;
+        if (esModDigital) {
+          const kl = String(k || "").toLowerCase();
+          const esLineaDigital = kl.includes("digital") || kl.includes("solo fotos");
+          if (!esLineaDigital) return;
+          if (pideCalenda && !kl.includes("calenda")) return;
+          if (pideAfter && !kl.includes("after")) return;
+        }
+        filtrado[k] = catalogo[k];
       });
+
+      if (esModDigital) return filtrado;
       return Object.keys(filtrado).length ? filtrado : catalogo;
     }
 
