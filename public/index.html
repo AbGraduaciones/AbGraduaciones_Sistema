@@ -11320,10 +11320,20 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
           if (selLinea.innerHTML !== htmlOpts) {
             selLinea.innerHTML = htmlOpts;
           }
-          if (esDig && keys.length === 1) {
-            if (selLinea.value !== keys[0]) {
-              selLinea.value = keys[0];
-              if (typeof actualizarModelosAlumnoModal === "function") actualizarModelosAlumnoModal();
+          if (esDig && keys.length >= 1) {
+            selLinea.value = keys[0];
+            if (typeof actualizarModelosAlumnoModal === "function") {
+              actualizarModelosAlumnoModal();
+            }
+            if (selModelo) {
+              selModelo.disabled = false;
+              const opcionesValidas = Array.from(selModelo.options || []).filter(o => o.value && o.value !== "");
+              if (!selModelo.value && opcionesValidas.length > 0) {
+                selModelo.value = opcionesValidas[0].value;
+              }
+            }
+            if (typeof actualizarPrecioAlumnoModal === "function") {
+              actualizarPrecioAlumnoModal();
             }
           } else if (selModelo && !selLinea.value) {
             selModelo.innerHTML = "<option value=\"\">Primero elige línea</option>";
@@ -11337,16 +11347,14 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
           setVis(pAgrad, !esDig);
         });
 
-        if (modal) {
-          modal.querySelectorAll("*").forEach(function (el) {
-            if (el.children && el.children.length > 8) return;
-            const txt = (el.textContent || "").toLowerCase();
-            if (txt.includes("agradecimiento incluido en paquete") || txt.includes("modelo de agradecimiento")) {
-              const card = el.closest("div.p-3, div.p-4, div.rounded-xl, div.mb-3, div.mb-4") || el;
-              setVis(card, !esDig);
-            }
-          });
-        }
+        document.querySelectorAll("*").forEach(function (el) {
+          if (!el || (el.children && el.children.length > 10)) return;
+          const txt = (el.textContent || "").toLowerCase();
+          if (txt.includes("agradecimiento incluido en paquete") || txt.includes("modelo de agradecimiento")) {
+            const card = el.closest("div.p-3, div.p-4, div.rounded-xl, div.mb-3, div.mb-4, section") || el;
+            setVis(card, !esDig);
+          }
+        });
 
         const marcoEl = document.getElementById("fColorMarcoAlumno");
         setVis(marcoEl ? (marcoEl.closest("div.mb-3") || marcoEl.parentElement) : null, !esDig);
