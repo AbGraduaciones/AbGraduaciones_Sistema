@@ -2,6 +2,17 @@
 <html lang="es">
 <head>
 <script id="early-auth-capture">
+window.normalizarPrendasIncluidas = function(raw) {
+  const base = (raw && typeof raw === 'object') ? raw : {};
+  return {
+    camisa: base.camisa !== false,
+    bata: base.bata !== false,
+    playera: base.playera !== false,
+    casco: base.casco !== false
+  };
+};
+var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
+
   (function () {
     window.__abAuthHeaders = window.__abAuthHeaders || {};
     var _fetch = window.fetch;
