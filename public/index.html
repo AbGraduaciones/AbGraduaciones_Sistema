@@ -11352,6 +11352,9 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
               }
             });
           }
+          if (typeof window.abSincronizarExtrasYPreciosAlumno === "function") {
+            window.abSincronizarExtrasYPreciosAlumno();
+          }
         } finally {
           window.aplicarEstrictoModalidadGrupoEnModalAlumno.__busy = false;
         }
@@ -11366,6 +11369,26 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
           }
         }, true);
         window.__abDelegacionModalAlumnoBound = true;
+      }
+
+      if (!window.__abDisparoModalAlumnoBound) {
+        document.addEventListener("click", function (ev) {
+          const tgt = ev && ev.target ? ev.target.closest("button, [onclick], [data-modal-alumno]") : null;
+          if (!tgt) return;
+          const txt = ((tgt.textContent || "") + " " + (tgt.getAttribute("onclick") || "")).toLowerCase();
+          if (txt.includes("alumno") || txt.includes("modalalumno") || tgt.hasAttribute("data-modal-alumno")) {
+            setTimeout(function () {
+              const selG = document.getElementById("fAlumnoGrupo");
+              if (typeof window.aplicarEstrictoModalidadGrupoEnModalAlumno === "function") {
+                window.aplicarEstrictoModalidadGrupoEnModalAlumno(selG ? selG.value : "");
+              }
+              if (typeof window.abSincronizarExtrasYPreciosAlumno === "function") {
+                window.abSincronizarExtrasYPreciosAlumno();
+              }
+            }, 80);
+          }
+        }, true);
+        window.__abDisparoModalAlumnoBound = true;
       }
 
       if (typeof window.aplicarVisibilidadPaqueteDigitalAlumno === "function" && !window.aplicarVisibilidadPaqueteDigitalAlumno.__abReglasHook) {
