@@ -4430,9 +4430,16 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
           }
         });
 
+        const selPanDig = document.getElementById("selectTipoPanoramicaAlumnoModal");
+        const contPanDig = selPanDig ? (selPanDig.closest("div.rounded-xl, div.rounded-lg, div.p-2, div.p-2\\.5, div.p-3, div.mb-2, div.mb-3") || selPanDig.parentElement) : null;
+        if (contPanDig && (!selLinea || !contPanDig.contains(selLinea))) {
+          contPanDig.classList.toggle("hidden", esDigital);
+          if (esDigital) contPanDig.style.setProperty("display", "none", "important");
+          else contPanDig.style.removeProperty("display");
+        }
         document.querySelectorAll('[id^="chkExtraFoto_"], [id^="chkExtraDiploma_"]').forEach(function (chkEx) {
           const filaEx = chkEx.closest("div.flex, label, div");
-          if (filaEx && filaEx.id && !filaEx.id.startsWith("bloque-integrado-")) {
+          if (filaEx && !(filaEx.id && filaEx.id.startsWith("bloque-integrado-")) && (!selLinea || !filaEx.contains(selLinea))) {
             filaEx.classList.toggle("hidden", esDigital);
             filaEx.style.display = esDigital ? "none" : "";
           }
@@ -11104,21 +11111,22 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
     if (marcoEl) ocultarEl(marcoEl.closest("div.mb-3") || marcoEl.parentElement, ocultarMarcoGrupo);
 
     const panEl = document.getElementById("selectTipoPanoramicaAlumnoModal");
-    if (panEl) ocultarEl(panEl.closest("div.p-2\.5, div.space-y-2, div.mb-3") || panEl.parentElement, ocultarPanGrupo);
+    const panBox = panEl ? (panEl.closest("div.rounded-xl, div.rounded-lg, div.p-2, div.p-2\.5, div.p-3, div.space-y-2, div.mb-3") || panEl.parentElement) : null;
+    if (panBox) {
+      ocultarEl(panBox, ocultarPanGrupo);
+      if (ocultarPanGrupo) panBox.style.setProperty("display", "none", "important");
+      else panBox.style.removeProperty("display");
+    }
 
-    const rgActual = (typeof rg !== "undefined" && rg && typeof rg === "object")
-      ? rg
-      : (((typeof grp !== "undefined" && grp && grp.reglasGrupo) || {}) );
-    const ocultarRegaliaPorRegla = esDig || (rgActual.habilitarAnilloPersonalizador === false);
-    ocultarEl(document.getElementById("contenedorRegaliaAlumnoModal"), ocultarRegaliaPorRegla);
-    ocultarEl(document.getElementById("wrapperTallaAnilloAlumnoModal"), ocultarRegaliaPorRegla);
-    ocultarEl(document.getElementById("wrapperModeloAnilloAlumnoModal"), ocultarRegaliaPorRegla);
-    ocultarEl(document.getElementById("contenedorCargoExtraAlumnoModal"), ocultarRegaliaPorRegla);
     ocultarEl(document.getElementById("wrapperEspecialidadEsculturaAlumnoModal"), ocultarEsculturaGrupo);
 
     modal.querySelectorAll('[id^="chkExtraFoto_"], [id^="chkExtraDiploma_"]').forEach(function (chk) {
-      const card = chk.closest("div.p-2, div.rounded-lg, label") || chk;
-      ocultarEl(card, ocultarExtrasGrupo);
+      const card = chk.closest("div.p-2, div.rounded-lg, div.flex, label") || chk.parentElement;
+      if (card) {
+        ocultarEl(card, ocultarExtrasGrupo);
+        if (ocultarExtrasGrupo) card.style.setProperty("display", "none", "important");
+        else card.style.removeProperty("display");
+      }
     });
 
     // 3. Prendas incluidas del grupo en panel-prendas-Alumno
