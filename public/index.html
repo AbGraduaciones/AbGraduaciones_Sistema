@@ -2424,10 +2424,14 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
       if (esDigital) {
         const barraStd = document.getElementById("barraFiltroEstandarGrupo");
         if (barraStd) barraStd.style.display = "none";
-        if (chkCam) chkCam.checked = tieneCalenda;
-        if (chkBat) chkBat.checked = false;
-        if (chkPla) chkPla.checked = false;
-        if (chkCas) chkCas.checked = false;
+        const esCambioManualMod = Boolean(window.__abGrupoCambioManualModalidad);
+        const esCreacionNueva = !document.getElementById("grupoEditId")?.value;
+        if (esCambioManualMod || esCreacionNueva) {
+          if (chkCam) chkCam.checked = tieneCalenda;
+          if (chkBat) chkBat.checked = false;
+          if (chkPla) chkPla.checked = false;
+          if (chkCas) chkCas.checked = false;
+        }
 
         if (exclCal) exclCal.checked = !tieneCalenda;
         if (exclAfter) exclAfter.checked = !tieneAfter;
@@ -12167,5 +12171,48 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
 })();
 </script>
 <!-- AB_PASO1_DIGITAL_SIN_AGRADECIMIENTO_END -->
+
+<!-- AB_PRENDAS_GRUPO_RESPETO_START -->
+<script>
+(function () {
+  if (window.__abPrendasGrupoRespetoReady) return;
+  window.__abPrendasGrupoRespetoReady = true;
+
+  document.addEventListener("change", function (ev) {
+    if (!ev || !ev.target) return;
+    if (ev.target.id === "grupoReglaModalidad") {
+      window.__abGrupoCambioManualModalidad = true;
+      setTimeout(function () { window.__abGrupoCambioManualModalidad = false; }, 300);
+    }
+  }, true);
+
+  const origAbrirGrupo = window.abrirModalGrupo;
+  if (typeof origAbrirGrupo === "function" && !origAbrirGrupo.__abPrendasWrapped) {
+    window.abrirModalGrupo = function (idGrupo) {
+      window.__abGrupoCambioManualModalidad = false;
+      const r = origAbrirGrupo.apply(this, arguments);
+      setTimeout(function () {
+        if (!idGrupo) return;
+        const lista = (typeof grupos !== "undefined" && Array.isArray(grupos))
+          ? grupos
+          : (Array.isArray(window.grupos) ? window.grupos : []);
+        const g = lista.find(function (gr) {
+          return String(gr._id || gr.id) === String(idGrupo);
+        });
+        if (g && g.prendasIncluidas && typeof g.prendasIncluidas === "object") {
+          const pr = Object.assign({ camisa: true, bata: true, playera: true, casco: true }, g.prendasIncluidas);
+          if (document.getElementById("grupoPrendaCamisa")) document.getElementById("grupoPrendaCamisa").checked = pr.camisa !== false;
+          if (document.getElementById("grupoPrendaBata")) document.getElementById("grupoPrendaBata").checked = pr.bata !== false;
+          if (document.getElementById("grupoPrendaPlayera")) document.getElementById("grupoPrendaPlayera").checked = pr.playera !== false;
+          if (document.getElementById("grupoPrendaCasco")) document.getElementById("grupoPrendaCasco").checked = pr.casco !== false;
+        }
+      }, 40);
+      return r;
+    };
+    window.abrirModalGrupo.__abPrendasWrapped = true;
+  }
+})();
+</script>
+<!-- AB_PRENDAS_GRUPO_RESPETO_END -->
 </body>
 </html>
