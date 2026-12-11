@@ -11062,9 +11062,11 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
     const esDig = mod.startsWith("digital") || mod.includes("solo fotos digitales") || lineaTxt.includes("digital") || lineaTxt.includes("solo fotos digitales");
     const tieneCalenda = !excl.sinCalenda && (mod.includes("calenda") || rg.habilitarCharola !== false || lineaTxt.includes("calenda"));
 
-    // 1. Ocultar bloque de agradecimiento en modalidades digitales
+    const rgGrp = (typeof rg !== "undefined" && rg && typeof rg === "object") ? rg : (((typeof grp !== "undefined" && grp && grp.reglasGrupo) || {}));
+    const ocultarAgradGrupo = esDig || (rgGrp.habilitarAgradecimiento === false);
+    // 1. Ocultar bloque de agradecimiento en modalidades digitales o desmarcado en el grupo
     const pAgradAlu = document.getElementById("panel-agradecimiento-Alumno");
-    ocultarEl(pAgradAlu, esDig);
+    ocultarEl(pAgradAlu, ocultarAgradGrupo);
     modal.querySelectorAll("div").forEach(function (d) {
       if (d === modal || d.contains(modal) || d.children.length > 8) return;
       const t = (d.textContent || "").toLowerCase();
@@ -11076,12 +11078,17 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
       }
     });
 
-    // 2. Ocultar elementos físicos en digital (marco, panorámica, regalía especial física, extras de marco/diploma)
+    const ocultarMarcoGrupo = esDig || (rgGrp.habilitarMarco === false);
+    const ocultarPanGrupo = esDig || (rgGrp.habilitarPanoramica === false);
+    const ocultarEsculturaGrupo = esDig || (rgGrp.habilitarEsculturaPlaca === false);
+    const ocultarExtrasGrupo = esDig || (rgGrp.habilitarExtras === false);
+
+    // 2. Ocultar elementos físicos según modalidad digital o desmarcado en el grupo
     const marcoEl = document.getElementById("fColorMarcoAlumno");
-    if (marcoEl) ocultarEl(marcoEl.closest("div.mb-3") || marcoEl.parentElement, esDig);
+    if (marcoEl) ocultarEl(marcoEl.closest("div.mb-3") || marcoEl.parentElement, ocultarMarcoGrupo);
 
     const panEl = document.getElementById("selectTipoPanoramicaAlumnoModal");
-    if (panEl) ocultarEl(panEl.closest("div.p-2\.5, div.space-y-2, div.mb-3") || panEl.parentElement, esDig);
+    if (panEl) ocultarEl(panEl.closest("div.p-2\.5, div.space-y-2, div.mb-3") || panEl.parentElement, ocultarPanGrupo);
 
     const rgActual = (typeof rg !== "undefined" && rg && typeof rg === "object")
       ? rg
@@ -11091,11 +11098,11 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
     ocultarEl(document.getElementById("wrapperTallaAnilloAlumnoModal"), ocultarRegaliaPorRegla);
     ocultarEl(document.getElementById("wrapperModeloAnilloAlumnoModal"), ocultarRegaliaPorRegla);
     ocultarEl(document.getElementById("contenedorCargoExtraAlumnoModal"), ocultarRegaliaPorRegla);
-    ocultarEl(document.getElementById("wrapperEspecialidadEsculturaAlumnoModal"), esDig);
+    ocultarEl(document.getElementById("wrapperEspecialidadEsculturaAlumnoModal"), ocultarEsculturaGrupo);
 
     modal.querySelectorAll('[id^="chkExtraFoto_"], [id^="chkExtraDiploma_"]').forEach(function (chk) {
       const card = chk.closest("div.p-2, div.rounded-lg, label") || chk;
-      ocultarEl(card, esDig);
+      ocultarEl(card, ocultarExtrasGrupo);
     });
 
     // 3. Prendas incluidas del grupo en panel-prendas-Alumno
