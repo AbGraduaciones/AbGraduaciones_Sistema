@@ -1881,6 +1881,11 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
           opts += "<option value=\"" + lin.replace(/"/g, "&quot;") + "\">" + lin + "</option>";
         });
         selL.innerHTML = opts;
+      if (prefix === "Alumno" && typeof aplicarVisibilidadPaqueteDigitalAlumno === "function") {
+        setTimeout(function () {
+          aplicarVisibilidadPaqueteDigitalAlumno(document.getElementById("inputLineaAlumnoModal")?.value || "");
+        }, 0);
+      }
         if (valPrev && catFiltrado[valPrev]) {
           selL.value = valPrev;
         } else if (selM) {
@@ -4412,6 +4417,19 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
           pAgradAlu.classList.toggle("hidden", esDigital);
           if (esDigital) pAgradAlu.style.setProperty("display", "none", "important");
           else pAgradAlu.style.removeProperty("display");
+        }
+        const pExtrasAlu = document.getElementById("panel-extras-Alumno");
+        if (pExtrasAlu) {
+          pExtrasAlu.classList.toggle("hidden", esDigital);
+          if (esDigital) {
+            pExtrasAlu.style.setProperty("display", "none", "important");
+            const cf = document.getElementById("chkExtraFoto_Alumno");
+            const cd = document.getElementById("chkExtraDiploma_Alumno");
+            if (cf) cf.checked = false;
+            if (cd) cd.checked = false;
+          } else {
+            pExtrasAlu.style.removeProperty("display");
+          }
         }
 
         const selMarco = document.getElementById("fColorMarcoAlumno");
@@ -11089,7 +11107,24 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
     const ocultarAgradGrupo = esDig || (rgGrp.habilitarAgradecimiento === false);
     // 1. Ocultar bloque de agradecimiento en modalidades digitales o desmarcado en el grupo
     const pAgradAlu = document.getElementById("panel-agradecimiento-Alumno");
-    ocultarEl(pAgradAlu, ocultarAgradGrupo);
+    if (pAgradAlu) {
+      ocultarEl(pAgradAlu, ocultarAgradGrupo);
+      if (ocultarAgradGrupo) pAgradAlu.style.setProperty("display", "none", "important");
+      else pAgradAlu.style.removeProperty("display");
+    }
+    const pExtrasAluLow = document.getElementById("panel-extras-Alumno");
+    if (pExtrasAluLow) {
+      ocultarEl(pExtrasAluLow, ocultarExtrasGrupo);
+      if (ocultarExtrasGrupo) {
+        pExtrasAluLow.style.setProperty("display", "none", "important");
+        const cfL = document.getElementById("chkExtraFoto_Alumno");
+        const cdL = document.getElementById("chkExtraDiploma_Alumno");
+        if (cfL) cfL.checked = false;
+        if (cdL) cdL.checked = false;
+      } else {
+        pExtrasAluLow.style.removeProperty("display");
+      }
+    }
     modal.querySelectorAll("div").forEach(function (d) {
       if (d === modal || d.contains(modal) || d.children.length > 8) return;
       const t = (d.textContent || "").toLowerCase();
