@@ -11131,10 +11131,15 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
     const lineaTxt = String((selLinea && selLinea.value) || "").toLowerCase();
     const selModelo = document.getElementById("inputModeloAlumnoModal");
     const modeloTxt = String((selModelo && selModelo.value) || "").toLowerCase();
+    const normTxt = (v) => String(v || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
     const modsDig8 = ["digital", "digital_calenda", "digital_after", "digital_cena", "digital_calenda_after", "digital_calenda_cena", "digital_after_cena", "digital_calenda_after_cena"];
     const selModAlu = document.getElementById("selectModalidadAlumnoModal") || document.getElementById("fModalidadAlumno") || document.querySelector("[id*=\"Modalidad\"][id*=\"Alumno\"]");
-    const modSelTxt = String((selModAlu && (selModAlu.value || (selModAlu.options && selModAlu.options[selModAlu.selectedIndex] && selModAlu.options[selModAlu.selectedIndex].textContent))) || "").toLowerCase().trim();
-    const esDig = modsDig8.includes(mod) || modsDig8.includes(modSelTxt) || mod.includes("digital") || mod.includes("solo fotos digitales") || modSelTxt.includes("digital") || lineaTxt.includes("digital") || lineaTxt.includes("solo fotos digitales") || modeloTxt.includes("digital");
+    const modSelRaw = selModAlu ? (selModAlu.value || (selModAlu.options && selModAlu.options[selModAlu.selectedIndex] && selModAlu.options[selModAlu.selectedIndex].textContent) || "") : "";
+    const nMod = normTxt(mod);
+    const nModSel = normTxt(modSelRaw);
+    const nLinea = normTxt(lineaTxt);
+    const nModelo = normTxt(modeloTxt);
+    const esDig = modsDig8.includes(nMod) || modsDig8.includes(nModSel) || nMod.startsWith("digital") || nModSel.startsWith("digital") || nMod.includes("solo_fotos_digitales") || nModSel.includes("solo_fotos_digitales") || nLinea.includes("digital") || nModelo.includes("digital");
     const tieneCalenda = !excl.sinCalenda && (mod.includes("calenda") || rg.habilitarCharola !== false || lineaTxt.includes("calenda"));
 
     const rgGrp = (typeof rg !== "undefined" && rg && typeof rg === "object") ? rg : (((typeof grp !== "undefined" && grp && grp.reglasGrupo) || {}));
