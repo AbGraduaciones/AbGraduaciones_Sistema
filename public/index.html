@@ -4352,7 +4352,24 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
 
         const esDigitalCalenda = txt.includes("solo fotos digitales calenda") || (txt.includes("digital") && txt.includes("calenda"));
         const esDigitalPuro = !esDigitalCalenda && (txt.includes("solo fotos digitales") || txt === "digital");
-        const esDigital = esDigitalPuro || esDigitalCalenda;
+        let esModDigitalGrupo = false;
+        try {
+          const selGrpAl = document.getElementById("fAlumnoGrupo");
+          const gVal = String((selGrpAl && selGrpAl.value) || "").trim();
+          const listaG = (typeof grupos !== "undefined" && Array.isArray(grupos)) ? grupos : (Array.isArray(window.grupos) ? window.grupos : []);
+          const gObj = listaG.find(g => String(g._id || g.id || "").trim() === gVal || String(g.nombre || "").trim().toLowerCase() === gVal.toLowerCase());
+          const modG = String((gObj && gObj.reglasGrupo && gObj.reglasGrupo.modalidad) || "").toLowerCase().trim();
+          const modsDigitales8 = ["digital", "digital_calenda", "digital_after", "digital_cena", "digital_calenda_after", "digital_calenda_cena", "digital_after_cena", "digital_calenda_after_cena"];
+          esModDigitalGrupo = modsDigitales8.includes(modG) || modG.startsWith("digital");
+        } catch (e) {}
+        const esDigital = esDigitalPuro || esDigitalCalenda || esModDigitalGrupo;
+
+        const pAgradAlu = document.getElementById("panel-agradecimiento-Alumno");
+        if (pAgradAlu) {
+          pAgradAlu.classList.toggle("hidden", esDigital);
+          if (esDigital) pAgradAlu.style.setProperty("display", "none", "important");
+          else pAgradAlu.style.removeProperty("display");
+        }
 
         const selMarco = document.getElementById("fColorMarcoAlumno");
         const contMarco = selMarco ? (selMarco.closest("div.mb-3") || selMarco.parentElement) : null;
@@ -12063,5 +12080,92 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
 })();
 </script>
 <!-- AB_REGLAS_ALUMNO_PDF_END -->
+
+<!-- AB_PASO1_DIGITAL_SIN_AGRADECIMIENTO_START -->
+<script>
+(function () {
+  if (window.__abPaso1DigitalSinAgradReady) return;
+  window.__abPaso1DigitalSinAgradReady = true;
+
+  var MODS_DIGITALES = [
+    "digital",
+    "digital_calenda",
+    "digital_after",
+    "digital_cena",
+    "digital_calenda_after",
+    "digital_calenda_cena",
+    "digital_after_cena",
+    "digital_calenda_after_cena"
+  ];
+
+  function esGrupoDigital(grupoId) {
+    var lista = (typeof grupos !== "undefined" && Array.isArray(grupos))
+      ? grupos
+      : (Array.isArray(window.grupos) ? window.grupos : []);
+    var v = String(grupoId || "").trim();
+    if (!v) return false;
+    var grp = lista.find(function (g) {
+      return String(g._id || g.id || "").trim() === v ||
+        String(g.nombre || "").trim().toLowerCase() === v.toLowerCase();
+    });
+    if (!grp) return false;
+    var mod = String((grp.reglasGrupo && grp.reglasGrupo.modalidad) || "").toLowerCase().trim();
+    return MODS_DIGITALES.indexOf(mod) !== -1 || mod.indexOf("digital") === 0;
+  }
+
+  function aplicarOcultarAgradecimientoEnModalAlumno() {
+    var modal = document.getElementById("modalAlumno");
+    if (!modal || modal.classList.contains("hidden")) return;
+    var selGrp = document.getElementById("fAlumnoGrupo");
+    var ocultar = esGrupoDigital(selGrp ? selGrp.value : "");
+
+    var panelAgrad = document.getElementById("panel-agradecimiento-Alumno");
+    if (panelAgrad) {
+      if (ocultar) {
+        panelAgrad.classList.add("hidden");
+        panelAgrad.style.setProperty("display", "none", "important");
+      } else {
+        panelAgrad.classList.remove("hidden");
+        panelAgrad.style.removeProperty("display");
+      }
+    }
+
+    // Limpiar valores de agradecimiento si el grupo es digital
+    if (ocultar) {
+      var selModAgr = document.getElementById("selModeloAgrad_Alumno");
+      var txtDirAgr = document.getElementById("txtDirigidoAgrad_Alumno");
+      var chkExAgr = document.getElementById("chkExtraFoto_Alumno");
+      if (selModAgr) selModAgr.value = "";
+      if (txtDirAgr) txtDirAgr.value = "";
+      if (chkExAgr && chkExAgr.checked) chkExAgr.checked = false;
+    }
+  }
+
+  // En el modal de Grupo: al elegir cualquiera de las 8 modalidades digitales, desmarcar Agradecimiento
+  document.addEventListener("change", function (ev) {
+    if (!ev || !ev.target) return;
+    if (ev.target.id === "grupoReglaModalidad") {
+      var valMod = String(ev.target.value || "").toLowerCase().trim();
+      var esDig = MODS_DIGITALES.indexOf(valMod) !== -1 || valMod.indexOf("digital") === 0;
+      var chkAgr = document.getElementById("grupoRegAgradecimiento");
+      if (chkAgr && esDig) chkAgr.checked = false;
+    }
+    if (ev.target.id === "fAlumnoGrupo" || ev.target.id === "inputLineaAlumnoModal" || ev.target.id === "inputModeloAlumnoModal") {
+      aplicarOcultarAgradecimientoEnModalAlumno();
+      setTimeout(aplicarOcultarAgradecimientoEnModalAlumno, 50);
+    }
+  }, true);
+
+  // Observar apertura o reconstrucción de #modalAlumno
+  var obsModal = new MutationObserver(function () {
+    var m = document.getElementById("modalAlumno");
+    if (m && !m.classList.contains("hidden")) {
+      aplicarOcultarAgradecimientoEnModalAlumno();
+    }
+  });
+  obsModal.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "style"] });
+})();
+</script>
+<!-- AB_PASO1_DIGITAL_SIN_AGRADECIMIENTO_END -->
 </body>
 </html>
