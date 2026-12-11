@@ -947,7 +947,7 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
   </div>
 
   <!-- MODAL AGREGAR / EDITAR SALDO O ALUMNO -->
-  <div id="modalFormulario" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-start justify-center hidden z-50 overflow-y-auto px-4 py-8">
+  <div id="modalFormulario" class="fixed inset-0 bg-slate-900/65 flex items-start justify-center hidden z-50 overflow-y-auto px-4 py-8">
     <div class="bg-white p-6 sm:p-8 pb-10 rounded-2xl w-full max-w-2xl border border-slate-100 shadow-2xl my-0">
       <h3 id="modalTitulo" class="text-2xl font-bold mb-4 text-slate-900">Agregar Nuevo</h3>
       
@@ -3978,7 +3978,7 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
       document.getElementById('modalTitulo').innerText = vistaActual === 'saldos' ? "Nuevo Saldo" : "Nuevo Alumno";
       document.getElementById('alertaError').classList.add('hidden');
       construirCamposFormulario();
-      document.getElementById('modalFormulario').classList.remove('hidden');
+      const _mf = document.getElementById('modalFormulario'); _mf.classList.remove('hidden'); _mf.scrollTop = 0;
     }
 
     function cerrarModal() {
@@ -5372,7 +5372,7 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
         construirCamposFormulario(item);
       }
 
-      document.getElementById('modalFormulario').classList.remove('hidden');
+      const _mf = document.getElementById('modalFormulario'); _mf.classList.remove('hidden'); _mf.scrollTop = 0;
     }
 
     async function eliminarRegistroPorId(identificador) {
@@ -10689,8 +10689,18 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
       });
     }
 
-    var obsModales = new MutationObserver(function () {
-      aplicarReglasVisualesModales();
+    var _enAplicarReglasModales = false;
+    var obsModales = new MutationObserver(function (mutations) {
+      if (_enAplicarReglasModales) return;
+      var mForm = document.getElementById("modalFormulario");
+      if (mForm && !mForm.classList.contains("hidden")) {
+        var soloDentroForm = mutations.every(function (m) {
+          return m.target && mForm.contains(m.target);
+        });
+        if (soloDentroForm) return;
+      }
+      _enAplicarReglasModales = true;
+      try { aplicarReglasVisualesModales(); } finally { _enAplicarReglasModales = false; }
     });
     obsModales.observe(document.body, { childList: true, subtree: true });
 
