@@ -11227,21 +11227,37 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
     }
   };
 
-  const obs = new MutationObserver(function () {
-    const m = document.getElementById("modalAlumno");
-    if (m && !m.classList.contains("hidden")) {
-      void 0;
+  function runEnforce() {
+    if (typeof window.__abEnforcarModalAlumno === "function") {
+      window.__abEnforcarModalAlumno();
     }
-  });
-  obs.observe(document.body, { childList: true, subtree: true });
+  }
 
   document.addEventListener("change", function (ev) {
+    if (!ev || !ev.target || !ev.target.id) return;
+    const ids = [
+      "fAlumnoGrupo",
+      "inputLineaAlumnoModal",
+      "inputModeloAlumnoModal",
+      "selectEleccionAlumnoModal",
+      "chkExtraAnilloDig_Alumno",
+      "chkExtraPersDig_Alumno",
+      "chkCamisa_Alumno",
+      "chkBata_Alumno",
+      "chkPlayera_Alumno",
+      "chkCasco_Alumno",
+      "chkCharolaCalenda_Alumno",
+      "selCambioPrendaCharola_Alumno"
+    ];
+    if (ids.includes(ev.target.id)) {
+      setTimeout(runEnforce, 30);
+    }
+  }, true);
+
+  document.addEventListener("click", function (ev) {
     if (!ev || !ev.target) return;
-    if (["fAlumnoGrupo", "inputLineaAlumnoModal", "inputModeloAlumnoModal", "chkExtraAnilloDig_Alumno", "chkExtraPersDig_Alumno", "chkCamisa_Alumno", "chkBata_Alumno", "chkPlayera_Alumno", "chkCasco_Alumno", "chkCharolaCalenda_Alumno", "selCambioPrendaCharola_Alumno"].includes(ev.target.id)) {
-      if (typeof window.abSincronizarExtrasYPreciosAlumno === "function") {
-        void 0;
-      }
-      void 0;
+    if (ev.target.closest("#modalAlumno") || ev.target.closest("button")) {
+      setTimeout(runEnforce, 80);
     }
   }, true);
 })();
