@@ -4983,16 +4983,10 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
           const alumnoNorm = normalizarTextoComparacion(alumnoInput);
           const alumnoObj = alumnos.find(a => normalizarTextoComparacion(a.nombre) === alumnoNorm);
           
-          if (!alumnoInput) {
-            alertaError.innerText = 'Selecciona o escribe el nombre del alumno antes de guardar.';
-            alertaError.classList.remove('hidden');
-            if (btnGuardar) btnGuardar.disabled = false;
-            return;
-          }
           if (!alumnoObj) {
             alertaError.innerText = `El alumno "${alumnoInput}" no está registrado. Primero debes agregarlo en la sección "Alumnos".`;
             alertaError.classList.remove('hidden');
-            if (btnGuardar) btnGuardar.disabled = false;
+            btnGuardar.disabled = false;
             return;
           }
 
@@ -11271,25 +11265,10 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
     if (lblPe) lblPe.textContent = "$" + pPers.toLocaleString("es-MX");
 
     const anilloHabilitadoGrupo = rg.habilitarAnilloPersonalizador !== false;
-    let pDigReg = document.getElementById("panel-extras-digital-regalia-Alumno");
-    if (!pDigReg && esDig && anilloHabilitadoGrupo) {
-      const ancla = document.getElementById("panel-agradecimiento-Alumno") || document.getElementById("panel-extras-Alumno") || document.getElementById("resumen-cobro-Alumno") || modal.querySelector("form") || modal;
-      if (ancla && ancla.parentNode) {
-        pDigReg = document.createElement("div");
-        pDigReg.id = "panel-extras-digital-regalia-Alumno";
-        pDigReg.className = "p-3 bg-amber-50/80 border border-amber-200 rounded-xl space-y-2";
-        pDigReg.innerHTML = '<div class="text-[11px] font-extrabold uppercase tracking-wider text-amber-900">💍 Regalía Digital Habilitada (Anillo / Personalizador)</div>' +
-          '<div class="flex flex-wrap gap-3 text-xs font-semibold text-slate-800">' +
-          '<label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="chkExtraAnilloDig_Alumno" class="w-4 h-4 accent-amber-600"><span>Anillo <span id="txtMontoExtraAnillo_Alumno">$' + pAnillo.toLocaleString("es-MX") + '</span></span></label>' +
-          '<label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="chkExtraPersDig_Alumno" class="w-4 h-4 accent-amber-600"><span>Personalizador <span id="txtMontoExtraPers_Alumno">$' + pPers.toLocaleString("es-MX") + '</span></span></label>' +
-          '</div>';
-        ancla.parentNode.insertBefore(pDigReg, ancla);
-      }
-    }
+    const pDigReg = document.getElementById("panel-extras-digital-regalia-Alumno");
     if (pDigReg) {
-      const mostrarExtraDigital = Boolean(esDig && anilloHabilitadoGrupo);
+      const mostrarExtraDigital = esDig && anilloHabilitadoGrupo && (rawAnillo > 0 || rawPers > 0 || baseDefault > 0);
       ocultarEl(pDigReg, !mostrarExtraDigital);
-      if (mostrarExtraDigital) pDigReg.style.setProperty("display", "block", "important");
       if (!mostrarExtraDigital) {
         const chkA = document.getElementById("chkExtraAnilloDig_Alumno");
         const chkP = document.getElementById("chkExtraPersDig_Alumno");
