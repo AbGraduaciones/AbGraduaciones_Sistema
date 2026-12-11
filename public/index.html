@@ -11172,35 +11172,6 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
 
 
 
-<script>
-(function () {
-  if (window.__abOcultarRegaliaMoradaReady) return;
-  window.__abOcultarRegaliaMoradaReady = true;
 
-  function sincronizarRegaliaMorada() {
-    var m = document.getElementById("modalAlumno");
-    if (!m || m.classList.contains("hidden")) return;
-    if (typeof actualizarModelosAlumnoModal === "function") {
-      var selMod = document.getElementById("inputModeloAlumnoModal");
-      var inpMonto = document.getElementById("fAlumnoMonto") || document.getElementById("inputMontoAlumnoModal");
-      var modPrev = selMod ? selMod.value : "";
-      var montoPrev = inpMonto ? inpMonto.value : "";
-      actualizarModelosAlumnoModal();
-      if (selMod && modPrev) selMod.value = modPrev;
-      if (inpMonto && montoPrev) inpMonto.value = montoPrev;
-    }
-  }
-
-  document.addEventListener("change", function (ev) {
-    if (ev && ev.target && ev.target.id === "fAlumnoGrupo") {
-      setTimeout(sincronizarRegaliaMorada, 20);
-    }
-  }, true);
-
-  document.addEventListener("click", function () {
-    setTimeout(sincronizarRegaliaMorada, 40);
-  }, true);
-})();
-</script>
 </body>
 </html>
