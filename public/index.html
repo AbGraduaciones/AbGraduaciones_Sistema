@@ -8648,7 +8648,27 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
         '      </div>',
         '    </div>',
         '  </div>',
-        '  <div id="panel-agradecimiento-' + prefix + '" class="p-3 bg-indigo-50/60 border border-indigo-200 rounded-xl space-y-2">',
+      ...(function () {
+        var __esDigMod = false;
+        var __habAgrad = true;
+        var __habExtras = true;
+        try {
+          var __selGrp = document.getElementById("fAlumnoGrupo") || document.getElementById("fSaldoGrupo");
+          var __gVal = String((__selGrp && __selGrp.value) || "").trim();
+          var __listaG = (typeof grupos !== "undefined" && Array.isArray(grupos)) ? grupos : (Array.isArray(window.grupos) ? window.grupos : []);
+          var __gObj = __listaG.find(function (g) {
+            return String(g._id || g.id || "").trim() === __gVal || String(g.nombre || "").trim().toLowerCase() === __gVal.toLowerCase();
+          });
+          var __rg = (__gObj && __gObj.reglasGrupo) ? __gObj.reglasGrupo : {};
+          var __mod = String(__rg.modalidad || "").toLowerCase().trim();
+          var __lin = String((document.getElementById("inputLineaAlumnoModal") && document.getElementById("inputLineaAlumnoModal").value) || "").toLowerCase().trim();
+          __esDigMod = __mod.startsWith("digital") || __lin.includes("solo fotos digitales") || (__lin.includes("digital") && __lin.includes("calenda"));
+          if (typeof __rg.habilitarAgradecimiento === "boolean") __habAgrad = __rg.habilitarAgradecimiento;
+          if (typeof __rg.habilitarExtras === "boolean") __habExtras = __rg.habilitarExtras;
+        } catch (e) {}
+        var out = [];
+        if (!__esDigMod && __habAgrad) {
+          out.push(        '  <div id="panel-agradecimiento-' + prefix + '" class="p-3 bg-indigo-50/60 border border-indigo-200 rounded-xl space-y-2">',
         '    <div class="flex items-center justify-between flex-wrap gap-1">',
         '      <span class="text-[11px] font-extrabold uppercase tracking-wider text-indigo-900">🙏 Agradecimiento Incluido en Paquete</span>',
         '      <span class="text-[10px] font-semibold text-indigo-700">Aplica en todos los paquetes</span>',
@@ -8668,8 +8688,10 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
         '    <div id="wrapCustomAgrad_' + prefix + '" class="hidden">',
         '      <input type="text" id="txtCustomAgrad_' + prefix + '" placeholder="Especifica el texto o diseño personalizado..." class="w-full p-1.5 bg-white border border-indigo-300 rounded text-xs font-semibold text-slate-800" />',
         '    </div>',
-        '  </div>',
-        '  <div id="panel-extras-' + prefix + '" class="p-3 bg-emerald-50/70 border border-emerald-200 rounded-xl space-y-2">',
+        '  </div>',);
+        }
+        if (!__esDigMod && __habExtras) {
+          out.push(        '  <div id="panel-extras-' + prefix + '" class="p-3 bg-emerald-50/70 border border-emerald-200 rounded-xl space-y-2">',
         '    <div class="flex items-center justify-between flex-wrap gap-1">',
         '      <span class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-900">➕ EXTRAS ADICIONALES</span>',
         '      <span class="text-[10px] font-semibold text-emerald-700">Suma +1 diploma c/u al proveedor de marcos</span>',
@@ -8719,7 +8741,10 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
         '        </div>',
 '      </div>',
         '    </div>',
-        '  </div>',
+        '  </div>',);
+        }
+        return out;
+      })(),
         '  <div id="resumen-cobro-' + prefix + '" class="p-3.5 bg-gradient-to-br from-slate-900 to-slate-800 text-white rounded-xl border border-slate-700 shadow-sm space-y-1.5 text-xs">',
         '    <div class="flex items-center justify-between border-b border-slate-700 pb-1.5">',
         '      <span class="font-extrabold uppercase tracking-wider text-amber-300">🧾 Desglose de Cobro y Saldo</span>',
