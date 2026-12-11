@@ -2026,7 +2026,12 @@ app.put('/api/mi-perfil/password', requireAuth, async (req, res) => {
 app.get('/api/grupos', requireAuth, async (req, res) => {
   try {
     if (mongoose.connection.readyState === 1) {
-      const grupos = await Grupo.find({ activo: true }).sort({ createdAt: 1 }).lean();
+      const gruposRaw = await Grupo.find({ activo: true }).sort({ createdAt: 1 }).lean();
+      const grupos = gruposRaw.map(g => Object.assign({}, g, {
+        id: String(g._id),
+        prendasIncluidas: normalizarPrendasIncluidas(g.prendasIncluidas),
+        reglasGrupo: normalizarReglasGrupo(g.reglasGrupo)
+      }));
       res.json({ ok: true, grupos });
     } else {
       res.json({ ok: true, grupos: global.datosCompartidos.grupos || [] });
@@ -2062,7 +2067,12 @@ app.post('/api/grupos', requireAuth, async (req, res) => {
       });
       await nuevoGrupo.save();
       await sincronizarMemoriaDesdeBD();
-      res.json({ ok: true, grupo: nuevoGrupo });
+      const gObjResp = Object.assign({}, nuevoGrupo.toObject ? nuevoGrupo.toObject() : nuevoGrupo, {
+        id: String(nuevoGrupo._id),
+        prendasIncluidas: prendasNorm,
+        reglasGrupo: reglasNorm
+      });
+      res.json({ ok: true, grupo: gObjResp });
     } else {
       const gLocal = {
         _id: 'GRP-' + Date.now(),
@@ -2144,7 +2154,12 @@ app.put('/api/grupos/:id', requireAuth, async (req, res) => {
       if (!g) return res.status(404).json({ ok: false, error: 'Grupo no encontrado' });
 
       await sincronizarMemoriaDesdeBD();
-      res.json({ ok: true, grupo: g });
+      const gPutResp = Object.assign({}, g, {
+        id: String(g._id),
+        prendasIncluidas: normalizarPrendasIncluidas(g.prendasIncluidas),
+        reglasGrupo: normalizarReglasGrupo(g.reglasGrupo)
+      });
+      res.json({ ok: true, grupo: gPutResp });
     } else {
       const idx = global.datosCompartidos.grupos.findIndex(gr => String(gr._id || gr.id) === String(id));
       if (idx !== -1) {
