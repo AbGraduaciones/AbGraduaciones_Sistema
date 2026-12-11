@@ -11289,8 +11289,16 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
   };
 
   function runEnforce() {
-    if (typeof window.__abEnforcarModalAlumno === "function") {
-      window.__abEnforcarModalAlumno();
+    if (typeof window.__abEnforcarModalAlumno !== "function") return;
+    var mf = document.getElementById("modalFormulario");
+    var prevScroll = (mf && !mf.classList.contains("hidden")) ? mf.scrollTop : null;
+    window.__abEnforcarModalAlumno();
+    if (prevScroll !== null && mf) {
+      requestAnimationFrame(function () {
+        if (!mf.classList.contains("hidden") && Math.abs(mf.scrollTop - prevScroll) > 2) {
+          mf.scrollTop = prevScroll;
+        }
+      });
     }
   }
 
@@ -11315,12 +11323,6 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
     }
   }, true);
 
-  document.addEventListener("click", function (ev) {
-    if (!ev || !ev.target) return;
-    if (ev.target.closest("#modalAlumno") || ev.target.closest("button")) {
-      setTimeout(runEnforce, 80);
-    }
-  }, true);
 })();
 </script>
 
