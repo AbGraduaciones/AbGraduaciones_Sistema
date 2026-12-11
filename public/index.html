@@ -12215,5 +12215,182 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
 })();
 </script>
 <!-- AB_REGALIA_ESPECIAL_ANILLO_END -->
+
+<!-- AB_REGALIA_Y_PRENDAS_MODAL_START -->
+<script>
+(function () {
+  if (window.__abRegaliaYPrendasModalReady) return;
+  window.__abRegaliaYPrendasModalReady = true;
+
+  var MODS_DIGITALES = [
+    "digital",
+    "digital_calenda",
+    "digital_after",
+    "digital_cena",
+    "digital_calenda_after",
+    "digital_calenda_cena",
+    "digital_after_cena",
+    "digital_calenda_after_cena"
+  ];
+
+  function ocultarEstricto(el, ocultar) {
+    if (!el) return;
+    if (ocultar) {
+      el.classList.add("hidden");
+      el.style.setProperty("display", "none", "important");
+    } else {
+      el.classList.remove("hidden");
+      el.style.removeProperty("display");
+    }
+  }
+
+  function obtenerGrupoActual() {
+    var selGrp = document.getElementById("fAlumnoGrupo");
+    var v = String((selGrp && selGrp.value) || "").trim();
+    if (!v) return null;
+    var lista = (typeof grupos !== "undefined" && Array.isArray(grupos))
+      ? grupos
+      : (Array.isArray(window.grupos) ? window.grupos : []);
+    return lista.find(function (g) {
+      return String(g._id || g.id || "").trim() === v ||
+        String(g.nombre || "").trim().toLowerCase() === v.toLowerCase();
+    }) || null;
+  }
+
+  function sincronizarRegaliaYPrendas() {
+    var modal = document.getElementById("modalAlumno");
+    if (!modal || modal.classList.contains("hidden")) return;
+
+    var grp = obtenerGrupoActual();
+    if (!grp) return;
+
+    var rg = (grp.reglasGrupo && typeof grp.reglasGrupo === "object") ? grp.reglasGrupo : {};
+    var excl = (grp.exclusiones && typeof grp.exclusiones === "object") ? grp.exclusiones : {};
+    var prendas = (grp.prendasIncluidas && typeof grp.prendasIncluidas === "object")
+      ? grp.prendasIncluidas
+      : { camisa: true, bata: true, playera: true, casco: true };
+
+    var mod = String(rg.modalidad || "estandar").toLowerCase().trim();
+    var esDigital = MODS_DIGITALES.indexOf(mod) !== -1 || mod.indexOf("digital") === 0;
+    var permitirRegalia = !esDigital && rg.habilitarAnilloPersonalizador !== false;
+
+    // 1. Regalía Especial y campos asociados (Cargo 2da regalía, Talla anillo, Modelo anillo)
+    var contReg = document.getElementById("contenedorRegaliaAlumnoModal");
+    ocultarEstricto(contReg, !permitirRegalia);
+    ocultarEstricto(document.getElementById("wrapperTallaAnilloAlumnoModal"), !permitirRegalia);
+    ocultarEstricto(document.getElementById("wrapperModeloAnilloAlumnoModal"), !permitirRegalia);
+    ocultarEstricto(document.getElementById("contenedorCargoExtraAlumnoModal"), !permitirRegalia);
+
+    modal.querySelectorAll("div, label").forEach(function (el) {
+      if (!el || el === modal || el.contains(modal)) return;
+      var txt = (el.textContent || "").toLowerCase();
+      if (
+        txt.indexOf("regalía especial") !== -1 ||
+        txt.indexOf("regalia especial") !== -1 ||
+        txt.indexOf("cargo 2da regalía") !== -1 ||
+        txt.indexOf("cargo 2da regalia") !== -1 ||
+        txt.indexOf("talla anillo") !== -1 ||
+        txt.indexOf("modelo de anillo") !== -1
+      ) {
+        var box = el.closest("#contenedorRegaliaAlumnoModal, #wrapperTallaAnilloAlumnoModal, #wrapperModeloAnilloAlumnoModal, #contenedorCargoExtraAlumnoModal, div.p-2\.5, div.p-2, div.rounded-xl, div.rounded-lg") || el;
+        if (box && box !== modal && !box.contains(modal) && !permitirRegalia) {
+          ocultarEstricto(box, true);
+        }
+      }
+    });
+
+    if (!permitirRegalia) {
+      var sEsp = document.getElementById("selectEleccionEspecialAlumnoModal");
+      var sTal = document.getElementById("selectTallaAnilloAlumnoModal");
+      var iMod = document.getElementById("inputModeloAnilloAlumnoModal");
+      if (sEsp) sEsp.value = "";
+      if (sTal) sTal.value = "";
+      if (iMod) iMod.value = "";
+    }
+
+    // 2. Prendas incluidas del grupo (Camisa, Bata, Playera, Casco)
+    var pPrendas = document.getElementById("panel-prendas-Alumno");
+    if (pPrendas) {
+      var mapaPrendas = [
+        { k: "camisa", id: "chkCamisa_Alumno", labelTxt: "camisa" },
+        { k: "bata", id: "chkBata_Alumno", labelTxt: "bata" },
+        { k: "playera", id: "chkPlayera_Alumno", labelTxt: "playera" },
+        { k: "casco", id: "chkCasco_Alumno", labelTxt: "casco" }
+      ];
+      var algunaActiva = mapaPrendas.some(function (m) { return prendas[m.k] !== false; });
+      ocultarEstricto(pPrendas, !algunaActiva);
+
+      mapaPrendas.forEach(function (m) {
+        var activa = prendas[m.k] !== false;
+        var chk = document.getElementById(m.id);
+        if (chk) {
+          var card = chk.closest("div.p-2, div.p-2\.5, div.rounded-lg, div.rounded-xl, label") || chk.parentElement;
+          ocultarEstricto(card, !activa);
+          if (!activa) chk.checked = false;
+        }
+        pPrendas.querySelectorAll("div, label").forEach(function (item) {
+          if (!item || item === pPrendas || item.children.length > 4) return;
+          var tItem = (item.textContent || "").trim().toLowerCase();
+          if (tItem === m.labelTxt || tItem.indexOf(m.labelTxt + " talla") !== -1 || tItem.indexOf("talla " + m.labelTxt) !== -1) {
+            ocultarEstricto(item, !activa);
+          }
+        });
+      });
+    }
+
+    // 3. Calenda / Charola de cerveza
+    var verCal = !excl.sinCalenda && (esDigital ? (mod.indexOf("calenda") !== -1 || Boolean(rg.habilitarCharola)) : (rg.habilitarCharola !== false));
+    ocultarEstricto(document.getElementById("wrapperObsequioCalendaAlumnoModal"), !verCal);
+    ocultarEstricto(document.getElementById("panel-calenda-intercambio-Alumno"), !verCal);
+  }
+
+  window.__abSincronizarRegaliaYPrendas = sincronizarRegaliaYPrendas;
+
+  var origCambiarOpc = window.cambiarOpcionesEntregaAlumno;
+  if (typeof origCambiarOpc === "function" && !origCambiarOpc.__abRegPrendasWrap) {
+    window.cambiarOpcionesEntregaAlumno = function () {
+      var res = origCambiarOpc.apply(this, arguments);
+      sincronizarRegaliaYPrendas();
+      return res;
+    };
+    window.cambiarOpcionesEntregaAlumno.__abRegPrendasWrap = true;
+  }
+
+  var busy = false;
+  var timer = null;
+  function runSafe() {
+    if (busy) return;
+    busy = true;
+    try {
+      sincronizarRegaliaYPrendas();
+    } finally {
+      setTimeout(function () { busy = false; }, 100);
+    }
+  }
+
+  var mo = new MutationObserver(function (muts) {
+    if (busy) return;
+    var m = document.getElementById("modalAlumno");
+    if (!m || m.classList.contains("hidden")) return;
+    var soloEstilo = muts.every(function (mu) {
+      return mu.type === "attributes" && (mu.attributeName === "style" || mu.attributeName === "class");
+    });
+    if (!soloEstilo) {
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(runSafe, 60);
+    }
+  });
+  mo.observe(document.body, { childList: true, subtree: true });
+
+  document.addEventListener("change", function (ev) {
+    if (!ev || !ev.target) return;
+    var id = ev.target.id || "";
+    if (id === "fAlumnoGrupo" || id === "inputLineaAlumnoModal" || id === "inputModeloAlumnoModal") {
+      setTimeout(runSafe, 50);
+    }
+  }, true);
+})();
+</script>
+<!-- AB_REGALIA_Y_PRENDAS_MODAL_END -->
 </body>
 </html>
