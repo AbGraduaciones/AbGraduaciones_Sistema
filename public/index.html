@@ -1851,9 +1851,15 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
               chkEl.checked = incluida;
               chkEl.disabled = !incluida;
             }
+            if (item.key === "camisa") {
+              const corteEl = document.getElementById("selCorteCamisa_" + p);
+              const camHabilitada = Boolean(incluida && chkEl && chkEl.checked);
+              if (corteEl) corteEl.disabled = !camHabilitada;
+            }
             if (selEl) {
-              selEl.disabled = !incluida;
-              if (!incluida && item.key !== "casco") selEl.value = "";
+              const activaSel = item.key === "camisa" ? Boolean(incluida && chkEl && chkEl.checked) : incluida;
+              selEl.disabled = !activaSel;
+              if (!activaSel && item.key !== "casco") selEl.value = "";
             }
           }
         }
