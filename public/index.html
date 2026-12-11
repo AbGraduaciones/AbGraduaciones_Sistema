@@ -4266,6 +4266,20 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
       if (contCargo) {
         if (eleccion === 'Ambos (Anillo + Personalizador)') {
           contCargo.classList.remove('hidden');
+          try {
+            const idG = String((document.getElementById("fAlumnoGrupo")?.value) || "").trim();
+            const arrG = (typeof grupos !== "undefined" && Array.isArray(grupos)) ? grupos : (Array.isArray(window.grupos) ? window.grupos : []);
+            const gObj = arrG.find(gr => String(gr._id || gr.id || "").trim() === idG || String(gr.nombre || "").trim().toLowerCase() === idG.toLowerCase());
+            const rgG = (gObj && gObj.reglasGrupo) || {};
+            const rAn = Number(rgG.precioExtraAnillo || 0) || 0;
+            const rPe = Number(rgG.precioExtraPersonalizador || 0) || 0;
+            const defVal = (typeof CARGO_EXTRA_AMBAS_REGALIAS_DEFAULT !== "undefined") ? Number(CARGO_EXTRA_AMBAS_REGALIAS_DEFAULT || 500) : 500;
+            const unico = rAn > 0 ? rAn : (rPe > 0 ? rPe : defVal);
+            const inpC = document.getElementById("inputCargoExtraAlumnoModal");
+            if (inpC && !inpC.dataset.manualEdit) {
+              inpC.value = String(unico);
+            }
+          } catch (e) {}
         } else {
           contCargo.classList.add('hidden');
         }
@@ -11059,7 +11073,9 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
     const mod = String(rg.modalidad || "estandar").toLowerCase().trim();
     const selLinea = document.getElementById("inputLineaAlumnoModal");
     const lineaTxt = String((selLinea && selLinea.value) || "").toLowerCase();
-    const esDig = mod.startsWith("digital") || mod.includes("solo fotos digitales") || lineaTxt.includes("digital") || lineaTxt.includes("solo fotos digitales");
+    const selModelo = document.getElementById("inputModeloAlumnoModal");
+    const modeloTxt = String((selModelo && selModelo.value) || "").toLowerCase();
+    const esDig = mod.includes("digital") || mod.includes("solo fotos digitales") || lineaTxt.includes("digital") || lineaTxt.includes("solo fotos digitales") || modeloTxt.includes("digital");
     const tieneCalenda = !excl.sinCalenda && (mod.includes("calenda") || rg.habilitarCharola !== false || lineaTxt.includes("calenda"));
 
     const rgGrp = (typeof rg !== "undefined" && rg && typeof rg === "object") ? rg : (((typeof grp !== "undefined" && grp && grp.reglasGrupo) || {}));
@@ -11141,8 +11157,7 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
 
     const inpCargoExtra = document.getElementById("inputCargoExtraAlumnoModal");
     if (inpCargoExtra && !inpCargoExtra.dataset.manualEdit) {
-      const prevCargo = Number(inpCargoExtra.value || 0) || 0;
-      if (prevCargo !== precioUnicoExtra) {
+      if (String(inpCargoExtra.value) !== String(precioUnicoExtra)) {
         inpCargoExtra.value = String(precioUnicoExtra);
         if (typeof actualizarPrecioAlumnoModal === "function") {
           actualizarPrecioAlumnoModal();
