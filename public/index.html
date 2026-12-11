@@ -11083,10 +11083,14 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
     const panEl = document.getElementById("selectTipoPanoramicaAlumnoModal");
     if (panEl) ocultarEl(panEl.closest("div.p-2\.5, div.space-y-2, div.mb-3") || panEl.parentElement, esDig);
 
-    ocultarEl(document.getElementById("contenedorRegaliaAlumnoModal"), esDig);
-    ocultarEl(document.getElementById("wrapperTallaAnilloAlumnoModal"), esDig);
-    ocultarEl(document.getElementById("wrapperModeloAnilloAlumnoModal"), esDig);
-    ocultarEl(document.getElementById("contenedorCargoExtraAlumnoModal"), esDig);
+    const rgActual = (typeof rg !== "undefined" && rg && typeof rg === "object")
+      ? rg
+      : (((typeof grp !== "undefined" && grp && grp.reglasGrupo) || {}) );
+    const ocultarRegaliaPorRegla = esDig || (rgActual.habilitarAnilloPersonalizador === false);
+    ocultarEl(document.getElementById("contenedorRegaliaAlumnoModal"), ocultarRegaliaPorRegla);
+    ocultarEl(document.getElementById("wrapperTallaAnilloAlumnoModal"), ocultarRegaliaPorRegla);
+    ocultarEl(document.getElementById("wrapperModeloAnilloAlumnoModal"), ocultarRegaliaPorRegla);
+    ocultarEl(document.getElementById("contenedorCargoExtraAlumnoModal"), ocultarRegaliaPorRegla);
     ocultarEl(document.getElementById("wrapperEspecialidadEsculturaAlumnoModal"), esDig);
 
     modal.querySelectorAll('[id^="chkExtraFoto_"], [id^="chkExtraDiploma_"]').forEach(function (chk) {
