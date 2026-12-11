@@ -11826,15 +11826,17 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
 
 
 
+
+
 <!-- AB_REGLAS_ALUMNO_PDF_START -->
 <script>
 (function () {
-  if (window.__abReglasAlumnoPdfReady) return;
-  window.__abReglasAlumnoPdfReady = true;
+  if (window.__abDigitalEstrictoReady) return;
+  window.__abDigitalEstrictoReady = true;
 
-  function setHidden(el, hide) {
+  function ocultarEstricto(el, ocultar) {
     if (!el) return;
-    if (hide) {
+    if (ocultar) {
       el.classList.add("hidden");
       el.style.setProperty("display", "none", "important");
     } else {
@@ -11843,87 +11845,102 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
     }
   }
 
-  function getGrupoActual(gId) {
-    const arr = (typeof grupos !== "undefined" && Array.isArray(grupos))
+  function buscarGrupo(valor) {
+    const lista = (typeof grupos !== "undefined" && Array.isArray(grupos))
       ? grupos
       : (Array.isArray(window.grupos) ? window.grupos : []);
-    const idStr = String(gId || "").trim();
-    if (!idStr) return null;
-    return arr.find(function (g) {
-      return String(g._id || g.id || "").trim() === idStr ||
-        String(g.nombre || "").trim().toLowerCase() === idStr.toLowerCase();
+    const v = String(valor || "").trim();
+    if (!v) return null;
+    return lista.find(function (g) {
+      return String(g._id || g.id || "").trim() === v ||
+        String(g.nombre || "").trim().toLowerCase() === v.toLowerCase();
     }) || null;
   }
 
-  window.__abSincronizarTodoAlumno = function () {
+  window.__abAplicarReglasModalAlumno = function () {
     const modal = document.getElementById("modalAlumno");
     if (!modal || modal.classList.contains("hidden")) return;
 
     const selGrp = document.getElementById("fAlumnoGrupo");
-    const grp = getGrupoActual(selGrp ? selGrp.value : "");
+    const grp = buscarGrupo(selGrp ? selGrp.value : "");
     const rg = (grp && grp.reglasGrupo && typeof grp.reglasGrupo === "object") ? grp.reglasGrupo : {};
     const excl = (grp && grp.exclusiones && typeof grp.exclusiones === "object") ? grp.exclusiones : {};
     const prendas = (grp && grp.prendasIncluidas && typeof grp.prendasIncluidas === "object")
       ? grp.prendasIncluidas
-      : { camisa: true, bata: true, playera: true, casco: true };
+      : { camisa: false, bata: false, playera: false, casco: false };
 
     const mod = String(rg.modalidad || "estandar").toLowerCase().trim();
-    const esDig = mod.startsWith("digital") || mod.includes("solo fotos digitales") || rg.habilitarAgradecimiento === false;
-    const tieneCalenda = !excl.sinCalenda && (mod.includes("calenda") || rg.habilitarCharola !== false);
+    const selLinea = document.getElementById("inputLineaAlumnoModal");
+    const lineaVal = String((selLinea && selLinea.value) || "").toLowerCase();
+    const esDigital = mod.indexOf("digital") === 0 || mod.indexOf("solo fotos digitales") !== -1 || lineaVal.indexOf("digital") !== -1;
+    const tieneCalenda = !excl.sinCalenda && (mod.indexOf("calenda") !== -1 || lineaVal.indexOf("calenda") !== -1 || Boolean(rg.habilitarCharola));
 
-    // Ocultar bloque de Agradecimiento en modalidades digitales
-    setHidden(document.getElementById("panel-agradecimiento-Alumno"), esDig);
-    modal.querySelectorAll("div").forEach(function (d) {
-      if (!d || d === modal || d.contains(modal) || d.children.length > 8) return;
-      const t = (d.textContent || "").toLowerCase();
-      if (t.indexOf("agradecimiento incluido en paquete") !== -1 || t.indexOf("modelo de agradecimiento") !== -1) {
-        const box = d.closest('[id^="panel-agradecimiento-"], div.p-3, div.p-4, div.rounded-xl') || d;
-        if (box && box !== modal && !box.contains(modal)) {
-          setHidden(box, esDig);
+    // 1. En modalidad digital, ocultar completamente Agradecimiento y sus variantes
+    const pAgrad = document.getElementById("panel-agradecimiento-Alumno");
+    ocultarEstricto(pAgrad, esDigital);
+
+    modal.querySelectorAll("div, section, label").forEach(function (el) {
+      if (!el || el === modal || el.contains(modal)) return;
+      if (el.children && el.children.length > 8) return;
+      const txt = (el.textContent || "").toLowerCase();
+      if (
+        txt.indexOf("agradecimiento incluido en paquete") !== -1 ||
+        txt.indexOf("modelo de agradecimiento") !== -1 ||
+        txt.indexOf("foto de agradecimiento") !== -1
+      ) {
+        const cont = el.closest('[id^="panel-agradecimiento-"], div.p-3, div.p-4, div.p-2, div.rounded-xl, div.rounded-lg') || el;
+        if (cont && cont !== modal && !cont.contains(modal)) {
+          ocultarEstricto(cont, esDigital);
         }
       }
     });
 
-    // Ocultar bloques fisicos en digital
+    // 2. En modalidad digital, ocultar marco, panorámica, regalía física y extras físicos
     const marco = document.getElementById("fColorMarcoAlumno");
-    if (marco) setHidden(marco.closest("div.mb-3") || marco.parentElement, esDig);
+    if (marco) ocultarEstricto(marco.closest("div.mb-3, div.mb-2, div.space-y-1, div.space-y-2") || marco.parentElement, esDigital);
 
     const pano = document.getElementById("selectTipoPanoramicaAlumnoModal");
-    if (pano) setHidden(pano.closest("div.p-2\.5, div.space-y-2, div.mb-3") || pano.parentElement, esDig);
+    if (pano) ocultarEstricto(pano.closest("div.p-2\.5, div.space-y-2, div.mb-3") || pano.parentElement, esDigital);
 
-    ["contenedorRegaliaAlumnoModal", "wrapperTallaAnilloAlumnoModal", "wrapperModeloAnilloAlumnoModal", "contenedorCargoExtraAlumnoModal", "wrapperEspecialidadEsculturaAlumnoModal"].forEach(function (id) {
-      setHidden(document.getElementById(id), esDig);
+    [
+      "contenedorRegaliaAlumnoModal",
+      "wrapperTallaAnilloAlumnoModal",
+      "wrapperModeloAnilloAlumnoModal",
+      "contenedorCargoExtraAlumnoModal",
+      "wrapperEspecialidadEsculturaAlumnoModal"
+    ].forEach(function (id) {
+      ocultarEstricto(document.getElementById(id), esDigital);
     });
 
     modal.querySelectorAll('[id^="chkExtraFoto_"], [id^="chkExtraDiploma_"]').forEach(function (chk) {
-      const card = chk.closest("div.p-2, div.rounded-lg, label") || chk;
-      setHidden(card, esDig);
+      const card = chk.closest("div.p-2, div.p-3, div.rounded-lg, div.rounded-xl, label") || chk;
+      ocultarEstricto(card, esDigital);
     });
 
-    // Prendas habilitadas en el grupo
+    // 3. Mostrar solo las prendas configuradas en el grupo
     const pPrendas = document.getElementById("panel-prendas-Alumno");
     if (pPrendas) {
-      const listaPrendas = [
+      const prendasDef = [
         { k: "camisa", id: "chkCamisa_Alumno" },
         { k: "bata", id: "chkBata_Alumno" },
         { k: "playera", id: "chkPlayera_Alumno" },
         { k: "casco", id: "chkCasco_Alumno" }
       ];
-      const hayAlguna = listaPrendas.some(function (it) { return prendas[it.k] !== false; });
-      setHidden(pPrendas, !hayAlguna);
-      listaPrendas.forEach(function (it) {
+      const hayPrendas = prendasDef.some(function (it) { return Boolean(prendas[it.k]); });
+      ocultarEstricto(pPrendas, !hayPrendas);
+      prendasDef.forEach(function (it) {
         const chk = document.getElementById(it.id);
         if (!chk) return;
-        const hab = prendas[it.k] !== false;
+        const activa = Boolean(prendas[it.k]);
         const card = chk.closest("div.p-2, div.rounded-lg") || chk.parentElement;
-        setHidden(card, !hab);
-        if (!hab) chk.checked = false;
+        ocultarEstricto(card, !activa);
+        if (!activa) chk.checked = false;
       });
     }
 
-    // Calenda / intercambio y precios extra de anillo y personalizador
-    setHidden(document.getElementById("wrapperObsequioCalendaAlumnoModal"), !tieneCalenda);
-    setHidden(document.getElementById("panel-calenda-intercambio-Alumno"), !tieneCalenda);
+    // 4. Calenda / intercambio y precios extra de anillo y personalizador
+    ocultarEstricto(document.getElementById("wrapperObsequioCalendaAlumnoModal"), !tieneCalenda);
+    ocultarEstricto(document.getElementById("panel-calenda-intercambio-Alumno"), !tieneCalenda);
 
     const pAnillo = Math.max(0, Number(rg.precioExtraAnillo) || 0);
     const pPers = Math.max(0, Number(rg.precioExtraPersonalizador) || 0);
@@ -11934,68 +11951,72 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
 
     const pDigReg = document.getElementById("panel-extras-digital-regalia-Alumno");
     if (pDigReg) {
-      setHidden(pDigReg, !(esDig || pAnillo > 0 || pPers > 0));
+      ocultarEstricto(pDigReg, !(esDigital || pAnillo > 0 || pPers > 0));
     }
 
     // Calcular extras seleccionados y actualizar monto total
-    const extras = [];
-    let suma = 0;
+    const resumen = [];
+    let extraTotal = 0;
     const chkAn = document.getElementById("chkExtraAnilloDig_Alumno");
     const chkPe = document.getElementById("chkExtraPersDig_Alumno");
     const selCam = document.getElementById("selCambioPrendaCharola_Alumno");
     const chkCh = document.getElementById("chkCharolaCalenda_Alumno");
 
     if (chkAn && chkAn.checked) {
-      suma += pAnillo;
-      extras.push("Extra Anillo ($" + pAnillo.toLocaleString("es-MX") + ")");
+      extraTotal += pAnillo;
+      resumen.push("Extra Anillo ($" + pAnillo.toLocaleString("es-MX") + ")");
     }
     if (chkPe && chkPe.checked) {
-      suma += pPers;
-      extras.push("Extra Personalizador ($" + pPers.toLocaleString("es-MX") + ")");
+      extraTotal += pPers;
+      resumen.push("Extra Personalizador ($" + pPers.toLocaleString("es-MX") + ")");
     }
     if (selCam && selCam.value) {
-      extras.push("Cambio/Intercambio: " + selCam.value);
+      resumen.push("Cambio/Intercambio: " + selCam.value);
     } else if (tieneCalenda && chkCh && chkCh.checked) {
-      extras.push("Charola de cerveza (Calenda)");
+      resumen.push("Charola de cerveza (Calenda)");
     }
     ["Camisa", "Bata", "Playera", "Casco"].forEach(function (pr) {
-      if (prendas[pr.toLowerCase()] !== false) {
+      if (prendas[pr.toLowerCase()]) {
         const c = document.getElementById("chk" + pr + "_Alumno");
-        if (c && c.checked) extras.push("Prenda " + pr);
+        if (c && c.checked) resumen.push("Prenda " + pr);
       }
     });
 
-    window.__abExtrasSeleccionadosAlumno = extras;
+    window.__abExtrasSeleccionadosAlumno = resumen;
     const inpMonto = document.getElementById("inputMontoAlumnoModal") || document.getElementById("fAlumnoMontoTotal");
     if (inpMonto) {
       if (typeof window.__abPrecioBaseAlumno !== "number") {
         window.__abPrecioBaseAlumno = parseFloat(inpMonto.value) || 0;
       }
-      const total = Math.max(0, (window.__abPrecioBaseAlumno || 0) + suma);
-      if (suma > 0 || Number(inpMonto.value) !== total) {
-        inpMonto.value = total;
+      const totalCalc = Math.max(0, (window.__abPrecioBaseAlumno || 0) + extraTotal);
+      if (extraTotal > 0 || Number(inpMonto.value) !== totalCalc) {
+        inpMonto.value = totalCalc;
         if (typeof actualizarDesgloseCobroModal === "function") actualizarDesgloseCobroModal();
       }
     }
   };
 
-  new Function(jsCode);
+  new Function(jsNuevo);
 
-  let timer = null;
-  function agendarSync() {
-    if (timer) clearTimeout(timer);
-    timer = setTimeout(function () {
-      if (typeof window.__abSincronizarTodoAlumno === "function") {
-        window.__abSincronizarTodoAlumno();
+  let tId = null;
+  function disparar() {
+    if (tId) clearTimeout(tId);
+    tId = setTimeout(function () {
+      if (typeof window.__abAplicarReglasModalAlumno === "function") {
+        window.__abAplicarReglasModalAlumno();
       }
-    }, 40);
+    }, 60);
   }
 
-  const obs = new MutationObserver(function () {
+  const mo = new MutationObserver(function (muts) {
     const m = document.getElementById("modalAlumno");
-    if (m && !m.classList.contains("hidden")) agendarSync();
+    if (!m || m.classList.contains("hidden")) return;
+    const esMutPropia = muts.every(function (mu) {
+      return mu.type === "attributes" && (mu.attributeName === "style" || mu.attributeName === "class");
+    });
+    if (!esMutPropia) disparar();
   });
-  obs.observe(document.body, { childList: true, subtree: true });
+  mo.observe(document.body, { childList: true, subtree: true });
 
   document.addEventListener("change", function (ev) {
     if (!ev || !ev.target) return;
@@ -12005,38 +12026,38 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
       if (inpMonto) window.__abPrecioBaseAlumno = parseFloat(inpMonto.value) || 0;
     }
     const m = document.getElementById("modalAlumno");
-    if (m && !m.classList.contains("hidden")) agendarSync();
+    if (m && !m.classList.contains("hidden")) disparar();
   }, true);
 
   const origPdf = window.sincronizarPlantillaReciboPDF;
-  if (typeof origPdf === "function" && !origPdf.__abPdfListo) {
+  if (typeof origPdf === "function" && !origPdf.__abDigitalPdf) {
     window.sincronizarPlantillaReciboPDF = function (ctaParam, raizOpcional) {
       const r = origPdf.apply(this, arguments);
       try {
         const scope = raizOpcional || document;
-        const list = [];
+        const items = [];
         if (ctaParam && typeof ctaParam === "object") {
-          if (ctaParam.extraAnilloDigital) list.push("Extra Anillo Digital");
-          if (ctaParam.extraPersonalizadorDigital) list.push("Extra Personalizador Digital");
-          if (ctaParam.cambioPrendaCharola) list.push("Cambio: " + ctaParam.cambioPrendaCharola);
-          if (ctaParam.charolaCalenda) list.push("Charola Calenda");
-          if (Array.isArray(ctaParam.extrasDigitales)) list.push.apply(list, ctaParam.extrasDigitales);
+          if (ctaParam.extraAnilloDigital) items.push("Extra Anillo Digital");
+          if (ctaParam.extraPersonalizadorDigital) items.push("Extra Personalizador Digital");
+          if (ctaParam.cambioPrendaCharola) items.push("Cambio: " + ctaParam.cambioPrendaCharola);
+          if (ctaParam.charolaCalenda) items.push("Charola Calenda");
+          if (Array.isArray(ctaParam.extrasDigitales)) items.push.apply(list, ctaParam.extrasDigitales);
         }
         if (Array.isArray(window.__abExtrasSeleccionadosAlumno)) {
-          list.push.apply(list, window.__abExtrasSeleccionadosAlumno);
+          items.push.apply(items, window.__abExtrasSeleccionadosAlumno);
         }
-        const uniq = Array.from(new Set(list.filter(Boolean)));
-        if (uniq.length > 0 && !scope.querySelector(".ab-resumen-reglas-pdf")) {
+        const unicos = Array.from(new Set(items.filter(Boolean)));
+        if (unicos.length > 0 && !scope.querySelector(".ab-resumen-reglas-pdf")) {
           const box = document.createElement("div");
           box.className = "ab-resumen-reglas-pdf mt-2 p-2 rounded border border-slate-300 text-xs";
-          box.innerHTML = "<strong>Detalle de Grupo / Extras / Prendas / Calenda:</strong> " + uniq.join(" · ");
+          box.innerHTML = "<strong>Detalle de Grupo / Extras / Prendas / Calenda:</strong> " + unicos.join(" · ");
           const dest = scope.querySelector("#pdf-p1-prendas-extras, #pdf-p2-prendas-extras, .ab-extra-item-pdf")?.parentElement || scope.body;
           if (dest) dest.appendChild(box);
         }
       } catch (e) {}
       return r;
     };
-    window.sincronizarPlantillaReciboPDF.__abPdfListo = true;
+    window.sincronizarPlantillaReciboPDF.__abDigitalPdf = true;
   }
 })();
 </script>
