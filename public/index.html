@@ -11132,16 +11132,40 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
     const pCalAlu = document.getElementById("panel-calenda-intercambio-Alumno");
     if (pCalAlu) ocultarEl(pCalAlu, !tieneCalenda);
 
-    const pAnillo = Number(rg.precioExtraAnillo || 0) || 0;
-    const pPers = Number(rg.precioExtraPersonalizador || 0) || 0;
+    const rawAnillo = Number(rg.precioExtraAnillo || 0) || 0;
+    const rawPers = Number(rg.precioExtraPersonalizador || 0) || 0;
+    const baseDefault = (typeof CARGO_EXTRA_AMBAS_REGALIAS_DEFAULT !== "undefined") ? Number(CARGO_EXTRA_AMBAS_REGALIAS_DEFAULT || 500) : 500;
+    const precioUnicoExtra = rawAnillo > 0 ? rawAnillo : (rawPers > 0 ? rawPers : baseDefault);
+    const pAnillo = rawAnillo > 0 ? rawAnillo : precioUnicoExtra;
+    const pPers = rawPers > 0 ? rawPers : precioUnicoExtra;
+
+    const inpCargoExtra = document.getElementById("inputCargoExtraAlumnoModal");
+    if (inpCargoExtra && !inpCargoExtra.dataset.manualEdit) {
+      const prevCargo = Number(inpCargoExtra.value || 0) || 0;
+      if (prevCargo !== precioUnicoExtra) {
+        inpCargoExtra.value = String(precioUnicoExtra);
+        if (typeof actualizarPrecioAlumnoModal === "function") {
+          actualizarPrecioAlumnoModal();
+        }
+      }
+    }
+
     const lblAn = document.getElementById("txtMontoExtraAnillo_Alumno");
     if (lblAn) lblAn.textContent = "$" + pAnillo.toLocaleString("es-MX");
     const lblPe = document.getElementById("txtMontoExtraPers_Alumno");
     if (lblPe) lblPe.textContent = "$" + pPers.toLocaleString("es-MX");
 
+    const anilloHabilitadoGrupo = rg.habilitarAnilloPersonalizador !== false;
     const pDigReg = document.getElementById("panel-extras-digital-regalia-Alumno");
     if (pDigReg) {
-      ocultarEl(pDigReg, !(esDig || pAnillo > 0 || pPers > 0));
+      const mostrarExtraDigital = esDig && anilloHabilitadoGrupo && (rawAnillo > 0 || rawPers > 0 || baseDefault > 0);
+      ocultarEl(pDigReg, !mostrarExtraDigital);
+      if (!mostrarExtraDigital) {
+        const chkA = document.getElementById("chkExtraAnilloDig_Alumno");
+        const chkP = document.getElementById("chkExtraPersDig_Alumno");
+        if (chkA) chkA.checked = false;
+        if (chkP) chkP.checked = false;
+      }
     }
   };
 
