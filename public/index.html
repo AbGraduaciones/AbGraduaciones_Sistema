@@ -11206,6 +11206,18 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
           const card = chk.closest("div.p-2, div.rounded-lg") || chk.parentElement;
           ocultarEl(card, !hab);
           if (!hab) chk.checked = false;
+          if (item.key === "camisa") {
+            var scA = document.getElementById("selCorteCamisa_Alumno");
+            var stA = document.getElementById("selTallaCamisa_Alumno");
+            var camActiva = Boolean(chk.checked && hab);
+            if (scA) scA.disabled = !camActiva;
+            if (stA) {
+              stA.disabled = !camActiva;
+              if (camActiva && typeof window.actualizarTallasCamisaPorCorte === "function") {
+                window.actualizarTallasCamisaPorCorte("Alumno", stA.value);
+              }
+            }
+          }
         }
       });
     }
