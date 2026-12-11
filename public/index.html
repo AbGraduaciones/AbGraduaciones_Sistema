@@ -4200,7 +4200,17 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
       const ocultarRegaliaFinal = esBasic || ocultarRegaliaGrupo;
       if (wrapRegalia) {
         wrapRegalia.classList.toggle('hidden', ocultarRegaliaFinal);
-        wrapRegalia.style.display = ocultarRegaliaFinal ? 'none' : '';
+        if (ocultarRegaliaFinal) {
+          wrapRegalia.style.setProperty('display', 'none', 'important');
+          const sEl = document.getElementById('selectEleccionAlumnoModal');
+          const sTa = document.getElementById('selectTallaAnilloAlumnoModal');
+          const iMa = document.getElementById('inputModeloAnilloAlumnoModal');
+          if (sEl) sEl.value = '';
+          if (sTa) sTa.value = '';
+          if (iMa) iMa.value = '';
+        } else {
+          wrapRegalia.style.removeProperty('display');
+        }
       }
       if (wrapEleccion) wrapEleccion.style.display = esBasic ? 'none' : 'block';
       if (wrapCamisa) wrapCamisa.style.display = esBasic ? 'none' : 'block';
@@ -11161,5 +11171,36 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
 
 
 
+
+<script>
+(function () {
+  if (window.__abOcultarRegaliaMoradaReady) return;
+  window.__abOcultarRegaliaMoradaReady = true;
+
+  function sincronizarRegaliaMorada() {
+    var m = document.getElementById("modalAlumno");
+    if (!m || m.classList.contains("hidden")) return;
+    if (typeof actualizarModelosAlumnoModal === "function") {
+      var selMod = document.getElementById("inputModeloAlumnoModal");
+      var inpMonto = document.getElementById("fAlumnoMonto") || document.getElementById("inputMontoAlumnoModal");
+      var modPrev = selMod ? selMod.value : "";
+      var montoPrev = inpMonto ? inpMonto.value : "";
+      actualizarModelosAlumnoModal();
+      if (selMod && modPrev) selMod.value = modPrev;
+      if (inpMonto && montoPrev) inpMonto.value = montoPrev;
+    }
+  }
+
+  document.addEventListener("change", function (ev) {
+    if (ev && ev.target && ev.target.id === "fAlumnoGrupo") {
+      setTimeout(sincronizarRegaliaMorada, 20);
+    }
+  }, true);
+
+  document.addEventListener("click", function () {
+    setTimeout(sincronizarRegaliaMorada, 40);
+  }, true);
+})();
+</script>
 </body>
 </html>
