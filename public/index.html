@@ -3978,7 +3978,7 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
       document.getElementById('modalTitulo').innerText = vistaActual === 'saldos' ? "Nuevo Saldo" : "Nuevo Alumno";
       document.getElementById('alertaError').classList.add('hidden');
       construirCamposFormulario();
-      const _mf = document.getElementById('modalFormulario'); _mf.classList.remove('hidden'); _mf.scrollTop = 0;
+      const _mf = document.getElementById('modalFormulario'); _mf.classList.remove('hidden');
     }
 
     function cerrarModal() {
@@ -5372,7 +5372,7 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
         construirCamposFormulario(item);
       }
 
-      const _mf = document.getElementById('modalFormulario'); _mf.classList.remove('hidden'); _mf.scrollTop = 0;
+      const _mf = document.getElementById('modalFormulario'); _mf.classList.remove('hidden');
     }
 
     async function eliminarRegistroPorId(identificador) {
@@ -11345,61 +11345,6 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
 
 
 
-<script>
-// === AB_BLINDAJE_SCROLL_MODAL_FORMULARIO ===
-(function () {
-  var mf = document.getElementById("modalFormulario");
-  if (!mf) return;
-  var lastUserScroll = 0;
-  var isOpen = false;
-  var lockTimer = null;
 
-  function syncOpenState() {
-    var visible = !mf.classList.contains("hidden");
-    if (visible && !isOpen) {
-      isOpen = true;
-      lastUserScroll = 0;
-      mf.scrollTop = 0;
-    } else if (!visible && isOpen) {
-      isOpen = false;
-      lastUserScroll = 0;
-    }
-  }
-
-  mf.addEventListener("scroll", function () {
-    if (!isOpen) return;
-    lastUserScroll = mf.scrollTop;
-  }, { passive: true });
-
-  function holdScroll(ms) {
-    if (!isOpen || lastUserScroll <= 4) return;
-    var targetY = lastUserScroll;
-    if (lockTimer) clearTimeout(lockTimer);
-    var restore = function () {
-      if (!isOpen) return;
-      var maxY = Math.max(0, mf.scrollHeight - mf.clientHeight);
-      var desired = Math.min(targetY, maxY);
-      if (desired > 4 && mf.scrollTop < desired - 2) {
-        mf.scrollTop = desired;
-      }
-    };
-    requestAnimationFrame(restore);
-    setTimeout(restore, 40);
-    setTimeout(restore, 140);
-    lockTimer = setTimeout(restore, ms || 320);
-  }
-
-  mf.addEventListener("input", function () { holdScroll(350); }, true);
-  mf.addEventListener("change", function () { holdScroll(350); }, true);
-
-  var obsOpen = new MutationObserver(function () {
-    syncOpenState();
-    if (isOpen && lastUserScroll > 4) {
-      holdScroll(250);
-    }
-  });
-  obsOpen.observe(mf, { attributes: true, attributeFilter: ["class", "style"] });
-})();
-</script>
 </body>
 </html>
