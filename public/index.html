@@ -947,8 +947,8 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
   </div>
 
   <!-- MODAL AGREGAR / EDITAR SALDO O ALUMNO -->
-  <div id="modalFormulario" class="fixed inset-0 bg-slate-900/65 flex items-start justify-center hidden z-50 overflow-y-auto px-4 py-8">
-    <div class="bg-white p-6 sm:p-8 pb-10 rounded-2xl w-full max-w-2xl border border-slate-100 shadow-2xl my-0">
+  <div id="modalFormulario" style="overflow-anchor: none;" class="fixed inset-0 bg-slate-900/65 hidden z-50 overflow-y-auto px-4 py-8">
+    <div class="bg-white p-6 sm:p-8 pb-10 rounded-2xl w-full max-w-2xl mx-auto border border-slate-100 shadow-2xl my-0">
       <h3 id="modalTitulo" class="text-2xl font-bold mb-4 text-slate-900">Agregar Nuevo</h3>
       
       <form id="formAgregar" onsubmit="guardarRegistro(event)">
