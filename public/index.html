@@ -11296,16 +11296,7 @@ var normalizarPrendasIncluidas = window.normalizarPrendasIncluidas;
 
   function runEnforce() {
     if (typeof window.__abEnforcarModalAlumno !== "function") return;
-    var mf = document.getElementById("modalFormulario");
-    var prevScroll = (mf && !mf.classList.contains("hidden")) ? mf.scrollTop : null;
-    window.__abEnforcarModalAlumno();
-    if (prevScroll !== null && mf) {
-      requestAnimationFrame(function () {
-        if (!mf.classList.contains("hidden") && Math.abs(mf.scrollTop - prevScroll) > 2) {
-          mf.scrollTop = prevScroll;
-        }
-      });
-    }
+      window.__abEnforcarModalAlumno();
   }
 
   document.addEventListener("change", function (ev) {
