@@ -4000,7 +4000,47 @@ const COLORES_POR_LINEA = {
       }
     }
 
+    function extraerPrecioPaqueteEntry(entry) {
+      if (entry == null) return 0;
+      if (typeof entry === "number") return Number.isFinite(entry) ? entry : 0;
+      if (Array.isArray(entry)) {
+        const first = entry.find(x => x && (Number(x.precio ?? x.precioBase ?? x.monto ?? x.total) > 0)) || entry[0];
+        if (!first) return 0;
+        if (typeof first === "number") return first;
+        return Number(first.precio ?? first.precioBase ?? first.monto ?? first.total ?? 0) || 0;
+      }
+      if (typeof entry === "object") {
+        if (entry.precio != null || entry.precioBase != null || entry.monto != null) {
+          return Number(entry.precio ?? entry.precioBase ?? entry.monto ?? 0) || 0;
+        }
+        const vals = Object.values(entry);
+        return vals.length ? extraerPrecioPaqueteEntry(vals[0]) : 0;
+      }
+      return Number(entry) || 0;
+    }
+
     function actualizarPrecioAlumnoModal() {
+      const lineaActualDig = document.getElementById("inputLineaAlumnoModal")?.value || "";
+      const esDigitalModal = /solo fotos digitales|fotos digitales/i.test(lineaActualDig)
+        || (typeof esPaqueteSoloDigital === "function" && esPaqueteSoloDigital(lineaActualDig));
+      if (esDigitalModal) {
+        const idGDig = document.getElementById("fAlumnoGrupo")?.value || (typeof grupoSeleccionadoId !== "undefined" ? grupoSeleccionadoId : "");
+        const gDig = (typeof grupos !== "undefined" ? grupos : []).find(gr => String(gr._id || gr.id) === String(idGDig));
+        const normK = k => String(k || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
+        const paquetesDig = gDig?.preciosPaquetes || {};
+        const matchKey = Object.keys(paquetesDig).find(k => normK(k) === normK(lineaActualDig))
+          || Object.keys(paquetesDig).find(k => normK(lineaActualDig).includes(normK(k)) && normK(k).length > 8);
+        const precioBaseDig = extraerPrecioPaqueteEntry(matchKey ? paquetesDig[matchKey] : null);
+        const esContadoDig = Boolean(checkContado && checkContado.checked);
+        const precioFinalDig = esContadoDig ? Math.round(precioBaseDig * 0.95) : precioBaseDig;
+        if (inputMonto) inputMonto.value = precioFinalDig;
+        if (labelDescuento) {
+          labelDescuento.innerText = esContadoDig && precioBaseDig > 0
+            ? `(Lista: $${precioBaseDig.toLocaleString()} - 5% Contado = $${precioFinalDig.toLocaleString()})`
+            : "";
+        }
+        return;
+      }
       const selectModelo = document.getElementById('inputModeloAlumnoModal');
       if (!selectModelo) return;
       const lineaActualCal = document.getElementById('inputLineaAlumnoModal')?.value || '';
