@@ -2010,10 +2010,15 @@ const COLORES_POR_LINEA = {
       document.getElementById('grupoInputNombre').value = nombreVal;
       document.getElementById('grupoInputInstitucion').value = instVal;
       document.getElementById('grupoInputCarrera').value = carreraVal;
-      const evInit = obtenerEventosGrupo(idGrupo ? grupos.find(gr => String(gr._id || gr.id) === String(idGrupo)) : null);
-      if (document.getElementById("chkGrupoCalenda")) document.getElementById("chkGrupoCalenda").checked = evInit.calenda;
-      if (document.getElementById("chkGrupoCena")) document.getElementById("chkGrupoCena").checked = evInit.cena;
-      if (document.getElementById("chkGrupoAfter")) document.getElementById("chkGrupoAfter").checked = evInit.after;
+      const grupoActual = idGrupo ? grupos.find(gr => String(gr._id || gr.id) === String(idGrupo)) : null;
+      const evInit = obtenerEventosGrupo(grupoActual);
+      const setChk = (idChk, val) => {
+        const el = document.getElementById(idChk);
+        if (el) { el.checked = Boolean(val); }
+      };
+      setChk("chkGrupoCalenda", evInit.calenda);
+      setChk("chkGrupoCena", evInit.cena);
+      setChk("chkGrupoAfter", evInit.after);
 
       const btnDelModal = document.getElementById('btnEliminarGrupoModal');
       if (btnDelModal) {
