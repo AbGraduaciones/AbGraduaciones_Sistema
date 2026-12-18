@@ -4360,6 +4360,16 @@ const COLORES_POR_LINEA = {
                 <span class="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">Ahorro 5%</span>
               </div>
 
+              <div id="wrapDescuentoEspecialAlumno" class="p-2.5 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between gap-2 flex-wrap">
+                <label for="selectDescuentoEspecialAlumno" class="text-[11px] font-extrabold uppercase tracking-wider text-slate-700">Descuento especial / rol</label>
+                <select id="selectDescuentoEspecialAlumno" onchange="sincronizarControlDescuentoAlumno(Number(this.value)); if (typeof actualizarPrecioAlumnoModal === 'function') actualizarPrecioAlumnoModal();" class="p-1.5 bg-white border border-slate-300 rounded-lg text-xs font-bold text-slate-800">
+                  <option value="0">Sin descuento (0%)</option>
+                  <option value="5">Contado en efectivo (5%)</option>
+                  <option value="50">Comité organizador (50%)</option>
+                  <option value="100">Coordinadores (100%)</option>
+                </select>
+              </div>
+
               <div class="grid grid-cols-2 gap-3">
                 <div>
                   <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Monto Total ($)</label>
