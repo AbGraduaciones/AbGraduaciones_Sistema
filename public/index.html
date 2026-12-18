@@ -8725,6 +8725,15 @@ const COLORES_POR_LINEA = {
           btnLiq.textContent = totalEfectivo > 0 ? ("Liquidar todo (" + fmt(totalEfectivo) + ")") : "Liquidar todo";
         }
         const elL = document.getElementById("resumen-lineas-" + pref), elT = document.getElementById("resumen-total-" + pref), elLP = document.getElementById("resumen-lbl-pago-" + pref), elP = document.getElementById("resumen-pago-" + pref), elS = document.getElementById("resumen-saldo-" + pref), elB = document.getElementById("resumen-badge-" + pref);
+        function abSyncMontoAlumnoModalDesdeResumen() {
+          if (pref !== "AlumnoModal") return;
+          const inpM = document.getElementById("inputMontoAlumnoModal");
+          if (!inpM || !Number.isFinite(totalEfectivo)) return;
+          inpM.value = String(totalEfectivo);
+          inpM.dataset.abPct = String(pctEsp);
+          inpM.dispatchEvent(new Event("input", { bubbles: true }));
+        }
+        abSyncMontoAlumnoModalDesdeResumen();
         if (elL) elL.innerHTML = lineas.join(""); if (elT) elT.textContent = fmt(totalEfectivo); if (elLP) elLP.textContent = etqPago; if (elP) elP.textContent = fmt(pagoActual);
         if (elS) { elS.textContent = (totalEfectivo > 0 && saldo === 0) ? "$0 — ¡CUENTA LIQUIDADA!" : fmt(saldo); elS.className = (totalEfectivo > 0 && saldo === 0) ? "text-emerald-400 font-extrabold" : "text-amber-300 font-extrabold"; }
         if (elB) {
@@ -10177,6 +10186,11 @@ const COLORES_POR_LINEA = {
           if (inpE) { inpE.value = ''; inpE.disabled = true; }
         });
       });
+      
+      const pctGuard10180 = typeof obtenerPorcentajeDescuentoAlumno === "function" ? obtenerPorcentajeDescuentoAlumno() : 0;
+      if (inpMonto && pctGuard10180 > 0 && inpMonto.dataset.abPct === String(pctGuard10180)) {
+        return;
+      }
       const inpMonto = document.getElementById('inputMontoAlumnoModal');
       if (inpMonto) inpMonto.dataset.extrasAplicados = '0';
       if (typeof actualizarPrecioAlumnoModal === 'function') actualizarPrecioAlumnoModal();
