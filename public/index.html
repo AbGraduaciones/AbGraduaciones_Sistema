@@ -1611,14 +1611,14 @@
     
     
     
-    if (!PAQUETES_CATALOGO_BASE["Línea Solo Fotos Digitales"]) {
-      const baseRef = PAQUETES_CATALOGO_BASE["Línea Deluxe"] || {};
-      const copia = {};
-      Object.keys(baseRef).forEach(k => {
-        copia[k.replace("Línea Deluxe", "Línea Solo Fotos Digitales")] = JSON.parse(JSON.stringify(baseRef[k]));
-      });
-      PAQUETES_CATALOGO_BASE["Línea Solo Fotos Digitales"] = copia;
-    }
+    Object.keys(PAQUETES_CATALOGO_BASE).forEach(k => {
+      if (k.startsWith("Línea Deluxe") && Array.isArray(PAQUETES_CATALOGO_BASE[k])) {
+        const nuevaClave = k.replace("Línea Deluxe", "Línea Solo Fotos Digitales");
+        if (!PAQUETES_CATALOGO_BASE[nuevaClave]) {
+          PAQUETES_CATALOGO_BASE[nuevaClave] = JSON.parse(JSON.stringify(PAQUETES_CATALOGO_BASE[k]));
+        }
+      }
+    });
 const COLORES_POR_LINEA = {
       "Línea Basic": ["NEGRO", "VINO", "VINO/TAPA NEGRA"],
       "Línea Deluxe": ["NEGRO/NEGRO", "NOGAL INTER/AVELLANA", "TABACO/NEGRO", "TABACO/BLANCO PATIN", "CHOCO/CREMA"],
