@@ -8496,6 +8496,39 @@ const COLORES_POR_LINEA = {
       }
     }, true);
     setInterval(sincronizarVisibilidadPrendasBasic, 300);
+    (function blindarAgradecimientoYExtrasDigital() {
+      function aplicar() {
+        const sel = document.getElementById("inputLineaAlumnoModal");
+        const val = (sel?.value || "").toLowerCase();
+        const esDig = val.includes("solo fotos digitales") || val.includes("fotos digitales")
+          || (typeof esPaqueteSoloDigital === "function" && esPaqueteSoloDigital(sel?.value || ""));
+        const boxes = [
+          document.getElementById("panel-agradecimiento-AlumnoModal"),
+          document.getElementById("panel-extras-AlumnoModal")
+        ];
+        boxes.forEach(function (box) {
+          if (!box) return;
+          if (esDig) {
+            box.style.opacity = "0.45";
+            box.style.pointerEvents = "none";
+            box.setAttribute("aria-disabled", "true");
+            box.querySelectorAll("input, select, textarea, button").forEach(function (el) {
+              el.disabled = true;
+              if (el.type === "checkbox") el.checked = false;
+            });
+          } else if (box.getAttribute("aria-disabled") === "true") {
+            box.style.opacity = "";
+            box.style.pointerEvents = "";
+            box.removeAttribute("aria-disabled");
+            box.querySelectorAll("input, select, textarea, button").forEach(function (el) {
+              el.disabled = false;
+            });
+          }
+        });
+      }
+      document.addEventListener("change", aplicar, true);
+      setInterval(aplicar, 350);
+    })();
 
     window.liquidarTotalEnPrimerPago = function (btn) {
       const modal = (btn && btn.closest) ? (btn.closest('.fixed, [role="dialog"], .modal') || document) : document;
