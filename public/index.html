@@ -4097,7 +4097,8 @@ const COLORES_POR_LINEA = {
                             (chkEDAl && chkEDAl.checked ? (Number(inpEDAl && inpEDAl.value) || 0) : 0);
       const pctDesc = obtenerPorcentajeDescuentoAlumno();
       sincronizarControlDescuentoAlumno(pctDesc);
-      const precioFinal = Math.round(precioBase * (1 - pctDesc / 100)) + cargoExtra + extraMarcosAl;
+      const precioBaseDesc = Math.round(precioBase * (1 - pctDesc / 100));
+      const precioFinal = precioBaseDesc + cargoExtra + extraMarcosAl;
 
       if (labelDescuento) {
         if (esContado) {
@@ -4110,25 +4111,12 @@ const COLORES_POR_LINEA = {
       }
 
       const precioBaseConDescuento = Math.round(precioBase * (1 - pctDesc / 100));
-      if (inputMonto) inputMonto.value = precioFinal;
-      // abMontoFinalConDescuentoEspecial: fijar total con descuento 0/5/50/100 + extras sin tocar primer abono
-      if (inputMonto && typeof obtenerPorcentajeDescuentoAlumno === "function") {
-        const __pct = obtenerPorcentajeDescuentoAlumno();
-        const __base = Number(precioBase) || 0;
-        const __extras = (Number(cargoExtra) || 0) + (Number(extraMarcosAl) || 0);
-        if (__base > 0) {
-          const __total = Math.max(0, Math.round(__base * (1 - __pct / 100)));
-          inputMonto.value = String(__total);
-          inputMonto.setAttribute("value", String(__total));
-          inputMonto.dataset.abBaseLista = String(__base);
-          inputMonto.dataset.abExtras = String(__extras);
-          inputMonto.dataset.abPct = String(__pct);
-        }
+      if (inputMonto) inputMonto.value = precioBaseDesc;
       }
       if (esContado && inputPrimerPago) {
         const valActual = Number(inputPrimerPago.value) || 0;
         if (valActual === 0 || valActual === precioBase || valActual === precioBaseConDescuento || inputPrimerPago.dataset.autoContado === '1') {
-          // bloqueado auto-llenado de primer abono: // bloqueado auto-llenado de primer abono: inputPrimerPago.value = precioBaseConDescuento;
+          inputPrimerPago.value = precioBaseConDescuento;
           inputPrimerPago.dataset.autoContado = '1';
         }
       } else if (inputPrimerPago) {
@@ -4786,13 +4774,7 @@ const COLORES_POR_LINEA = {
             if (checkCrearSaldo && checkCrearSaldo.checked) {
               const linea = document.getElementById('inputLineaAlumnoModal')?.value || '';
               const modelo = document.getElementById('inputModeloAlumnoModal')?.value || '';
-              const __inpM = document.getElementById('inputMontoAlumnoModal');
-              const __pctS = typeof obtenerPorcentajeDescuentoAlumno === 'function' ? obtenerPorcentajeDescuentoAlumno() : 0;
-              const __baseS = Number(__inpM?.dataset?.abBaseLista || 0);
-              const __extS = Number(__inpM?.dataset?.abExtras || 0);
-              const montoSaldo = (__pctS > 0 && __baseS > 0)
-                ? Math.max(0, Math.round(__baseS * (1 - __pctS / 100)) + __extS)
-                : (parseFloat(__inpM?.value) || 0); // abMontoSaldoConDescuento
+              const montoSaldo = parseFloat(document.getElementById('inputMontoAlumnoModal')?.value) || 0;
 
               if (linea && modelo && montoSaldo > 0) {
                 const esContado = document.getElementById('checkContadoEfectivoAlumno')?.checked || false;
@@ -8554,169 +8536,9 @@ const COLORES_POR_LINEA = {
     }, true);
     setInterval(sincronizarVisibilidadPrendasBasic, 300);
 
-    (function abBlindarExtrasSinRecalcularBase() {
-      function esControlExtra(el) {
-        if (!el) return false;
-        const id = String(el.id || "");
-        return id.startsWith("chkExtraFoto_")
-          || id.startsWith("precioExtraFoto_")
-          || id.startsWith("chkExtraDiploma_")
-          || id.startsWith("precioExtraDiploma_")
-          || id === "selectEleccionAlumnoModal"
-          || id === "inputCargoExtraAlumnoModal";
-      }
 
-      function leerExtrasActuales() {
-        const modal = document.getElementById("inputLineaAlumnoModal")?.closest(".fixed, [role=dialog], .modal") || document;
-        const chkEF = modal.querySelector("[id^=chkExtraFoto_]");
-        const inpEF = modal.querySelector("[id^=precioExtraFoto_]");
-        const chkED = modal.querySelector("[id^=chkExtraDiploma_]");
-        const inpED = modal.querySelector("[id^=precioExtraDiploma_]");
-        const extraMarcos = (chkEF && chkEF.checked ? (Number(inpEF && inpEF.value) || 0) : 0)
-                          + (chkED && chkED.checked ? (Number(inpED && inpED.value) || 0) : 0);
-        const eleccion = document.getElementById("selectEleccionAlumnoModal")?.value || "";
-        const cargoExtra = eleccion === "Ambos (Anillo + Personalizador)"
-          ? (Number(document.getElementById("inputCargoExtraAlumnoModal")?.value) || 0)
-          : 0;
-        return extraMarcos + cargoExtra;
-      }
 
-      function congelarBaseYRefrescar() {
-        const inp = document.getElementById("inputMontoAlumnoModal");
-        const sel = document.getElementById("selectDescuentoEspecialAlumno");
-        if (!inp || !sel) return;
-        const pct = [0, 5, 50, 100].includes(Number(sel.value)) ? Number(sel.value) : 0;
-        const base = Number(inp.dataset.abBaseLista || 0);
-        const extras = leerExtrasActuales();
-        inp.dataset.abExtras = String(extras);
 
-        if (base > 0) {
-          const baseConDescuento = Math.max(0, Math.round(base * (1 - pct / 100)));
-          inp.dataset.abPct = String(pct);
-          inp.setAttribute("value", String(baseConDescuento));
-          if (document.activeElement !== inp) inp.value = String(baseConDescuento);
-        }
-
-        const pref = "AlumnoModal";
-        const elT = document.getElementById("resumen-total-" + pref);
-        const elS = document.getElementById("resumen-saldo-" + pref);
-        const elP = document.getElementById("resumen-pago-" + pref);
-        if (base > 0 && elT) {
-          const totalReal = Math.max(0, Math.round(base * (1 - pct / 100)) + extras);
-          const fmt = (n) => "$" + Number(n || 0).toLocaleString("es-MX");
-          elT.textContent = fmt(totalReal);
-          const abonado = Number(document.getElementById("fPrimerPagoAlumno")?.value || 0);
-          if (elP) elP.textContent = fmt(abonado);
-          if (elS) {
-            const saldo = Math.max(0, totalReal - abonado);
-            elS.textContent = (totalReal > 0 && saldo === 0) ? "$0 — ¡CUENTA LIQUIDADA!" : fmt(saldo);
-          }
-        }
-      }
-
-      document.addEventListener("change", function (e) {
-        if (!e.target) return;
-        if (e.target.id === "inputLineaAlumnoModal" || e.target.id === "inputModeloAlumnoModal") {
-          const inp = document.getElementById("inputMontoAlumnoModal");
-          if (inp) delete inp.dataset.abBaseLista;
-        }
-        if (esControlExtra(e.target) || e.target.id === "selectDescuentoEspecialAlumno") {
-          setTimeout(congelarBaseYRefrescar, 40);
-          setTimeout(congelarBaseYRefrescar, 180);
-        }
-      }, true);
-    })();
-
-    (function abCandadoMontoDescuento() {
-      let instaladoPara = null;
-      function calcularEsperado() {
-        const sel = document.getElementById("selectDescuentoEspecialAlumno");
-        const inp = document.getElementById("inputMontoAlumnoModal");
-        if (!sel || !inp) return null;
-        const pct = [0, 5, 50, 100].includes(Number(sel.value)) ? Number(sel.value) : 0;
-        if (pct === 0) return null;
-        const base = Number(inp.dataset.abBaseLista || 0);
-        if (base > 0) return Math.max(0, Math.round(base * (1 - pct / 100)));
-        if (pct === 100) return 0;
-        return null;
-      }
-      function instalar() {
-        const inp = document.getElementById("inputMontoAlumnoModal");
-        if (!inp || inp === instaladoPara) return;
-        const desc = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value");
-        if (!desc || !desc.set || !desc.get) return;
-        Object.defineProperty(inp, "value", {
-          configurable: true,
-          get() { return desc.get.call(this); },
-          set(v) {
-            const sel = document.getElementById("selectDescuentoEspecialAlumno");
-            const pct = sel && [5, 50, 100].includes(Number(sel.value)) ? Number(sel.value) : 0;
-            const esperado = calcularEsperado();
-            const numV = Number(v);
-            if (pct >= 50 && esperado !== null && numV !== esperado && (numV === Number(this.dataset.abBaseLista || 0) || numV === Math.round(Number(this.dataset.abBaseLista || 0) * 0.95))) {
-              return desc.set.call(this, String(esperado));
-            }
-            return desc.set.call(this, v);
-          }
-        });
-        instaladoPara = inp;
-      }
-      document.addEventListener("change", function (e) {
-        instalar();
-        if (e.target && e.target.id === "selectDescuentoEspecialAlumno") {
-          const inp = document.getElementById("inputMontoAlumnoModal");
-          const esperado = calcularEsperado();
-          if (inp && esperado !== null) {
-            inp.value = String(esperado);
-            inp.setAttribute("value", String(esperado));
-          }
-        }
-      }, true);
-      const obs = new MutationObserver(instalar);
-      obs.observe(document.body, { childList: true, subtree: true });
-      instalar();
-    })();
-
-    (function abBlindarValueVivoMontoAlumno() {
-      function aplicarDirecto() {
-        const sel = document.getElementById("selectDescuentoEspecialAlumno");
-        const inp = document.getElementById("inputMontoAlumnoModal");
-        if (!sel || !inp) return;
-        const pct = [0, 5, 50, 100].includes(Number(sel.value)) ? Number(sel.value) : 0;
-        const base = Number(inp.dataset.abBaseLista || 0);
-        const extras = Number(inp.dataset.abExtras || 0);
-        if (base > 0) {
-          const esperado = Math.max(0, Math.round(base * (1 - pct / 100)) + extras);
-          inp.setAttribute("value", String(esperado));
-          if (document.activeElement !== inp) inp.value = String(esperado);
-          inp.dataset.abPct = String(pct);
-        } else if (pct === 100) {
-          inp.setAttribute("value", "0");
-          if (document.activeElement !== inp) inp.value = "0";
-        }
-      }
-      document.addEventListener("change", function (e) {
-        if (e.target && e.target.id === "selectDescuentoEspecialAlumno") {
-          aplicarDirecto();
-          requestAnimationFrame(aplicarDirecto);
-          setTimeout(aplicarDirecto, 120);
-          setTimeout(aplicarDirecto, 350);
-        }
-      }, true);
-    })();
-
-    (function abListenerDescuentoEspecialSeguro() {
-      document.addEventListener("change", function (e) {
-        if (!e.target || e.target.id !== "selectDescuentoEspecialAlumno") return;
-        const pct = [0, 5, 50, 100].includes(Number(e.target.value)) ? Number(e.target.value) : 0;
-        if (typeof sincronizarControlDescuentoAlumno === "function") sincronizarControlDescuentoAlumno(pct);
-        if (typeof actualizarPrecioAlumnoModal === "function") actualizarPrecioAlumnoModal();
-        const inpPago = document.getElementById("fPrimerPagoAlumno");
-        if (inpPago && inpPago.dataset.abManual !== "1") {
-          inpPago.value = "";
-        }
-      }, true);
-    })();
 
 (function abFijarMontoYPrimerPagoManual() {
   function parseMontoEtiqueta() {
@@ -8756,23 +8578,6 @@ const COLORES_POR_LINEA = {
   }, true);
 })();
 
-    (function abRespetarPrimerAbonoManual() {
-      const pagoInp = document.getElementById("fPrimerPagoAlumno");
-      if (!pagoInp) return;
-      pagoInp.dataset.abManual = pagoInp.dataset.abManual || "0";
-      pagoInp.addEventListener("input", function () {
-        pagoInp.dataset.abManual = pagoInp.value.trim() !== "" ? "1" : "0";
-      });
-      document.addEventListener("change", function (e) {
-        if (!e.target) return;
-        if (["inputLineaAlumnoModal", "inputModeloAlumnoModal", "selectDescuentoEspecialAlumno"].includes(e.target.id)) {
-          const inp = document.getElementById("fPrimerPagoAlumno");
-          if (inp && inp.dataset.abManual !== "1") {
-            inp.value = "";
-          }
-        }
-      }, true);
-    })();
 (function abRecalculoDescuentoGlobal() {
       function leerBaseLista() {
         const inp = document.getElementById("inputMontoAlumnoModal");
