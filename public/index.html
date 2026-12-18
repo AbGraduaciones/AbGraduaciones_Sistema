@@ -1893,7 +1893,7 @@ const COLORES_POR_LINEA = {
         if (respuesta.ok) {
           const data = await respuesta.json();
           if (Array.isArray(data.grupos)) {
-            grupos = data.grupos;
+            aplicarEventosAGrupos(grupos = data.grupos);
             localStorage.setItem('app_grupos_10p', JSON.stringify(grupos));
           }
           if (Array.isArray(data.alumnos)) {
@@ -2011,7 +2011,8 @@ const COLORES_POR_LINEA = {
       document.getElementById('grupoInputInstitucion').value = instVal;
       document.getElementById('grupoInputCarrera').value = carreraVal;
       const grupoActual = idGrupo ? grupos.find(gr => String(gr._id || gr.id) === String(idGrupo)) : null;
-      const evInit = obtenerEventosGrupo(grupoActual);
+      if (grupoActual) grupoActual.eventosIncluidos = normalizarEventosCliente(grupoActual.eventosIncluidos);
+      const evInit = grupoActual ? grupoActual.eventosIncluidos : normalizarEventosCliente(null);
       const setChk = (idChk, val) => {
         const el = document.getElementById(idChk);
         if (el) { el.checked = Boolean(val); }
@@ -2145,6 +2146,25 @@ const COLORES_POR_LINEA = {
     }
 
     
+    
+    function normalizarEventosCliente(ev) {
+      const src = (ev && typeof ev === "object") ? ev : {};
+      return {
+        calenda: src.calenda !== false,
+        cena: src.cena !== false,
+        after: src.after !== false
+      };
+    }
+    function aplicarEventosAGrupos(lista) {
+      if (!Array.isArray(lista)) return lista;
+      lista.forEach(g => {
+        if (g && typeof g === "object") {
+          g.eventosIncluidos = normalizarEventosCliente(g.eventosIncluidos);
+        }
+      });
+      return lista;
+    }
+
     function obtenerEventosGrupo(grupo) {
       const ev = (grupo && grupo.eventosIncluidos) || {};
       return {
@@ -6840,7 +6860,7 @@ const COLORES_POR_LINEA = {
       try {
         const res = await fetch('/api/grupos');
         const data = await res.json();
-        mcState.grupos = data.grupos || [];
+        mcState.aplicarEventosAGrupos(grupos = data.grupos) || [];
         const box = document.getElementById('mc-lista-grupos');
         if (!box) return;
         if (!mcState.grupos.length) {
