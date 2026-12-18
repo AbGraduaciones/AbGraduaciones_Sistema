@@ -3533,7 +3533,19 @@ const COLORES_POR_LINEA = {
       selectModelo.innerHTML = '<option value="">Seleccionar Modelo...</option>';
       if (inputMonto) inputMonto.value = '';
 
-      if (lineaSel && catalogoActivo[lineaSel]) {
+      const wrapModeloModal = selectModelo ? selectModelo.closest("div") : null;
+      if (wrapModeloModal) wrapModeloModal.style.display = esDigital ? "none" : "";
+      if (lineaSel && esDigital) {
+        selectModelo.disabled = true;
+        selectModelo.value = "";
+        const idGAct = document.getElementById("fAlumnoGrupo")?.value || grupoSeleccionadoId;
+        const gAct = (grupos || []).find(gr => String(gr._id || gr.id) === String(idGAct));
+        const pVar = gAct?.preciosPaquetes?.[lineaSel]?.[0]?.precio
+          ?? (gAct?.preciosPaquetes?.[lineaSel] && Object.values(gAct.preciosPaquetes[lineaSel])[0])
+          ?? catalogoActivo[lineaSel]?.[0]?.precio
+          ?? 0;
+        if (inputMonto) inputMonto.value = Number(pVar) || 0;
+      } else if (lineaSel && catalogoActivo[lineaSel]) {
         selectModelo.disabled = false;
         catalogoActivo[lineaSel].forEach(item => {
           const opt = document.createElement('option');
@@ -3763,6 +3775,21 @@ const COLORES_POR_LINEA = {
           delete selMarco.dataset.manual;
         }
       }
+      const ocultarEntregaFisicaDigital = (esDigital) => {
+        const cont = document.getElementById("bloqueSaldoEnAlumno") || document.getElementById("modalRegistro");
+        if (!cont) return;
+        cont.querySelectorAll("div").forEach(el => {
+          if (el.id === "panel-prendas-AlumnoModal" || el.id === "wrapperObsequioCalendaAlumnoModal") return;
+          const lbl = el.querySelector(":scope > label");
+          const txt = (lbl ? lbl.textContent : "").trim().toUpperCase();
+          if (txt.includes("PANORÁMICA") || txt.includes("PANORAMICA") || txt.includes("REGALÍA ESPECIAL") || txt.includes("REGALIA ESPECIAL")) {
+            el.style.display = esDigital ? "none" : "";
+          }
+        });
+      };
+      ocultarEntregaFisicaDigital(esDigital);
+      const panelPrendasA = document.getElementById("panel-prendas-AlumnoModal");
+      if (panelPrendasA) panelPrendasA.style.display = esBasic ? "none" : "";
       const wrapCal = document.getElementById("wrapperObsequioCalendaAlumnoModal");
       const tieneCalEf = lineaIncluyeCalendaEfectiva(lineaSel, modeloPrevio);
       if (wrapCal) wrapCal.classList.toggle("hidden", esDigital ? !tieneCalEf : !paqueteIncluyeCalenda(lineaSel + " " + modeloPrevio));
