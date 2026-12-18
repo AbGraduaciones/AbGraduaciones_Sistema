@@ -4111,6 +4111,20 @@ const COLORES_POR_LINEA = {
 
       const precioBaseConDescuento = Math.round(precioBase * (1 - pctDesc / 100));
       if (inputMonto) inputMonto.value = precioFinal;
+      // abMontoFinalConDescuentoEspecial: fijar total con descuento 0/5/50/100 + extras sin tocar primer abono
+      if (inputMonto && typeof obtenerPorcentajeDescuentoAlumno === "function") {
+        const __pct = obtenerPorcentajeDescuentoAlumno();
+        const __base = Number(precioBase) || 0;
+        const __extras = (Number(cargoExtra) || 0) + (Number(extraMarcosAl) || 0);
+        if (__base > 0) {
+          const __total = Math.max(0, Math.round(__base * (1 - __pct / 100)) + __extras);
+          inputMonto.value = String(__total);
+          inputMonto.setAttribute("value", String(__total));
+          inputMonto.dataset.abBaseLista = String(__base);
+          inputMonto.dataset.abExtras = String(__extras);
+          inputMonto.dataset.abPct = String(__pct);
+        }
+      }
       if (esContado && inputPrimerPago) {
         const valActual = Number(inputPrimerPago.value) || 0;
         if (valActual === 0 || valActual === precioBase || valActual === precioBaseConDescuento || inputPrimerPago.dataset.autoContado === '1') {
@@ -8533,6 +8547,19 @@ const COLORES_POR_LINEA = {
       }
     }, true);
     setInterval(sincronizarVisibilidadPrendasBasic, 300);
+
+    (function abListenerDescuentoEspecialSeguro() {
+      document.addEventListener("change", function (e) {
+        if (!e.target || e.target.id !== "selectDescuentoEspecialAlumno") return;
+        const pct = [0, 5, 50, 100].includes(Number(e.target.value)) ? Number(e.target.value) : 0;
+        if (typeof sincronizarControlDescuentoAlumno === "function") sincronizarControlDescuentoAlumno(pct);
+        if (typeof actualizarPrecioAlumnoModal === "function") actualizarPrecioAlumnoModal();
+        const inpPago = document.getElementById("fPrimerPagoAlumno");
+        if (inpPago && inpPago.dataset.abManual !== "1") {
+          inpPago.value = "";
+        }
+      }, true);
+    })();
 
 (function abFijarMontoYPrimerPagoManual() {
   function parseMontoEtiqueta() {
