@@ -4114,7 +4114,7 @@ const COLORES_POR_LINEA = {
       if (esContado && inputPrimerPago) {
         const valActual = Number(inputPrimerPago.value) || 0;
         if (valActual === 0 || valActual === precioBase || valActual === precioBaseConDescuento || inputPrimerPago.dataset.autoContado === '1') {
-          inputPrimerPago.value = precioBaseConDescuento;
+          // bloqueado auto-llenado de primer abono: // bloqueado auto-llenado de primer abono: inputPrimerPago.value = precioBaseConDescuento;
           inputPrimerPago.dataset.autoContado = '1';
         }
       } else if (inputPrimerPago) {
@@ -8533,6 +8533,44 @@ const COLORES_POR_LINEA = {
       }
     }, true);
     setInterval(sincronizarVisibilidadPrendasBasic, 300);
+
+(function abFijarMontoYPrimerPagoManual() {
+  function parseMontoEtiqueta() {
+    const lbl = document.getElementById("etiquetaMontoDescuentoAlumno");
+    const txt = lbl ? (lbl.textContent || "") : "";
+    const m = txt.match(/=\s*\$([0-9,]+)/);
+    return m ? Number(m[1].replace(/,/g, "")) : NaN;
+  }
+  function aplicar() {
+    const sel = document.getElementById("selectDescuentoEspecialAlumno");
+    const inpMonto = document.getElementById("inputMontoAlumnoModal");
+    const inpPago = document.getElementById("fPrimerPagoAlumno");
+    if (!sel || !inpMonto) return;
+    const pct = [0, 5, 50, 100].includes(Number(sel.value)) ? Number(sel.value) : 0;
+    const lblVal = parseMontoEtiqueta();
+    const selModelo = document.getElementById("inputModeloAlumnoModal");
+    const optPrecio = Number(selModelo?.options?.[selModelo.selectedIndex]?.dataset?.precio || 0);
+    const base = optPrecio > 0 ? optPrecio : Number(inpMonto.dataset.abBaseLista || inpMonto.value || 0);
+    if (pct > 0 && Number.isFinite(lblVal) && lblVal >= 0) {
+      inpMonto.value = String(lblVal);
+    } else if (base > 0) {
+      const calc = Math.round(base * (1 - pct / 100));
+      inpMonto.value = String(calc);
+    }
+    if (inpPago && inpPago.dataset.abManual !== "1") {
+      inpPago.value = "";
+    }
+  }
+  document.addEventListener("change", function (e) {
+    if (!e.target) return;
+    if (["inputLineaAlumnoModal", "inputModeloAlumnoModal", "selectDescuentoEspecialAlumno"].includes(e.target.id)) {
+      const inpPago = document.getElementById("fPrimerPagoAlumno");
+      if (e.target.id === "inputLineaAlumnoModal" && inpPago) inpPago.dataset.abManual = "0";
+      setTimeout(aplicar, 40);
+      setTimeout(aplicar, 180);
+    }
+  }, true);
+})();
 
     (function abRespetarPrimerAbonoManual() {
       const pagoInp = document.getElementById("fPrimerPagoAlumno");
