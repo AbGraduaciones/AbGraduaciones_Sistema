@@ -8937,6 +8937,13 @@ const COLORES_POR_LINEA = {
       }
     };
 
+    function recalcularTotalPorExtras(prefix) {
+      if (typeof actualizarDesgloseCobroModal === "function") {
+        actualizarDesgloseCobroModal();
+      }
+    }
+    window.recalcularTotalPorExtras = recalcularTotalPorExtras;
+
     function actualizarDesgloseCobroModal() {
       document.querySelectorAll("[id^='resumen-cobro-']").forEach(function (box) {
         const pref = box.id.replace("resumen-cobro-", "");
