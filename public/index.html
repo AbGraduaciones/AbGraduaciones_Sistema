@@ -6860,7 +6860,7 @@ const COLORES_POR_LINEA = {
       try {
         const res = await fetch('/api/grupos');
         const data = await res.json();
-        mcState.aplicarEventosAGrupos(grupos = data.grupos) || [];
+        aplicarEventosAGrupos(grupos = data.grupos) || [];
         const box = document.getElementById('mc-lista-grupos');
         if (!box) return;
         if (!mcState.grupos.length) {
