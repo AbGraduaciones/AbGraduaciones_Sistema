@@ -2177,26 +2177,18 @@ const COLORES_POR_LINEA = {
       });
             const modalGrupo = document.getElementById("modalGrupo");
       if (modalGrupo) {
-        const botonesModal = [...modalGrupo.querySelectorAll("button, [type=submit]")];
-        botonesModal.forEach(btn => {
-          btn.style.display = "";
-          let p = btn.parentElement;
-          while (p && p !== modalGrupo) {
-            if (p.style.display === "none") p.style.display = "";
-            p = p.parentElement;
-          }
+        const claves = ["AGRADECIMIENTO INCLUIDO", "EXTRAS ADICIONALES", "DESGLOSE DE COBRO Y SALDO"];
+        modalGrupo.querySelectorAll("[id^=panel-agradecimiento-], [id^=panel-extras-], [id^=panel-desglose-]").forEach(el => {
+          if (!el.closest("#contenedorPreciosGrupo")) el.style.display = "none";
         });
-        const contieneBoton = (el) => botonesModal.some(btn => el.contains(btn));
-        modalGrupo.querySelectorAll("[id^=panel-agradecimiento-], [id^=panel-extras-], [id^=panel-desglose-], [id*=desglose i]").forEach(el => {
-          if (!el.closest("#contenedorPreciosGrupo") && !el.closest("form") && !contieneBoton(el)) {
-            el.style.display = "none";
-          }
-        });
-        modalGrupo.querySelectorAll("div, section").forEach(el => {
-          if (el.id === "contenedorPreciosGrupo" || el.closest("#contenedorPreciosGrupo") || el.querySelector("form") || contieneBoton(el)) return;
-          const t = (el.textContent || "").toUpperCase();
-          if (t.includes("DESGLOSE DE COBRO Y SALDO") && el.childElementCount <= 8) {
-            el.style.display = "none";
+        [...modalGrupo.querySelectorAll("div, section")].forEach(el => {
+          if (el.id === "contenedorPreciosGrupo" || el.closest("#contenedorPreciosGrupo")) return;
+          if (el.querySelector("button, [type=submit]")) return;
+          const txt = (el.textContent || "").toUpperCase();
+          if (!claves.some(k => txt.includes(k))) return;
+          const card = el.closest(".rounded-xl, .rounded-2xl, .border, .bg-slate-900, .bg-emerald-50, .bg-amber-50") || el;
+          if (!card.querySelector("button, [type=submit]") && !card.contains(document.getElementById("contenedorPreciosGrupo"))) {
+            card.style.display = "none";
           }
         });
       }
