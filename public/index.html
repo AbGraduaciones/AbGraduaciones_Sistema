@@ -2176,8 +2176,15 @@ const COLORES_POR_LINEA = {
       });
             const modalGrupo = document.getElementById("modalGrupo");
       if (modalGrupo) {
-        modalGrupo.querySelectorAll("[id^=\"panel-agradecimiento-\"], [id^=\"panel-extras-\"], [id^=\"panel-desglose-\"], [id*=\"desglose\" i]").forEach(el => {
+        modalGrupo.querySelectorAll("[id^=panel-agradecimiento-], [id^=panel-extras-], [id^=panel-desglose-], [id*=desglose i]").forEach(el => {
           if (!el.closest("#contenedorPreciosGrupo")) el.style.display = "none";
+        });
+        modalGrupo.querySelectorAll("div, section").forEach(el => {
+          if (el.id === "contenedorPreciosGrupo" || el.closest("#contenedorPreciosGrupo") || el.querySelector("form")) return;
+          const t = (el.textContent || "").toUpperCase();
+          if (t.includes("DESGLOSE DE COBRO Y SALDO") && el.childElementCount <= 8) {
+            el.style.display = "none";
+          }
         });
       }
     }
