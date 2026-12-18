@@ -2033,18 +2033,22 @@ app.put('/api/grupos/:id', requireAuth, async (req, res) => {
       const g = await Grupo.findById(id);
       if (!g) return res.status(404).json({ ok: false, error: 'Grupo no encontrado' });
 
-      if (nombre) g.nombre = nombre.trim();
-      if (institucion !== undefined) g.institucion = institucion.trim();
-      if (carrera !== undefined) g.carrera = carrera.trim();
+      const setCampos = {};
+      if (nombre) setCampos.nombre = nombre.trim();
+      if (institucion !== undefined) setCampos.institucion = institucion.trim();
+      if (carrera !== undefined) setCampos.carrera = carrera.trim();
       if (eventosIncluidos !== undefined) {
-        g.eventosIncluidos = normalizarEventosGrupo(eventosIncluidos);
-        g.markModified('eventosIncluidos');
+        setCampos.eventosIncluidos = normalizarEventosGrupo(eventosIncluidos);
       }
-      if (preciosPaquetes) g.preciosPaquetes = preciosPaquetes;
+      if (preciosPaquetes) setCampos.preciosPaquetes = preciosPaquetes;
 
-      await g.save();
+      const grupoActualizado = await Grupo.findByIdAndUpdate(
+        id,
+        { $set: setCampos },
+        { new: true, runValidators: false, strict: false }
+      );
       await sincronizarMemoriaDesdeBD();
-      res.json({ ok: true, grupo: g });
+      res.json({ ok: true, grupo: grupoActualizado || g });
     } else {
       const idx = global.datosCompartidos.grupos.findIndex(gr => String(gr._id || gr.id) === String(id));
       if (idx !== -1) {
