@@ -4117,7 +4117,7 @@ const COLORES_POR_LINEA = {
         const __base = Number(precioBase) || 0;
         const __extras = (Number(cargoExtra) || 0) + (Number(extraMarcosAl) || 0);
         if (__base > 0) {
-          const __total = Math.max(0, Math.round(__base * (1 - __pct / 100)) + __extras);
+          const __total = Math.max(0, Math.round(__base * (1 - __pct / 100)));
           inputMonto.value = String(__total);
           inputMonto.setAttribute("value", String(__total));
           inputMonto.dataset.abBaseLista = String(__base);
@@ -8563,9 +8563,8 @@ const COLORES_POR_LINEA = {
         const pct = [0, 5, 50, 100].includes(Number(sel.value)) ? Number(sel.value) : 0;
         if (pct === 0) return null;
         const base = Number(inp.dataset.abBaseLista || 0);
-        const extras = Number(inp.dataset.abExtras || 0);
-        if (base > 0) return Math.max(0, Math.round(base * (1 - pct / 100)) + extras);
-        if (pct === 100) return extras;
+        if (base > 0) return Math.max(0, Math.round(base * (1 - pct / 100)));
+        if (pct === 100) return 0;
         return null;
       }
       function instalar() {
@@ -8960,7 +8959,7 @@ const COLORES_POR_LINEA = {
         const etqEsp = (typeof obtenerEtiquetaDescuentoAlumno === "function") ? obtenerEtiquetaDescuentoAlumno(pctEsp) : ("Descuento " + pctEsp + "%");
         const lineas = ["<div class='flex justify-between'><span>Paquete base (precio de lista):</span><span class='font-bold'>" + fmt(precioListaBase) + "</span></div>"];
         if (pctEsp > 0 && descEspMonto > 0) {
-          lineas.push("<div class='flex justify-between text-emerald-300'><span>Descuento " + etqEsp + " <em class='text-[10px] text-emerald-200/80'>(solo sobre paquete base)</em>:</span><span class='font-bold'>-" + fmt(descEspMonto) + "</span></div>");
+          lineas.push("<div class='flex justify-between text-emerald-300'><span>✅ Descuento aplicado: " + etqEsp + " <em class='text-[10px] text-emerald-200/80'>(sobre paquete base)</em>:</span><span class='font-bold'>-" + fmt(descEspMonto) + "</span></div>");
         } else if (precioListaBase > 0) {
           lineas.push("<div class='text-[11px] text-slate-400 italic'>💡 Si liquida de contado hoy: 5% desc. solo sobre paquete base (-" + fmt(Math.round(precioListaBase * 0.05)) + ")</div>");
         }
