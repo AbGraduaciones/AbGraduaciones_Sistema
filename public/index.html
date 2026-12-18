@@ -2160,25 +2160,19 @@ const COLORES_POR_LINEA = {
         cena: document.getElementById("chkGrupoCena")?.checked !== false,
         after: document.getElementById("chkGrupoAfter")?.checked !== false
       };
-      const cardsPorLinea = new Map();
-      document.querySelectorAll(".input-precio-paquete").forEach(inp => {
+      const tarjetas = new Map();
+      document.querySelectorAll("#contenedorPreciosGrupo .input-precio-paquete").forEach(inp => {
         const linea = inp.dataset.linea || "";
         const mod = inp.dataset.modelo || "";
-        const row = inp.closest("[data-modelo], .flex, .grid, tr") || inp.parentElement;
-        const visible = varianteCumpleEventos(mod, ev);
-        if (row && row !== document.body) row.style.display = visible ? "" : "none";
-        const card = inp.closest("[data-linea-card], .rounded-xl.border, .border.rounded-xl");
+        const visible = varianteCumpleEventos(linea + " " + mod, ev);
+        const card = inp.closest(".p-3.bg-slate-50.border.border-slate-200.rounded-xl");
         if (card) {
-          if (!cardsPorLinea.has(card)) cardsPorLinea.set(card, { linea, visibles: 0 });
-          if (visible) cardsPorLinea.get(card).visibles += 1;
+          if (!tarjetas.has(card)) tarjetas.set(card, { visibles: 0 });
+          if (visible) tarjetas.get(card).visibles += 1;
         }
       });
-      cardsPorLinea.forEach((info, card) => {
-        if (info.linea.toLowerCase().includes("solo fotos digitales") && info.visibles === 0) {
-          card.style.display = "none";
-        } else {
-          card.style.display = "";
-        }
+      tarjetas.forEach((info, card) => {
+        card.style.display = info.visibles > 0 ? "" : "none";
       });
     }
     function filtrarSelectLineasAlumnoPorGrupo() {
