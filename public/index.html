@@ -3813,7 +3813,11 @@ const COLORES_POR_LINEA = {
         selectModelo.value = "";
         const idGAct = document.getElementById("fAlumnoGrupo")?.value || grupoSeleccionadoId;
         const gAct = (grupos || []).find(gr => String(gr._id || gr.id) === String(idGAct));
-        const entry = gAct?.preciosPaquetes?.[lineaSel] ?? catalogoActivo?.[lineaSel];
+        const normKey = k => String(k || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
+        const paquetesGrupo = gAct?.preciosPaquetes || {};
+        const claveMatch = Object.keys(paquetesGrupo).find(k => normKey(k) === normKey(lineaSel))
+          || Object.keys(paquetesGrupo).find(k => normKey(lineaSel).includes(normKey(k)) && normKey(k).length > 8);
+        const entry = (claveMatch ? paquetesGrupo[claveMatch] : null) ?? catalogoActivo?.[lineaSel];
         let pVar = 0;
         if (Array.isArray(entry)) pVar = Number(entry[0]?.precio) || 0;
         else if (entry && typeof entry === "object") pVar = Number(Object.values(entry)[0]?.precio ?? Object.values(entry)[0]) || 0;
@@ -8364,8 +8368,23 @@ const COLORES_POR_LINEA = {
     }
 
     function sincronizarVisibilidadPrendasBasic() {
+      const normDig = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
       document.querySelectorAll('[id^="panel-prendas-"]').forEach(function (panel) {
         const pref = panel.id.replace('panel-prendas-', '');
+        const selLineaDig = pref === "AlumnoModal" ? document.getElementById("inputLineaAlumnoModal") : null;
+        const valDig = selLineaDig ? normDig(selLineaDig.value) : "";
+        const esDig = Boolean(valDig && (valDig.includes("solo fotos digitales") || valDig.includes("fotos digitales") || (typeof esPaqueteSoloDigital === "function" && esPaqueteSoloDigital(selLineaDig.value))));
+        const pAgrad = document.getElementById("panel-agradecimiento-" + pref);
+        const pExtras = document.getElementById("panel-extras-" + pref);
+        if (esDig) {
+          panel.style.display = "none";
+          if (pAgrad) pAgrad.style.display = "none";
+          if (pExtras) pExtras.style.display = "none";
+          return;
+        }
+        if (pAgrad && pAgrad.style.display === "none" && pref === "AlumnoModal") pAgrad.style.display = "";
+        if (pExtras && pExtras.style.display === "none" && pref === "AlumnoModal") pExtras.style.display = "";
+
         const modal = panel.closest('.fixed, [role="dialog"], .modal') || document;
         const selects = Array.from(modal.querySelectorAll('select'));
         const selPaq = selects.find(function (s) {
