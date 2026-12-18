@@ -3715,6 +3715,63 @@ const COLORES_POR_LINEA = {
       }
     }
 
+    function aplicarReglasDigitalesAlumnoModal(lineaSel, modeloPrevio) {
+      const esDigital = typeof esPaqueteSoloDigital === "function" && esPaqueteSoloDigital(lineaSel);
+      const esBasic = typeof esPaqueteBasic === "function" && esPaqueteBasic(lineaSel);
+
+      const selModelo = document.getElementById("inputModeloAlumnoModal");
+      const wrapModelo = selModelo ? selModelo.closest("div") : null;
+      if (wrapModelo) wrapModelo.classList.toggle("hidden", esDigital);
+      if (selModelo && esDigital) {
+        selModelo.disabled = true;
+        selModelo.value = "";
+      }
+
+      const selMarco = document.getElementById("fColorMarcoAlumno");
+      const wrapMarco = selMarco ? selMarco.closest("div") : null;
+      if (wrapMarco) wrapMarco.classList.toggle("hidden", esDigital);
+      if (selMarco && esDigital) {
+        selMarco.disabled = true;
+        selMarco.value = "";
+        delete selMarco.dataset.manual;
+      }
+
+      const wrapPano = document.getElementById("wrapperPanoramicaAlumnoModal");
+      const selPano = document.getElementById("selectTipoPanoramicaAlumnoModal");
+      const wrapEsc = document.getElementById("wrapperEspecialidadEsculturaAlumnoModal");
+      const inpEsc = document.getElementById("inputEspecialidadEsculturaAlumnoModal");
+      const tituloEntrega = document.getElementById("tituloEntregaFisicaAlumnoModal");
+      if (wrapPano) wrapPano.classList.toggle("hidden", esDigital || esBasic);
+      if (tituloEntrega) tituloEntrega.classList.toggle("hidden", esDigital || esBasic);
+      if ((esDigital || esBasic) && selPano) selPano.value = "";
+      if ((esDigital || esBasic) && wrapEsc) wrapEsc.classList.add("hidden");
+      if ((esDigital || esBasic) && inpEsc) inpEsc.value = "";
+
+      const bloqueIntegrado = document.getElementById("bloque-integrado-AlumnoModal");
+      if (bloqueIntegrado) {
+        bloqueIntegrado.classList.toggle("hidden", esDigital || esBasic);
+      }
+
+      const wrapCal = document.getElementById("wrapperObsequioCalendaAlumnoModal");
+      const tieneCal = typeof lineaIncluyeCalendaEfectiva === "function"
+        ? lineaIncluyeCalendaEfectiva(lineaSel, modeloPrevio)
+        : /calenda/i.test((lineaSel || "") + " " + (modeloPrevio || ""));
+      if (wrapCal) {
+        if (esDigital) {
+          wrapCal.classList.toggle("hidden", !tieneCal);
+        } else {
+          wrapCal.classList.toggle("hidden", !/calenda/i.test((lineaSel || "") + " " + (modeloPrevio || "")));
+        }
+      }
+
+      const bloqueEntrega = document.getElementById("bloqueEntregaFisicaAlumnoModal");
+      if (bloqueEntrega) {
+        const hayCal = wrapCal && !wrapCal.classList.contains("hidden");
+        const hayInt = bloqueIntegrado && !bloqueIntegrado.classList.contains("hidden");
+        const hayPano = wrapPano && !wrapPano.classList.contains("hidden");
+        bloqueEntrega.classList.toggle("hidden", !(hayCal || hayInt || hayPano));
+      }
+    }
     function actualizarModelosAlumnoModal() {
       filtrarSelectLineasAlumnoPorGrupo();
       const lineaSel = document.getElementById('inputLineaAlumnoModal').value;
@@ -3780,7 +3837,6 @@ const COLORES_POR_LINEA = {
       const wrapCal = document.getElementById("wrapperObsequioCalendaAlumnoModal");
       const tieneCalEf = lineaIncluyeCalendaEfectiva(lineaSel, modeloPrevio);
       if (wrapCal) wrapCal.classList.toggle("hidden", esDigital ? !tieneCalEf : !paqueteIncluyeCalenda(lineaSel + " " + modeloPrevio));
-      if (typeof panelPrendasA !== "undefined" && panelPrendasA) panelPrendasA.style.display = esBasic ? "none" : "";
       if (bloqueEntrega) {
         const hayCalVisible = wrapCal && !wrapCal.classList.contains("hidden");
         const hayPrendasVisible = panelPrendasA && panelPrendasA.style.display !== "none";
@@ -3802,6 +3858,7 @@ const COLORES_POR_LINEA = {
         if (chkCA) chkCA.checked = false;
       }
       actualizarPrecioAlumnoModal();
+      aplicarReglasDigitalesAlumnoModal(lineaSel, modeloPrevio);
     }
 
     function cambiarEleccionAlumnoModal() {
