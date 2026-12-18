@@ -8830,7 +8830,7 @@ const COLORES_POR_LINEA = {
           inp.dataset.abBaseLista = String(base);
           const extras = leerExtras();
           const total = Math.max(0, Math.round(base * (1 - pct / 100)) + extras);
-          inp.value = String(total);
+          inp.value = String(Math.max(0, Math.round((Number(inp.dataset.abBaseLista || 0)) * (1 - ([0,5,50,100].includes(Number(document.getElementById("selectDescuentoEspecialAlumno")?.value)) ? Number(document.getElementById("selectDescuentoEspecialAlumno")?.value) : 0) / 100))));
           inp.dataset.abPct = String(pct);
           const lbl = document.getElementById("etiquetaMontoDescuentoAlumno");
           if (lbl) {
