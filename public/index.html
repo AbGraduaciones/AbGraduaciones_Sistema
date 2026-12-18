@@ -8533,6 +8533,24 @@ const COLORES_POR_LINEA = {
       }
     }, true);
     setInterval(sincronizarVisibilidadPrendasBasic, 300);
+
+    (function abRespetarPrimerAbonoManual() {
+      const pagoInp = document.getElementById("fPrimerPagoAlumno");
+      if (!pagoInp) return;
+      pagoInp.dataset.abManual = pagoInp.dataset.abManual || "0";
+      pagoInp.addEventListener("input", function () {
+        pagoInp.dataset.abManual = pagoInp.value.trim() !== "" ? "1" : "0";
+      });
+      document.addEventListener("change", function (e) {
+        if (!e.target) return;
+        if (["inputLineaAlumnoModal", "inputModeloAlumnoModal", "selectDescuentoEspecialAlumno"].includes(e.target.id)) {
+          const inp = document.getElementById("fPrimerPagoAlumno");
+          if (inp && inp.dataset.abManual !== "1") {
+            inp.value = "";
+          }
+        }
+      }, true);
+    })();
 (function abRecalculoDescuentoGlobal() {
       function leerBaseLista() {
         const inp = document.getElementById("inputMontoAlumnoModal");
@@ -8613,18 +8631,6 @@ const COLORES_POR_LINEA = {
           setTimeout(aplicar, 260);
         }
       }, true);
-      setInterval(function () {
-        const sel = document.getElementById("selectDescuentoEspecialAlumno");
-        const inp = document.getElementById("inputMontoAlumnoModal");
-        if (!sel || !inp || !inp.dataset.abBaseLista) return;
-        const pct = Number(sel.value) || 0;
-        const base = Number(inp.dataset.abBaseLista) || 0;
-        const extras = leerExtras();
-        const esperado = Math.max(0, Math.round(base * (1 - pct / 100)) + extras);
-        if (base > 0 && Number(inp.value) !== esperado && inp.dataset.abPct === String(pct)) {
-          inp.value = String(esperado);
-        }
-      }, 400);
     })();
     (function blindarAgradecimientoYExtrasDigital() {
       function esLineaDigitalAlumno() {
@@ -8824,7 +8830,7 @@ const COLORES_POR_LINEA = {
           if (!inpM || !Number.isFinite(totalEfectivo)) return;
           inpM.value = String(totalEfectivo);
           inpM.dataset.abPct = String(pctEsp);
-          inpM.dispatchEvent(new Event("input", { bubbles: true }));
+          // sin dispatchEvent hacia primer abono
         }
         abSyncMontoAlumnoModalDesdeResumen();
         if (elL) elL.innerHTML = lineas.join(""); if (elT) elT.textContent = fmt(totalEfectivo); if (elLP) elLP.textContent = etqPago; if (elP) elP.textContent = fmt(pagoActual);
