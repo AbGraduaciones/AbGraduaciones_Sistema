@@ -2128,22 +2128,36 @@ const COLORES_POR_LINEA = {
         const modelosActuales = (catalogoPrecios && catalogoPrecios[lineaNombre]) || modelosBase;
 
         let htmlModelos = '';
-        modelosBase.forEach((modBase) => {
-          const modActual = modelosActuales.find(m => m.modelo === modBase.modelo) || modBase;
-          htmlModelos += `
-            <div class="flex items-center justify-between gap-2 p-1.5 bg-white border border-slate-200 rounded-lg text-xs">
-              <span class="font-semibold text-slate-700 truncate w-36">${modBase.modelo}</span>
+        if (typeof esPaqueteSoloDigital === "function" && esPaqueteSoloDigital(lineaNombre)) {
+          const primerActual = (Array.isArray(modelosActuales) && modelosActuales[0]) || (modelosBase && modelosBase[0]) || {};
+          const precioDigital = Number(primerActual.precio) || 0;
+          htmlModelos = `
+            <div class="flex items-center justify-between gap-2 p-2 bg-white border border-indigo-200 rounded-lg text-xs">
+              <span class="font-semibold text-indigo-800 truncate">Tarifa variable según eventos del grupo</span>
               <div class="flex items-center gap-1">
                 <span class="text-slate-400 font-bold">$</span>
-                <input type="number" 
-                  data-linea="${lineaNombre}" 
-                  data-modelo="${modBase.modelo}" 
-                  value="${modActual.precio}" 
-                  class="input-precio-paquete w-24 p-1 bg-slate-50 border border-slate-200 rounded text-right font-bold text-blue-700 outline-none focus:border-blue-600">
+                <input type="number" min="0" step="1" value="${precioDigital}"
+                  data-linea="${lineaNombre}" data-modelo="Tarifa Variable Grupo"
+                  class="input-precio-paquete w-24 p-1 text-right font-bold border border-slate-300 rounded">
               </div>
             </div>
           `;
-        });
+        } else {
+          modelosBase.forEach((modBase) => {
+            const modActual = modelosActuales.find(m => m.modelo === modBase.modelo) || modBase;
+            htmlModelos += `
+              <div class="flex items-center justify-between gap-2 p-1.5 bg-white border border-slate-200 rounded-lg text-xs">
+                <span class="font-semibold text-slate-700 truncate w-36">${modBase.modelo}</span>
+                <div class="flex items-center gap-1">
+                  <span class="text-slate-400 font-bold">$</span>
+                  <input type="number" min="0" step="1" value="${Number(modActual.precio) || 0}"
+                    data-linea="${lineaNombre}" data-modelo="${modBase.modelo}"
+                    class="input-precio-paquete w-24 p-1 text-right font-bold border border-slate-300 rounded">
+                </div>
+              </div>
+            `;
+          });
+        }
 
         contenedor.innerHTML += `
           <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl">
