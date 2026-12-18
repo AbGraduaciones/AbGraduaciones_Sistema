@@ -50,6 +50,12 @@ const GrupoSchema = new mongoose.Schema({
   activo: { type: Boolean, default: true }
 }, { timestamps: true });
 
+const normalizarEventosGrupo = (ev) => ({
+  calenda: ev?.calenda !== false,
+  cena: ev?.cena !== false,
+  after: ev?.after !== false
+});
+
 const Grupo = cargarModelo(['./models/Grupo', './models/grupo']) || mongoose.model('Grupo', GrupoSchema);
 
 const Cliente = cargarModelo(['./models/Cliente', './models/cliente', './models/Clientes', './models/clientes']) || mongoose.model('Cliente', new mongoose.Schema({
@@ -1984,7 +1990,7 @@ app.get('/api/grupos', requireAuth, async (req, res) => {
 
 app.post('/api/grupos', requireAuth, async (req, res) => {
   try {
-    const { nombre, institucion, carrera, preciosPaquetes } = req.body;
+    const { nombre, institucion, carrera, preciosPaquetes, eventosIncluidos } = req.body;
     if (!nombre || !nombre.trim()) {
       return res.status(400).json({ ok: false, error: 'El nombre del grupo es obligatorio.' });
     }
@@ -1994,6 +2000,7 @@ app.post('/api/grupos', requireAuth, async (req, res) => {
         nombre: nombre.trim(),
         institucion: institucion ? institucion.trim() : '',
         carrera: carrera ? carrera.trim() : '',
+        eventosIncluidos: normalizarEventosGrupo(eventosIncluidos),
         preciosPaquetes: preciosPaquetes || {}
       });
       await nuevoGrupo.save();
@@ -2006,6 +2013,7 @@ app.post('/api/grupos', requireAuth, async (req, res) => {
         nombre: nombre.trim(),
         institucion: institucion || '',
         carrera: carrera || '',
+        eventosIncluidos: normalizarEventosGrupo(eventosIncluidos),
         preciosPaquetes: preciosPaquetes || {}
       };
       global.datosCompartidos.grupos.push(gLocal);
@@ -2019,7 +2027,7 @@ app.post('/api/grupos', requireAuth, async (req, res) => {
 app.put('/api/grupos/:id', requireAuth, async (req, res) => {
   try {
     const { id } = req.params;
-    const { nombre, institucion, carrera, preciosPaquetes } = req.body;
+    const { nombre, institucion, carrera, preciosPaquetes, eventosIncluidos } = req.body;
 
     if (mongoose.connection.readyState === 1 && mongoose.Types.ObjectId.isValid(id)) {
       const g = await Grupo.findById(id);
@@ -2028,6 +2036,7 @@ app.put('/api/grupos/:id', requireAuth, async (req, res) => {
       if (nombre) g.nombre = nombre.trim();
       if (institucion !== undefined) g.institucion = institucion.trim();
       if (carrera !== undefined) g.carrera = carrera.trim();
+      if (eventosIncluidos !== undefined) g.eventosIncluidos = normalizarEventosGrupo(eventosIncluidos);
       if (preciosPaquetes) g.preciosPaquetes = preciosPaquetes;
 
       await g.save();
@@ -2039,6 +2048,7 @@ app.put('/api/grupos/:id', requireAuth, async (req, res) => {
         if (nombre) global.datosCompartidos.grupos[idx].nombre = nombre.trim();
         if (institucion !== undefined) global.datosCompartidos.grupos[idx].institucion = institucion;
         if (carrera !== undefined) global.datosCompartidos.grupos[idx].carrera = carrera;
+        if (eventosIncluidos !== undefined) global.datosCompartidos.grupos[idx].eventosIncluidos = normalizarEventosGrupo(eventosIncluidos);
         if (preciosPaquetes) global.datosCompartidos.grupos[idx].preciosPaquetes = preciosPaquetes;
       }
       res.json({ ok: true, grupo: global.datosCompartidos.grupos[idx] });
