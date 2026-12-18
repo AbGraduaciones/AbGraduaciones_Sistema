@@ -3764,8 +3764,7 @@ const COLORES_POR_LINEA = {
         }
       }
 
-      const bloqueEntrega = document.getElementById("bloqueEntregaFisicaAlumnoModal");
-      if (bloqueEntrega) {
+      const bloqueEntrega = document.getElementById("bloqueEntregaFisicaAlumnoModal"); if (bloqueEntrega) {
         const hayCal = wrapCal && !wrapCal.classList.contains("hidden");
         const hayInt = bloqueIntegrado && !bloqueIntegrado.classList.contains("hidden");
         const hayPano = wrapPano && !wrapPano.classList.contains("hidden");
@@ -3841,7 +3840,7 @@ const COLORES_POR_LINEA = {
         const hayCalVisible = wrapCal && !wrapCal.classList.contains("hidden");
         const hayPrendasVisible = panelPrendasA && panelPrendasA.style.display !== "none";
         const hayPanoVisible = wrapPano && !wrapPano.classList.contains("hidden");
-        bloqueEntrega.classList.toggle("hidden", esDigital ? !(hayCalVisible || hayPrendasVisible) : !(hayCalVisible || hayPrendasVisible || hayPanoVisible));
+        (document.getElementById("bloqueEntregaFisicaAlumnoModal")).classList.toggle("hidden", esDigital ? !(hayCalVisible || hayPrendasVisible) : !(hayCalVisible || hayPrendasVisible || hayPanoVisible));
       }
       const esLineaBasicAlu = String(lineaSel || '').toLowerCase().includes('basic');
       const boxPrendasA = document.getElementById('bloquePrendasLineasAlumno');
