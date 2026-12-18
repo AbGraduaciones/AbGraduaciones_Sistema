@@ -2174,13 +2174,14 @@ const COLORES_POR_LINEA = {
       tarjetas.forEach((info, card) => {
         card.style.display = info.visibles > 0 ? "" : "none";
       });
-      const modalGrupo = document.getElementById("modalGrupo");
+            const modalGrupo = document.getElementById("modalGrupo");
       if (modalGrupo) {
-        modalGrupo.querySelectorAll("[id^="panel-agradecimiento-"], [id^="panel-extras-"], [id^="panel-desglose-"], [id*="desglose" i]").forEach(el => {
+        modalGrupo.querySelectorAll("[id^=\"panel-agradecimiento-\"], [id^=\"panel-extras-\"], [id^=\"panel-desglose-\"], [id*=\"desglose\" i]").forEach(el => {
           if (!el.closest("#contenedorPreciosGrupo")) el.style.display = "none";
         });
       }
     }
+
     function filtrarSelectLineasAlumnoPorGrupo() {
       const selLinea = document.getElementById("inputLineaAlumnoModal");
       const idG = document.getElementById("fAlumnoGrupo")?.value || grupoSeleccionadoId;
