@@ -3723,7 +3723,10 @@ app.patch('/api/alumnos/prendas', requireAuth, async (req, res) => {
       }
     }
 
-    const datosDoc = await Datos.findOne();
+    const modeloDatos = (typeof Datos !== "undefined" && Datos)
+      ? Datos
+      : ((typeof Dato !== "undefined" && Dato) ? Dato : null);
+        const datosDoc = modeloDatos ? await modeloDatos.findOne() : null;
     if (datosDoc && Array.isArray(datosDoc.saldos)) {
       let huboCambio = false;
       datosDoc.saldos = datosDoc.saldos.map((item) => {
