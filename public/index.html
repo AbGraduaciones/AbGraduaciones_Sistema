@@ -9057,19 +9057,10 @@ const COLORES_POR_LINEA = {
 
         const btnLiq = box.querySelector("button[onclick*='liquidarTotalEnPrimerPago']");
         if (btnLiq) {
-          btnLiq.textContent = totalEfectivo > 0 ? ("Liquidar todo (" + fmt(totalEfectivo) + ")") : "Liquidar todo";
+          btnLiq.textContent = (typeof __totalEfectivo !== "undefined" ? __totalEfectivo : totalEfectivo) > 0 ? ("Liquidar todo (" + fmt(typeof __totalEfectivo !== "undefined" ? __totalEfectivo : totalEfectivo) + ")") : "Liquidar todo";
         }
         const elL = document.getElementById("resumen-lineas-" + pref), elT = document.getElementById("resumen-total-" + pref), elLP = document.getElementById("resumen-lbl-pago-" + pref), elP = document.getElementById("resumen-pago-" + pref), elS = document.getElementById("resumen-saldo-" + pref), elB = document.getElementById("resumen-badge-" + pref);
-        function abSyncMontoAlumnoModalDesdeResumen() {
-          if (pref !== "AlumnoModal") return;
-          const inpM = document.getElementById("inputMontoAlumnoModal");
-          if (!inpM || !Number.isFinite(totalEfectivo)) return;
-          inpM.value = String(totalEfectivo);
-          inpM.dataset.abPct = String(pctEsp);
-          // sin dispatchEvent hacia primer abono
-        }
-        abSyncMontoAlumnoModalDesdeResumen();
-        if (elL) elL.innerHTML = lineas.join(""); if (elT) elT.textContent = fmt(totalEfectivo); if (elLP) elLP.textContent = etqPago; if (elP) elP.textContent = fmt(pagoActual);
+        if (elL) elL.innerHTML = lineas.join(""); if (elT) elT.textContent = fmt(typeof __totalEfectivo !== "undefined" ? __totalEfectivo : totalEfectivo); if (elLP) elLP.textContent = etqPago; if (elP) elP.textContent = fmt(pagoActual);
         if (elS) { elS.textContent = (totalEfectivo > 0 && saldo === 0) ? "$0 — ¡CUENTA LIQUIDADA!" : fmt(saldo); elS.className = (totalEfectivo > 0 && saldo === 0) ? "text-emerald-400 font-extrabold" : "text-amber-300 font-extrabold"; }
         if (elB) {
           if (esContado) { elB.textContent = "Contado (-5% en base)"; elB.className = "text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-600/40 text-emerald-200 border border-emerald-500/40"; }
