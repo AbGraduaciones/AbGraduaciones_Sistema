@@ -4019,6 +4019,28 @@ const COLORES_POR_LINEA = {
       return Number(entry) || 0;
     }
 
+    function obtenerPorcentajeDescuentoAlumno() {
+      const sel = document.getElementById("selectDescuentoEspecialAlumno");
+      if (sel && sel.value !== "") {
+        const v = Number(sel.value);
+        if (v === 5 || v === 50 || v === 100) return v;
+      }
+      const chk = document.getElementById("checkContadoEfectivoAlumno");
+      return chk && chk.checked ? 5 : 0;
+    }
+    function obtenerEtiquetaDescuentoAlumno(pct) {
+      if (pct === 100) return "Coordinadores (100%)";
+      if (pct === 50) return "Comité organizador (50%)";
+      if (pct === 5) return "Pago de contado en efectivo (5%)";
+      return "Sin descuento";
+    }
+    function sincronizarControlDescuentoAlumno(pct) {
+      const chk = document.getElementById("checkContadoEfectivoAlumno");
+      const sel = document.getElementById("selectDescuentoEspecialAlumno");
+      if (chk) chk.checked = (pct === 5);
+      if (sel && String(sel.value) !== String(pct)) sel.value = String(pct);
+    }
+
     function actualizarPrecioAlumnoModal() {
       const lineaActualDig = document.getElementById("inputLineaAlumnoModal")?.value || "";
       const esDigitalModal = /solo fotos digitales|fotos digitales/i.test(lineaActualDig)
@@ -4031,12 +4053,13 @@ const COLORES_POR_LINEA = {
         const matchKey = Object.keys(paquetesDig).find(k => normK(k) === normK(lineaActualDig))
           || Object.keys(paquetesDig).find(k => normK(lineaActualDig).includes(normK(k)) && normK(k).length > 8);
         const precioBaseDig = extraerPrecioPaqueteEntry(matchKey ? paquetesDig[matchKey] : null);
-        const esContadoDig = Boolean(checkContado && checkContado.checked);
-        const precioFinalDig = esContadoDig ? Math.round(precioBaseDig * 0.95) : precioBaseDig;
+        const pctDig = obtenerPorcentajeDescuentoAlumno();
+        sincronizarControlDescuentoAlumno(pctDig);
+        const precioFinalDig = Math.round(precioBaseDig * (1 - pctDig / 100));
         if (inputMonto) inputMonto.value = precioFinalDig;
         if (labelDescuento) {
-          labelDescuento.innerText = esContadoDig && precioBaseDig > 0
-            ? `(Lista: $${precioBaseDig.toLocaleString()} - 5% Contado = $${precioFinalDig.toLocaleString()})`
+          labelDescuento.innerText = pctDig > 0 && precioBaseDig > 0
+            ? `(Lista: ${precioBaseDig.toLocaleString()} - ${obtenerEtiquetaDescuentoAlumno(pctDig)} = ${precioFinalDig.toLocaleString()})`
             : "";
         }
         return;
@@ -4072,7 +4095,9 @@ const COLORES_POR_LINEA = {
       const inpEDAl = modalAl.querySelector("[id^='precioExtraDiploma_']");
       const extraMarcosAl = (chkEFAl && chkEFAl.checked ? (Number(inpEFAl && inpEFAl.value) || 0) : 0) +
                             (chkEDAl && chkEDAl.checked ? (Number(inpEDAl && inpEDAl.value) || 0) : 0);
-      const precioFinal = (esContado ? Math.round(precioBase * 0.95) : precioBase) + cargoExtra + extraMarcosAl;
+      const pctDesc = obtenerPorcentajeDescuentoAlumno();
+      sincronizarControlDescuentoAlumno(pctDesc);
+      const precioFinal = Math.round(precioBase * (1 - pctDesc / 100)) + cargoExtra + extraMarcosAl;
 
       if (labelDescuento) {
         if (esContado) {
@@ -4084,7 +4109,7 @@ const COLORES_POR_LINEA = {
         }
       }
 
-      const precioBaseConDescuento = esContado ? Math.round(precioBase * 0.95) : precioBase;
+      const precioBaseConDescuento = Math.round(precioBase * (1 - pctDesc / 100));
       if (inputMonto) inputMonto.value = precioFinal;
       if (esContado && inputPrimerPago) {
         const valActual = Number(inputPrimerPago.value) || 0;
@@ -4741,6 +4766,8 @@ const COLORES_POR_LINEA = {
 
               if (linea && modelo && montoSaldo > 0) {
                 const esContado = document.getElementById('checkContadoEfectivoAlumno')?.checked || false;
+                const pctDescPayload = typeof obtenerPorcentajeDescuentoAlumno === "function" ? obtenerPorcentajeDescuentoAlumno() : (esContado ? 5 : 0);
+                const tipoDescPayload = typeof obtenerEtiquetaDescuentoAlumno === "function" ? obtenerEtiquetaDescuentoAlumno(pctDescPayload) : (esContado ? "Pago de contado en efectivo (5%)" : "Sin descuento");
                 const primerAbonoInput = parseFloat(document.getElementById('fPrimerPagoAlumno')?.value) || 0;
                 const primerAbono = Math.max(0, Math.min(primerAbonoInput, montoSaldo));
                 const obsSaldo = document.getElementById('fObservacionesAlumnoSaldo')?.value.trim() || '';
@@ -10145,7 +10172,49 @@ const COLORES_POR_LINEA = {
     setInterval(instalarHooksEntregasYRecibo, 350);
     document.addEventListener("DOMContentLoaded", instalarHooksEntregasYRecibo);
   })();
-</script>
+
+      (function abDescuentoEspecialPdfHook() {
+        function detectarDescuentoAlumno(al) {
+          const pctRaw = Number(al?.porcentajeDescuentoEspecial ?? al?.descuentoEspecialPct ?? 0);
+          if (pctRaw === 5 || pctRaw === 50 || pctRaw === 100) {
+            return { pct: pctRaw, label: al?.tipoDescuentoEspecial || obtenerEtiquetaDescuentoAlumno(pctRaw) };
+          }
+          const txt = String(al?.tipoDescuentoEspecial || al?.observaciones || al?.notas || "").toLowerCase();
+          if (txt.includes("100") || txt.includes("coordinador")) return { pct: 100, label: "Coordinadores (100%)" };
+          if (txt.includes("50") || txt.includes("comite") || txt.includes("comité")) return { pct: 50, label: "Comité organizador (50%)" };
+          if (al?.pagoContado || txt.includes("contado")) return { pct: 5, label: "Pago de contado en efectivo (5%)" };
+          return { pct: 0, label: "" };
+        }
+        function inyectarEnRecibo(contenedor, al) {
+          if (!contenedor || !al) return;
+          const info = detectarDescuentoAlumno(al);
+          if (!info.pct) return;
+          if (contenedor.querySelector("[data-ab-desc-especial]")) return;
+          const totalActual = Number(al.montoTotal ?? al.total ?? 0);
+          const listaEstimada = info.pct < 100 ? Math.round(totalActual / (1 - info.pct / 100)) : Number(al.precioLista ?? al.montoLista ?? totalActual);
+          const ahorro = Math.max(0, listaEstimada - totalActual);
+          const fila = document.createElement("div");
+          fila.setAttribute("data-ab-desc-especial", "1");
+          fila.style.cssText = "margin:8px 0;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc;font-size:12px;";
+          fila.innerHTML = "<strong>Descuento aplicado:</strong> " + info.label +
+            (listaEstimada > 0 ? " · Lista: $" + listaEstimada.toLocaleString() : "") +
+            (ahorro > 0 ? " · Ahorro: -$" + ahorro.toLocaleString() : "") +
+            (info.pct === 100 ? " · Saldo pendiente: $0 (Coordinación)" : "");
+          contenedor.prepend(fila);
+        }
+        const obs = new MutationObserver(function (muts) {
+          muts.forEach(function (m) {
+            m.addedNodes.forEach(function (n) {
+              if (!(n instanceof HTMLElement)) return;
+              const target = n.matches?.("[id*=recibo], [id*=pdf], .recibo-pdf") ? n : n.querySelector?.("[id*=recibo], [id*=pdf], .recibo-pdf");
+              const alActual = window.__ultimoAlumnoReciboPDF || window.alumnoReciboActual || null;
+              if (target && alActual) inyectarEnRecibo(target, alActual);
+            });
+          });
+        });
+        obs.observe(document.body, { childList: true, subtree: true });
+      })();
+    </script>
 
 <script id="ab-agrupar-preview-proveedores">
 (function () {
