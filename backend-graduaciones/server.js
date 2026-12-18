@@ -2036,7 +2036,10 @@ app.put('/api/grupos/:id', requireAuth, async (req, res) => {
       if (nombre) g.nombre = nombre.trim();
       if (institucion !== undefined) g.institucion = institucion.trim();
       if (carrera !== undefined) g.carrera = carrera.trim();
-      if (eventosIncluidos !== undefined) g.eventosIncluidos = normalizarEventosGrupo(eventosIncluidos);
+      if (eventosIncluidos !== undefined) {
+        g.eventosIncluidos = normalizarEventosGrupo(eventosIncluidos);
+        g.markModified('eventosIncluidos');
+      }
       if (preciosPaquetes) g.preciosPaquetes = preciosPaquetes;
 
       await g.save();
