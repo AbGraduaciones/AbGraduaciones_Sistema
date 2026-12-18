@@ -3775,24 +3775,18 @@ const COLORES_POR_LINEA = {
           delete selMarco.dataset.manual;
         }
       }
-      const ocultarEntregaFisicaDigital = (esDigital) => {
-        const cont = document.getElementById("bloqueSaldoEnAlumno") || document.getElementById("modalRegistro");
-        if (!cont) return;
-        cont.querySelectorAll("div").forEach(el => {
-          if (el.id === "panel-prendas-AlumnoModal" || el.id === "wrapperObsequioCalendaAlumnoModal") return;
-          const lbl = el.querySelector(":scope > label");
-          const txt = (lbl ? lbl.textContent : "").trim().toUpperCase();
-          if (txt.includes("PANORÁMICA") || txt.includes("PANORAMICA") || txt.includes("REGALÍA ESPECIAL") || txt.includes("REGALIA ESPECIAL")) {
-            el.style.display = esDigital ? "none" : "";
-          }
-        });
-      };
-      ocultarEntregaFisicaDigital(esDigital);
       const panelPrendasA = document.getElementById("panel-prendas-AlumnoModal");
       if (panelPrendasA) panelPrendasA.style.display = esBasic ? "none" : "";
       const wrapCal = document.getElementById("wrapperObsequioCalendaAlumnoModal");
       const tieneCalEf = lineaIncluyeCalendaEfectiva(lineaSel, modeloPrevio);
       if (wrapCal) wrapCal.classList.toggle("hidden", esDigital ? !tieneCalEf : !paqueteIncluyeCalenda(lineaSel + " " + modeloPrevio));
+      if (typeof panelPrendasA !== "undefined" && panelPrendasA) panelPrendasA.style.display = esBasic ? "none" : "";
+      if (bloqueEntrega) {
+        const hayCalVisible = wrapCal && !wrapCal.classList.contains("hidden");
+        const hayPrendasVisible = panelPrendasA && panelPrendasA.style.display !== "none";
+        const hayPanoVisible = wrapPano && !wrapPano.classList.contains("hidden");
+        bloqueEntrega.classList.toggle("hidden", esDigital ? !(hayCalVisible || hayPrendasVisible) : !(hayCalVisible || hayPrendasVisible || hayPanoVisible));
+      }
       const esLineaBasicAlu = String(lineaSel || '').toLowerCase().includes('basic');
       const boxPrendasA = document.getElementById('bloquePrendasLineasAlumno');
       const selTallaCamA = document.getElementById('fTallaCamisaAlumno');
@@ -4230,11 +4224,11 @@ const COLORES_POR_LINEA = {
               </div>
             </div>
           </div>
-          <div class="pt-3 border-t border-blue-200/70 space-y-3">
-                <p class="text-[11px] font-extrabold uppercase tracking-wider text-blue-900">📦 Especificaciones de Entrega y Regalía (Opcional)</p>
+          <div id="bloqueEntregaFisicaAlumnoModal" class="pt-3 border-t border-blue-200/70 space-y-3">
+                <p id="tituloEntregaFisicaAlumnoModal" class="text-[11px] font-extrabold uppercase tracking-wider text-blue-900">📦 Especificaciones de Entrega y Regalía (Opcional)</p>
 
                 <input type="hidden" id="selectTallaCamisaAlumnoModal" value="" />
-                <div class="p-2.5 bg-white border border-slate-200 rounded-xl space-y-2">
+                <div id="wrapperPanoramicaAlumnoModal" class="p-2.5 bg-white border border-slate-200 rounded-xl space-y-2">
                   <div>
                     <label class="block text-[11px] font-extrabold uppercase text-slate-700 mb-1">🖼️ Panorámica</label>
                     <select id="selectTipoPanoramicaAlumnoModal" onchange="cambiarPanoramicaAlumnoModal()" class="w-full p-2 bg-white border border-slate-200 rounded-xl text-xs font-semibold outline-none focus:border-blue-600">
