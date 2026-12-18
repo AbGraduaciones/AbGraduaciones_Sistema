@@ -399,6 +399,14 @@ async function sanearPagosAnonimosEnBD() {
   }
 }
 
+function normalizarEventosServidor(ev) {
+  const src = (ev && typeof ev === "object") ? ev : {};
+  return {
+    calenda: src.calenda !== false,
+    cena: src.cena !== false,
+    after: src.after !== false
+  };
+}
 async function sincronizarMemoriaDesdeBD() {
   if (mongoose.connection.readyState !== 1) return;
   try {
@@ -437,6 +445,7 @@ async function sincronizarMemoriaDesdeBD() {
       nombre: g.nombre,
       institucion: g.institucion || '',
       carrera: g.carrera || '',
+      eventosIncluidos: normalizarEventosServidor(g.eventosIncluidos),
       preciosPaquetes: g.preciosPaquetes || {}
     }));
 
