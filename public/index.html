@@ -8417,13 +8417,30 @@ const COLORES_POR_LINEA = {
         const pAgrad = document.getElementById("panel-agradecimiento-" + pref);
         const pExtras = document.getElementById("panel-extras-" + pref);
         if (esDig) {
-          panel.style.display = "none";
-          if (pAgrad) pAgrad.style.display = "none";
-          if (pExtras) pExtras.style.display = "none";
+          panel.style.display = "";
+          [pAgrad, pExtras].forEach(function (box) {
+            if (!box) return;
+            box.style.display = "";
+            box.style.opacity = "0.45";
+            box.style.pointerEvents = "none";
+            box.setAttribute("aria-disabled", "true");
+            box.querySelectorAll("input, select, textarea, button").forEach(function (ctrl) {
+              ctrl.disabled = true;
+              if (ctrl.type === "checkbox") ctrl.checked = false;
+            });
+          });
           return;
         }
-        if (pAgrad && pAgrad.style.display === "none" && pref === "AlumnoModal") pAgrad.style.display = "";
-        if (pExtras && pExtras.style.display === "none" && pref === "AlumnoModal") pExtras.style.display = "";
+        [pAgrad, pExtras].forEach(function (box) {
+          if (!box || pref !== "AlumnoModal") return;
+          box.style.display = "";
+          box.style.opacity = "";
+          box.style.pointerEvents = "";
+          box.removeAttribute("aria-disabled");
+          box.querySelectorAll("input, select, textarea, button").forEach(function (ctrl) {
+            ctrl.disabled = false;
+          });
+        });
 
         const modal = panel.closest('.fixed, [role="dialog"], .modal') || document;
         const selects = Array.from(modal.querySelectorAll('select'));
