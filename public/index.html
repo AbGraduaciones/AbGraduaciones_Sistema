@@ -2240,11 +2240,12 @@ const COLORES_POR_LINEA = {
       const selLinea = document.getElementById("inputLineaAlumnoModal");
       const idG = document.getElementById("fAlumnoGrupo")?.value || grupoSeleccionadoId;
       if (!selLinea || !idG) return;
-      if (!selLinea._opcionesBase) {
-        selLinea._opcionesBase = Array.from(selLinea.options).map(o => ({
-          value: o.value,
-          text: o.textContent
-        }));
+      const optsActuales = Array.from(selLinea.options).map(o => ({
+        value: o.value,
+        text: o.textContent
+      }));
+      if (!selLinea._opcionesBase || optsActuales.length > selLinea._opcionesBase.length) {
+        selLinea._opcionesBase = optsActuales;
       }
       const g = (grupos || []).find(gr => String(gr._id || gr.id) === String(idG));
       const ev = obtenerEventosGrupo(g);
@@ -2252,7 +2253,7 @@ const COLORES_POR_LINEA = {
       selLinea.innerHTML = "";
       let sigueValido = false;
       selLinea._opcionesBase.forEach(item => {
-        if (!item.value || varianteCumpleEventos(item.value, ev)) {
+        if (!item.value || varianteCumpleEventos(item.value + " " + item.text, ev)) {
           const opt = document.createElement("option");
           opt.value = item.value;
           opt.textContent = item.text;
