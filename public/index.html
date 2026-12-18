@@ -8533,6 +8533,75 @@ const COLORES_POR_LINEA = {
       }
     }, true);
     setInterval(sincronizarVisibilidadPrendasBasic, 300);
+    (function abRecalculoDescuentoGlobal() {
+      function leerBaseListaActual() {
+        const inp = document.getElementById("inputMontoAlumnoModal");
+        if (!inp) return 0;
+        const linea = document.getElementById("inputLineaAlumnoModal")?.value || "";
+        const esDig = /solo fotos digitales|fotos digitales/i.test(linea)
+          || (typeof esPaqueteSoloDigital === "function" && esPaqueteSoloDigital(linea));
+        if (esDig && typeof extraerPrecioPaqueteEntry === "function") {
+          const idG = document.getElementById("fAlumnoGrupo")?.value || (typeof grupoSeleccionadoId !== "undefined" ? grupoSeleccionadoId : "");
+          const g = (typeof grupos !== "undefined" ? grupos : []).find(gr => String(gr._id || gr.id) === String(idG));
+          const paquetes = g?.preciosPaquetes || {};
+          const normK = k => String(k || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
+          const key = Object.keys(paquetes).find(k => normK(k) === normK(linea))
+            || Object.keys(paquetes).find(k => normK(linea).includes(normK(k)) && normK(k).length > 8);
+          const precio = extraerPrecioPaqueteEntry(key ? paquetes[key] : null);
+          if (precio > 0) return precio;
+        }
+        const selModelo = document.getElementById("inputModeloAlumnoModal");
+        const optPrecio = Number(selModelo?.options?.[selModelo.selectedIndex]?.dataset?.precio || 0);
+        if (optPrecio > 0) return optPrecio;
+        return Number(inp.dataset.abBaseLista || 0);
+      }
+      function leerExtrasActuales() {
+        const modal = document.getElementById("inputLineaAlumnoModal")?.closest(".fixed, [role=dialog], .modal") || document;
+        const chkEF = modal.querySelector("[id^=chkExtraFoto_]");
+        const inpEF = modal.querySelector("[id^=precioExtraFoto_]");
+        const chkED = modal.querySelector("[id^=chkExtraDiploma_]");
+        const inpED = modal.querySelector("[id^=precioExtraDiploma_]");
+        const extraMarcos = (chkEF && chkEF.checked ? (Number(inpEF && inpEF.value) || 0) : 0)
+                          + (chkED && chkED.checked ? (Number(inpED && inpED.value) || 0) : 0);
+        const eleccion = document.getElementById("selectEleccionAlumnoModal")?.value || "";
+        const cargoExtra = eleccion === "Ambos (Anillo + Personalizador)"
+          ? (Number(document.getElementById("inputCargoExtraAlumnoModal")?.value) || 0)
+          : 0;
+        return extraMarcos + cargoExtra;
+      }
+      function aplicar() {
+        const sel = document.getElementById("selectDescuentoEspecialAlumno");
+        const inp = document.getElementById("inputMontoAlumnoModal");
+        if (!sel || !inp) return;
+        const pct = Number(sel.value) || 0;
+        if (typeof sincronizarControlDescuentoAlumno === "function") sincronizarControlDescuentoAlumno(pct);
+        const base = leerBaseListaActual();
+        if (base > 0) {
+          inp.dataset.abBaseLista = String(base);
+          const linea = document.getElementById("inputLineaAlumnoModal")?.value || "";
+          const esDig = /solo fotos digitales|fotos digitales/i.test(linea)
+            || (typeof esPaqueteSoloDigital === "function" && esPaqueteSoloDigital(linea));
+          const extras = esDig ? 0 : leerExtrasActuales();
+          const finalMonto = Math.max(0, Math.round(base * (1 - pct / 100)) + extras);
+          inp.value = String(finalMonto);
+          inp.dataset.abPct = String(pct);
+          const lbl = document.getElementById("etiquetaMontoDescuentoAlumno");
+          if (lbl && pct > 0) {
+            const etq = typeof obtenerEtiquetaDescuentoAlumno === "function" ? obtenerEtiquetaDescuentoAlumno(pct) : (pct + "%");
+            lbl.innerText = "(Lista: $" + base.toLocaleString() + " - " + etq + (extras > 0 ? " + $" + extras.toLocaleString() + " extras" : "") + " = $" + finalMonto.toLocaleString() + ")";
+          } else if (lbl && pct === 0 && extras === 0) {
+            lbl.innerText = "";
+          }
+        }
+      }
+      document.addEventListener("change", function (e) {
+        if (e.target && (e.target.id === "selectDescuentoEspecialAlumno" || e.target.id === "checkContadoEfectivoAlumno")) {
+          if (typeof actualizarPrecioAlumnoModal === "function") actualizarPrecioAlumnoModal();
+          setTimeout(aplicar, 30);
+          setTimeout(aplicar, 180);
+        }
+      }, true);
+    })();
     (function blindarAgradecimientoYExtrasDigital() {
       function esLineaDigitalAlumno() {
         const sel = document.getElementById("inputLineaAlumnoModal");
