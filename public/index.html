@@ -2023,6 +2023,7 @@ const COLORES_POR_LINEA = {
       construirInputsPreciosGrupo(preciosVal);
       filtrarTarjetasGrupoPorEventos();
       document.getElementById('modalGrupo').classList.remove('hidden');
+      requestAnimationFrame(() => filtrarTarjetasGrupoPorEventos());
     }
 
     function editarGrupoActivo() {
