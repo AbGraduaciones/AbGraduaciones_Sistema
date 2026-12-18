@@ -8697,22 +8697,36 @@ const COLORES_POR_LINEA = {
           }
         }
 
-        const saldo = Math.max(0, totalFinal - pagoActual);
+        const pctEsp = (pref === "AlumnoModal" && typeof obtenerPorcentajeDescuentoAlumno === "function")
+          ? obtenerPorcentajeDescuentoAlumno()
+          : (esContado ? 5 : 0);
+        const descEspMonto = precioListaBase > 0 ? Math.round(precioListaBase * (pctEsp / 100)) : 0;
+        const extrasCalc = (Number(cargoReg) || 0) + (Number(montoEF) || 0) + (Number(montoED) || 0) + (Number(totalExtras) || 0);
+        const extrasReales = (Number(cargoReg) || 0) + (Number(montoEF) || 0) + (Number(montoED) || 0);
+        const totalCalc = (precioListaBase > 0)
+          ? Math.max(0, precioListaBase - descEspMonto) + (extrasReales > 0 ? extrasReales : (Number(totalExtras) || 0))
+          : totalFinal;
+        const totalEfectivo = pctEsp > 0 ? totalCalc : totalFinal;
+        const saldo = Math.max(0, totalEfectivo - pagoActual);
+        const etqEsp = (typeof obtenerEtiquetaDescuentoAlumno === "function") ? obtenerEtiquetaDescuentoAlumno(pctEsp) : ("Descuento " + pctEsp + "%");
         const lineas = ["<div class='flex justify-between'><span>Paquete base (precio de lista):</span><span class='font-bold'>" + fmt(precioListaBase) + "</span></div>"];
-        if (esContado && descuento5 > 0) lineas.push("<div class='flex justify-between text-emerald-300'><span>Descuento 5% contado <em class='text-[10px] text-emerald-200/80'>(solo sobre paquete base)</em>:</span><span class='font-bold'>-" + fmt(descuento5) + "</span></div>");
-        else if (precioListaBase > 0) lineas.push("<div class='text-[11px] text-slate-400 italic'>💡 Si liquida de contado hoy: 5% desc. solo sobre paquete base (-" + fmt(Math.round(precioListaBase * 0.05)) + ")</div>");
+        if (pctEsp > 0 && descEspMonto > 0) {
+          lineas.push("<div class='flex justify-between text-emerald-300'><span>Descuento " + etqEsp + " <em class='text-[10px] text-emerald-200/80'>(solo sobre paquete base)</em>:</span><span class='font-bold'>-" + fmt(descEspMonto) + "</span></div>");
+        } else if (precioListaBase > 0) {
+          lineas.push("<div class='text-[11px] text-slate-400 italic'>💡 Si liquida de contado hoy: 5% desc. solo sobre paquete base (-" + fmt(Math.round(precioListaBase * 0.05)) + ")</div>");
+        }
         if (cargoReg > 0) lineas.push("<div class='flex justify-between text-sky-300'><span>+ 2da Regalía (Anillo + Personalizador):</span><span class='font-bold'>+" + fmt(cargoReg) + "</span></div>");
         if (montoEF > 0) lineas.push("<div class='flex justify-between text-sky-300'><span>+ Foto de agradecimiento con marco:</span><span class='font-bold'>+" + fmt(montoEF) + "</span></div>");
         if (montoED > 0) lineas.push("<div class='flex justify-between text-sky-300'><span>+ Diploma con marco:</span><span class='font-bold'>+" + fmt(montoED) + "</span></div>");
-        if (totalExtras === 0) lineas.push("<div class='flex justify-between text-slate-400'><span>Extras adicionales:</span><span>$0</span></div>");
+        if ((extrasReales > 0 ? extrasReales : (Number(totalExtras) || 0)) === 0) lineas.push("<div class='flex justify-between text-slate-400'><span>Extras adicionales:</span><span>$0</span></div>");
 
         const btnLiq = box.querySelector("button[onclick*='liquidarTotalEnPrimerPago']");
         if (btnLiq) {
-          btnLiq.textContent = totalFinal > 0 ? ("Liquidar todo (" + fmt(totalFinal) + ")") : "Liquidar todo";
+          btnLiq.textContent = totalEfectivo > 0 ? ("Liquidar todo (" + fmt(totalEfectivo) + ")") : "Liquidar todo";
         }
         const elL = document.getElementById("resumen-lineas-" + pref), elT = document.getElementById("resumen-total-" + pref), elLP = document.getElementById("resumen-lbl-pago-" + pref), elP = document.getElementById("resumen-pago-" + pref), elS = document.getElementById("resumen-saldo-" + pref), elB = document.getElementById("resumen-badge-" + pref);
-        if (elL) elL.innerHTML = lineas.join(""); if (elT) elT.textContent = fmt(totalFinal); if (elLP) elLP.textContent = etqPago; if (elP) elP.textContent = fmt(pagoActual);
-        if (elS) { elS.textContent = (totalFinal > 0 && saldo === 0) ? "$0 — ¡CUENTA LIQUIDADA!" : fmt(saldo); elS.className = (totalFinal > 0 && saldo === 0) ? "text-emerald-400 font-extrabold" : "text-amber-300 font-extrabold"; }
+        if (elL) elL.innerHTML = lineas.join(""); if (elT) elT.textContent = fmt(totalEfectivo); if (elLP) elLP.textContent = etqPago; if (elP) elP.textContent = fmt(pagoActual);
+        if (elS) { elS.textContent = (totalEfectivo > 0 && saldo === 0) ? "$0 — ¡CUENTA LIQUIDADA!" : fmt(saldo); elS.className = (totalEfectivo > 0 && saldo === 0) ? "text-emerald-400 font-extrabold" : "text-amber-300 font-extrabold"; }
         if (elB) {
           if (esContado) { elB.textContent = "Contado (-5% en base)"; elB.className = "text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-600/40 text-emerald-200 border border-emerald-500/40"; }
           else if (totalFinal > 0 && saldo === 0) { elB.textContent = "Liquidado"; elB.className = "text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-600/40 text-emerald-200"; }
