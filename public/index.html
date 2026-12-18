@@ -3836,11 +3836,14 @@ const COLORES_POR_LINEA = {
       const wrapCal = document.getElementById("wrapperObsequioCalendaAlumnoModal");
       const tieneCalEf = lineaIncluyeCalendaEfectiva(lineaSel, modeloPrevio);
       if (wrapCal) wrapCal.classList.toggle("hidden", esDigital ? !tieneCalEf : !paqueteIncluyeCalenda(lineaSel + " " + modeloPrevio));
-      if (bloqueEntrega) {
+      const bloqueEntregaA = document.getElementById("bloqueEntregaFisicaAlumnoModal");
+      const wrapPanoA = document.getElementById("wrapperPanoramicaAlumnoModal");
+      if (wrapPanoA) wrapPanoA.classList.toggle("hidden", esDigital || esBasic);
+      if (bloqueEntregaA) {
         const hayCalVisible = wrapCal && !wrapCal.classList.contains("hidden");
         const hayPrendasVisible = panelPrendasA && panelPrendasA.style.display !== "none";
-        const hayPanoVisible = wrapPano && !wrapPano.classList.contains("hidden");
-        (document.getElementById("bloqueEntregaFisicaAlumnoModal")).classList.toggle("hidden", esDigital ? !(hayCalVisible || hayPrendasVisible) : !(hayCalVisible || hayPrendasVisible || hayPanoVisible));
+        const hayPanoVisible = wrapPanoA && !wrapPanoA.classList.contains("hidden");
+        bloqueEntregaA.classList.toggle("hidden", esDigital ? !(hayCalVisible || hayPrendasVisible) : !(hayCalVisible || hayPrendasVisible || hayPanoVisible));
       }
       const esLineaBasicAlu = String(lineaSel || '').toLowerCase().includes('basic');
       const boxPrendasA = document.getElementById('bloquePrendasLineasAlumno');
