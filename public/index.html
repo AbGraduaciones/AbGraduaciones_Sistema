@@ -3789,7 +3789,7 @@ const COLORES_POR_LINEA = {
       const wrapAnillo = document.getElementById('wrapperTallaAnilloAlumnoModal');
       const contCargo = document.getElementById('contenedorCargoExtraAlumnoModal');
 
-      if (wrapRegalia) wrapRegalia.classList.toggle('hidden', esBasic);
+      if (wrapRegalia) wrapRegalia.classList.toggle('hidden', ocultarTodoFisico);
       if (wrapEleccion) wrapEleccion.style.display = ocultarTodoFisico ? 'none' : 'block';
       if (wrapCamisa) wrapCamisa.style.display = ocultarTodoFisico ? 'none' : 'block';
       if (wrapAnillo) wrapAnillo.style.display = ocultarTodoFisico ? 'none' : 'block';
@@ -3805,8 +3805,26 @@ const COLORES_POR_LINEA = {
 
       selectModelo.innerHTML = '<option value="">Seleccionar Modelo...</option>';
       if (inputMonto) inputMonto.value = '';
+      const wrapModeloA = selectModelo ? selectModelo.closest("div") : null;
+      if (wrapModeloA) wrapModeloA.style.display = esDigital ? "none" : "";
 
-      if (lineaSel && catalogoActivo[lineaSel]) {
+      if (lineaSel && esDigital) {
+        selectModelo.disabled = true;
+        selectModelo.value = "";
+        const idGAct = document.getElementById("fAlumnoGrupo")?.value || grupoSeleccionadoId;
+        const gAct = (grupos || []).find(gr => String(gr._id || gr.id) === String(idGAct));
+        const entry = gAct?.preciosPaquetes?.[lineaSel] ?? catalogoActivo?.[lineaSel];
+        let pVar = 0;
+        if (Array.isArray(entry)) pVar = Number(entry[0]?.precio) || 0;
+        else if (entry && typeof entry === "object") pVar = Number(Object.values(entry)[0]?.precio ?? Object.values(entry)[0]) || 0;
+        else pVar = Number(entry) || 0;
+        const chkContado = document.getElementById("checkContadoEfectivoAlumno");
+        const esContado = Boolean(chkContado && chkContado.checked);
+        const pFinal = esContado ? Math.round(pVar * 0.95) : pVar;
+        if (inputMonto) inputMonto.value = pFinal;
+        const etqDesc = document.getElementById("etiquetaMontoDescuentoAlumno");
+        if (etqDesc) etqDesc.textContent = esContado && pVar > 0 ? `Antes ${pVar.toLocaleString()} (5% desc. contado)` : "";
+      } else if (lineaSel && catalogoActivo[lineaSel]) {
         selectModelo.disabled = false;
         catalogoActivo[lineaSel].forEach(item => {
           const opt = document.createElement('option');
@@ -3832,7 +3850,9 @@ const COLORES_POR_LINEA = {
         }
       }
       const panelPrendasA = document.getElementById("panel-prendas-AlumnoModal");
-      if (panelPrendasA) panelPrendasA.style.display = esBasic ? "none" : "";
+      const bloqueIntegradoA = document.getElementById("bloque-integrado-AlumnoModal");
+      if (panelPrendasA) panelPrendasA.style.display = (esBasic || esDigital) ? "none" : "";
+      if (bloqueIntegradoA) bloqueIntegradoA.style.display = (esBasic || esDigital) ? "none" : "";
       const wrapCal = document.getElementById("wrapperObsequioCalendaAlumnoModal");
       const tieneCalEf = lineaIncluyeCalendaEfectiva(lineaSel, modeloPrevio);
       if (wrapCal) wrapCal.classList.toggle("hidden", esDigital ? !tieneCalEf : !paqueteIncluyeCalenda(lineaSel + " " + modeloPrevio));
@@ -3841,9 +3861,10 @@ const COLORES_POR_LINEA = {
       if (wrapPanoA) wrapPanoA.classList.toggle("hidden", esDigital || esBasic);
       if (bloqueEntregaA) {
         const hayCalVisible = wrapCal && !wrapCal.classList.contains("hidden");
-        const hayPrendasVisible = panelPrendasA && panelPrendasA.style.display !== "none";
+        const hayIntVisible = bloqueIntegradoA && bloqueIntegradoA.style.display !== "none";
         const hayPanoVisible = wrapPanoA && !wrapPanoA.classList.contains("hidden");
-        bloqueEntregaA.classList.toggle("hidden", esDigital ? !(hayCalVisible || hayPrendasVisible) : !(hayCalVisible || hayPrendasVisible || hayPanoVisible));
+        const hayRegVisible = wrapRegalia && !wrapRegalia.classList.contains("hidden");
+        bloqueEntregaA.classList.toggle("hidden", !(hayCalVisible || hayIntVisible || hayPanoVisible || hayRegVisible));
       }
       const esLineaBasicAlu = String(lineaSel || '').toLowerCase().includes('basic');
       const boxPrendasA = document.getElementById('bloquePrendasLineasAlumno');
