@@ -8554,6 +8554,57 @@ const COLORES_POR_LINEA = {
     }, true);
     setInterval(sincronizarVisibilidadPrendasBasic, 300);
 
+    (function abCandadoMontoDescuento() {
+      let instaladoPara = null;
+      function calcularEsperado() {
+        const sel = document.getElementById("selectDescuentoEspecialAlumno");
+        const inp = document.getElementById("inputMontoAlumnoModal");
+        if (!sel || !inp) return null;
+        const pct = [0, 5, 50, 100].includes(Number(sel.value)) ? Number(sel.value) : 0;
+        if (pct === 0) return null;
+        const base = Number(inp.dataset.abBaseLista || 0);
+        const extras = Number(inp.dataset.abExtras || 0);
+        if (base > 0) return Math.max(0, Math.round(base * (1 - pct / 100)) + extras);
+        if (pct === 100) return extras;
+        return null;
+      }
+      function instalar() {
+        const inp = document.getElementById("inputMontoAlumnoModal");
+        if (!inp || inp === instaladoPara) return;
+        const desc = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value");
+        if (!desc || !desc.set || !desc.get) return;
+        Object.defineProperty(inp, "value", {
+          configurable: true,
+          get() { return desc.get.call(this); },
+          set(v) {
+            const sel = document.getElementById("selectDescuentoEspecialAlumno");
+            const pct = sel && [5, 50, 100].includes(Number(sel.value)) ? Number(sel.value) : 0;
+            const esperado = calcularEsperado();
+            const numV = Number(v);
+            if (pct >= 50 && esperado !== null && numV !== esperado && (numV === Number(this.dataset.abBaseLista || 0) || numV === Math.round(Number(this.dataset.abBaseLista || 0) * 0.95))) {
+              return desc.set.call(this, String(esperado));
+            }
+            return desc.set.call(this, v);
+          }
+        });
+        instaladoPara = inp;
+      }
+      document.addEventListener("change", function (e) {
+        instalar();
+        if (e.target && e.target.id === "selectDescuentoEspecialAlumno") {
+          const inp = document.getElementById("inputMontoAlumnoModal");
+          const esperado = calcularEsperado();
+          if (inp && esperado !== null) {
+            inp.value = String(esperado);
+            inp.setAttribute("value", String(esperado));
+          }
+        }
+      }, true);
+      const obs = new MutationObserver(instalar);
+      obs.observe(document.body, { childList: true, subtree: true });
+      instalar();
+    })();
+
     (function abBlindarValueVivoMontoAlumno() {
       function aplicarDirecto() {
         const sel = document.getElementById("selectDescuentoEspecialAlumno");
