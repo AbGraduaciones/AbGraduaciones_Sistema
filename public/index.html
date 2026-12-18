@@ -1310,6 +1310,17 @@
       "Personalizador"
     ];
 
+    function esPaqueteSoloDigital(paqueteStr) {
+      const t = String(paqueteStr || "").toLowerCase();
+      return t.includes("solo fotos digitales") || t.includes("fotos digitales") || t.includes("digitales");
+    }
+    function lineaIncluyeCalendaEfectiva(lineaSel, modeloStr) {
+      const texto = String((lineaSel || "") + " " + (modeloStr || "")).toLowerCase();
+      if (texto.includes("calenda")) return true;
+      const idG = document.getElementById("fAlumnoGrupo")?.value || grupoSeleccionadoId;
+      const g = (grupos || []).find(gr => String(gr._id || gr.id) === String(idG));
+      return Boolean(obtenerEventosGrupo(g).calenda);
+    }
     function esPaqueteBasic(paqueteStr) {
       return String(paqueteStr || '').toLowerCase().includes('línea basic') || 
              String(paqueteStr || '').toLowerCase().includes('linea basic');
@@ -3688,6 +3699,8 @@ const COLORES_POR_LINEA = {
       const catalogoActivo = obtenerCatalogoPreciosActivo();
 
       const esBasic = esPaqueteBasic(lineaSel);
+      const esDigital = esPaqueteSoloDigital(lineaSel);
+      const ocultarTodoFisico = esBasic || esDigital;
       const wrapRegalia = document.getElementById('contenedorRegaliaAlumnoModal');
       const wrapEleccion = document.getElementById('wrapperEleccionAlumnoModal');
       const wrapCamisa = document.getElementById('wrapperTallaCamisaAlumnoModal');
@@ -3695,10 +3708,10 @@ const COLORES_POR_LINEA = {
       const contCargo = document.getElementById('contenedorCargoExtraAlumnoModal');
 
       if (wrapRegalia) wrapRegalia.classList.toggle('hidden', esBasic);
-      if (wrapEleccion) wrapEleccion.style.display = esBasic ? 'none' : 'block';
-      if (wrapCamisa) wrapCamisa.style.display = esBasic ? 'none' : 'block';
-      if (wrapAnillo) wrapAnillo.style.display = esBasic ? 'none' : 'block';
-      if (esBasic) {
+      if (wrapEleccion) wrapEleccion.style.display = ocultarTodoFisico ? 'none' : 'block';
+      if (wrapCamisa) wrapCamisa.style.display = ocultarTodoFisico ? 'none' : 'block';
+      if (wrapAnillo) wrapAnillo.style.display = ocultarTodoFisico ? 'none' : 'block';
+      if (ocultarTodoFisico) {
         if (contCargo) contCargo.classList.add('hidden');
         const selEl = document.getElementById('selectEleccionAlumnoModal');
         const selTa = document.getElementById('selectTallaAnilloAlumnoModal');
@@ -3724,11 +3737,26 @@ const COLORES_POR_LINEA = {
         selectModelo.disabled = true;
       }
       poblarSelectColorMarco("fColorMarcoAlumno", lineaSel, selectModelo.value);
+      const selMarco = document.getElementById("fColorMarcoAlumno");
+      const wrapMarco = selMarco ? selMarco.closest("div") : null;
+      if (wrapMarco) {
+        wrapMarco.style.display = esDigital ? "none" : "";
+      }
+      if (selMarco) {
+        selMarco.disabled = esDigital;
+        if (esDigital) {
+          selMarco.value = "";
+          delete selMarco.dataset.manual;
+        }
+      }
+      const wrapCal = document.getElementById("wrapperObsequioCalendaAlumnoModal");
+      const tieneCalEf = lineaIncluyeCalendaEfectiva(lineaSel, modeloPrevio);
+      if (wrapCal) wrapCal.classList.toggle("hidden", esDigital ? !tieneCalEf : !paqueteIncluyeCalenda(lineaSel + " " + modeloPrevio));
       const esLineaBasicAlu = String(lineaSel || '').toLowerCase().includes('basic');
       const boxPrendasA = document.getElementById('bloquePrendasLineasAlumno');
       const selTallaCamA = document.getElementById('fTallaCamisaAlumno');
       if (boxPrendasA) boxPrendasA.style.display = esLineaBasicAlu ? 'none' : 'block';
-      if (selTallaCamA) selTallaCamA.style.display = esLineaBasicAlu ? 'none' : 'block';
+      if (selTallaCamA) selTallaCamA.style.display = (esLineaBasicAlu || esDigital) ? 'none' : 'block';
       if (esLineaBasicAlu) {
         if (selTallaCamA) selTallaCamA.value = '';
         const chkPA = document.getElementById('fIncluyePlayeraAlumno');
