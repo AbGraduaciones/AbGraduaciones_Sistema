@@ -2177,12 +2177,14 @@ const COLORES_POR_LINEA = {
       });
             const modalGrupo = document.getElementById("modalGrupo");
       if (modalGrupo) {
-        const claves = ["AGRADECIMIENTO INCLUIDO", "EXTRAS ADICIONALES", "DESGLOSE DE COBRO Y SALDO"];
+        const claves = ["AGRADECIMIENTO INCLUIDO", "EXTRAS ADICIONALES", "DESGLOSE DE COBRO Y SALDO", "TOTAL A PAGAR", "SALDO RESTANTE"];
         modalGrupo.querySelectorAll("[id^=panel-agradecimiento-], [id^=panel-extras-], [id^=panel-desglose-]").forEach(el => {
           if (!el.closest("#contenedorPreciosGrupo")) el.style.display = "none";
         });
+        let nota = modalGrupo.querySelector("#notaRevisionGrupo");
+        let replaced = false;
         [...modalGrupo.querySelectorAll("div, section")].forEach(el => {
-          if (el.id === "contenedorPreciosGrupo" || el.closest("#contenedorPreciosGrupo")) return;
+          if (el.id === "contenedorPreciosGrupo" || el.closest("#contenedorPreciosGrupo") || el.id === "notaRevisionGrupo") return;
           if (el.querySelector("button, [type=submit]")) return;
           const txt = (el.textContent || "").toUpperCase();
           if (!claves.some(k => txt.includes(k))) return;
@@ -2190,7 +2192,19 @@ const COLORES_POR_LINEA = {
           while (target.parentElement && target.parentElement !== modalGrupo && !target.parentElement.querySelector("button, [type=submit]")) {
             target = target.parentElement;
           }
-          if (!target.querySelector("button, [type=submit]") && !target.contains(document.getElementById("contenedorPreciosGrupo"))) {
+          if (target.querySelector("button, [type=submit]") || target.contains(document.getElementById("contenedorPreciosGrupo"))) return;
+          if (!replaced && (txt.includes("TOTAL A PAGAR") || txt.includes("DESGLOSE DE COBRO"))) {
+            if (!nota) {
+              nota = document.createElement("div");
+              nota.id = "notaRevisionGrupo";
+              nota.className = "flex-1 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-950 leading-relaxed";
+              nota.innerHTML = "<strong class=\"block font-bold uppercase tracking-wide text-amber-900 mb-0.5\">Revisión antes de guardar</strong>Asegúrate de ajustar todos los precios, eventos y cambios del grupo antes de pulsar <strong>Guardar Grupo y Precios</strong>.";
+              target.replaceWith(nota);
+            } else {
+              target.style.display = "none";
+            }
+            replaced = true;
+          } else {
             target.style.display = "none";
           }
         });
