@@ -38,6 +38,11 @@ const cargarModelo = (rutas) => {
 };
 
 const GrupoSchema = new mongoose.Schema({
+  eventosIncluidos: {
+    calenda: { type: Boolean, default: true },
+    cena: { type: Boolean, default: true },
+    after: { type: Boolean, default: true }
+  },
   nombre: { type: String, required: true, trim: true },
   institucion: { type: String, trim: true, default: '' },
   carrera: { type: String, trim: true, default: '' },
