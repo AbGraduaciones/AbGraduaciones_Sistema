@@ -11239,13 +11239,12 @@ const COLORES_POR_LINEA = {
       }
       inp.addEventListener("input", aplicar);
       inp.addEventListener("change", aplicar);
-      var parent = header.parentElement || header;
-      parent.style.display = "flex";
-      parent.style.alignItems = "center";
-      parent.style.justifyContent = "space-between";
-      parent.style.gap = "8px";
+      header.style.display = "flex";
+      header.style.alignItems = "center";
+      header.style.justifyContent = "space-between";
+      header.style.gap = "8px";
       wrap.appendChild(inp);
-      parent.appendChild(wrap);
+      header.appendChild(wrap);
     });
   }
   var obs = new MutationObserver(function() { mejorarModalGrupo(); });
