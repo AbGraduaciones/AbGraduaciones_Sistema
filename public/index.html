@@ -11208,19 +11208,15 @@ const COLORES_POR_LINEA = {
       if (!porLinea[key]) porLinea[key] = { linea: linea, inputs: [] };
       porLinea[key].inputs.push(inp);
     });
+    var nodos = Array.prototype.slice.call(form.querySelectorAll("h1, h2, h3, h4, h5, p, label, div, span"));
     Object.keys(porLinea).forEach(function(key) {
       if (form.querySelector("[data-ab-linea-masivo=\"" + key + "\"]")) return;
       var entry = porLinea[key];
-      var primerInput = entry.inputs[0];
-      var seccion = primerInput.closest("div[class*=\"space-y\"], div[class*=\"border\"], section, fieldset") || primerInput.parentElement;
-      if (!seccion) return;
-      var nodos = Array.prototype.slice.call(seccion.querySelectorAll("h3, h4, p, label, div, span"));
       var header = null;
       for (var i = 0; i < nodos.length; i++) {
         var el = nodos[i];
         if (el.closest(".input-precio-paquete") || el.querySelector(".input-precio-paquete")) continue;
-        var t = norm(el.textContent);
-        if (t === key || t.indexOf(key + " ") === 0) { header = el; break; }
+        if (norm(el.textContent) === key && el.children.length === 0) { header = el; break; }
       }
       if (!header) return;
       var wrap = document.createElement("span");
@@ -11243,12 +11239,13 @@ const COLORES_POR_LINEA = {
       }
       inp.addEventListener("input", aplicar);
       inp.addEventListener("change", aplicar);
-      header.style.display = "flex";
-      header.style.alignItems = "center";
-      header.style.justifyContent = "space-between";
-      header.style.gap = "8px";
+      var parent = header.parentElement || header;
+      parent.style.display = "flex";
+      parent.style.alignItems = "center";
+      parent.style.justifyContent = "space-between";
+      parent.style.gap = "8px";
       wrap.appendChild(inp);
-      header.appendChild(wrap);
+      parent.appendChild(wrap);
     });
   }
   var obs = new MutationObserver(function() { mejorarModalGrupo(); });
