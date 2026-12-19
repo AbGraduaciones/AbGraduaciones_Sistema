@@ -1683,7 +1683,40 @@ const COLORES_POR_LINEA = {
     function obtenerPrecioListaPaquete(paqueteStr, grupoIdOpt) {
       if (!paqueteStr || typeof paqueteStr !== "string") return 0;
       const partes = paqueteStr.split(" - ");
-      if (partes.length < 2) return 0;
+      if (partes.length < 2) {
+        // AB_DIGITAL_PRECIO_FALLBACK: respaldo para paquetes digitales sin " - "
+        if (typeof esPaqueteSoloDigital === "function" && esPaqueteSoloDigital(paqueteStr)) {
+          const norm = (v) => String(v || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
+          const objetivo = norm(paqueteStr);
+          const fuentes = [];
+          if (Array.isArray(grupos)) {
+            const g = grupoIdOpt ? grupos.find(gr => String(gr._id || gr.id) === String(grupoIdOpt)) : null;
+            if (g && g.preciosPaquetes) fuentes.push(g.preciosPaquetes);
+            grupos.forEach(gr => { if (gr && gr.preciosPaquetes) fuentes.push(gr.preciosPaquetes); });
+          }
+          if (typeof PAQUETES_CATALOGO_BASE === "object" && PAQUETES_CATALOGO_BASE) {
+            fuentes.push(PAQUETES_CATALOGO_BASE);
+          }
+          for (const f of fuentes) {
+            if (!f || typeof f !== "object") continue;
+            for (const k of Object.keys(f)) {
+              const kn = norm(k);
+              if (kn === objetivo || (kn.includes("digital") && objetivo.includes("digital"))) {
+                const entry = f[k];
+                if (typeof entry === "number" && entry > 0) return entry;
+                if (entry && typeof entry === "object") {
+                  const pNum = Number(entry.precio ?? entry.monto ?? 0);
+                  if (pNum > 0) return pNum;
+                }
+                if (Array.isArray(entry) && entry[0] && Number(entry[0].precio) > 0) {
+                  return Number(entry[0].precio);
+                }
+              }
+            }
+          }
+        }
+        return 0;
+      }
       const lBus = normalizarTextoComparacion(partes[0]);
       const mBus = normalizarTextoComparacion(partes.slice(1).join(" - "));
       let cat = obtenerCatalogoPreciosActivo();
