@@ -3566,18 +3566,55 @@ const COLORES_POR_LINEA = {
       selectModelo.innerHTML = '<option value="">Seleccionar Modelo...</option>';
       if (inputMonto) inputMonto.value = '';
 
+      // AB_DIGITAL_CASILLA_PRECIO: mostrar casilla "Precio" en digitales igual que "Modelo" en físicos
       const wrapModeloModal = selectModelo ? selectModelo.closest("div") : null;
-      if (wrapModeloModal) wrapModeloModal.style.display = esDigital ? "none" : "";
+      if (wrapModeloModal) {
+        wrapModeloModal.style.display = "";
+        const lblMod = wrapModeloModal.querySelector("label");
+        if (lblMod) lblMod.textContent = esDigital ? "Precio" : "Modelo";
+      }
       if (lineaSel && esDigital) {
-        selectModelo.disabled = true;
-        selectModelo.value = "";
+        selectModelo.innerHTML = '<option value="">Seleccionar Precio...</option>';
         const idGAct = document.getElementById("fAlumnoGrupo")?.value || grupoSeleccionadoId;
         const gAct = (grupos || []).find(gr => String(gr._id || gr.id) === String(idGAct));
-        const pVar = gAct?.preciosPaquetes?.[lineaSel]?.[0]?.precio
-          ?? (gAct?.preciosPaquetes?.[lineaSel] && Object.values(gAct.preciosPaquetes[lineaSel])[0])
-          ?? catalogoActivo[lineaSel]?.[0]?.precio
-          ?? 0;
-        if (inputMonto) inputMonto.value = Number(pVar) || 0;
+        const rawG = gAct?.preciosPaquetes?.[lineaSel];
+        const rawC = catalogoActivo[lineaSel];
+        const listaPrecios = [];
+
+        if (Array.isArray(rawG)) {
+          rawG.forEach(it => {
+            const pr = Number(it?.precio ?? it ?? 0);
+            if (pr > 0) listaPrecios.push({ modelo: it?.modelo || ("$" + pr.toLocaleString()), precio: pr });
+          });
+        } else if (rawG && typeof rawG === "object") {
+          Object.entries(rawG).forEach(([k, v]) => {
+            const pr = Number(v?.precio ?? v ?? 0);
+            if (pr > 0) listaPrecios.push({ modelo: k, precio: pr });
+          });
+        }
+        if (listaPrecios.length === 0 && Array.isArray(rawC)) {
+          rawC.forEach(it => {
+            const pr = Number(it?.precio ?? 0);
+            if (pr > 0) listaPrecios.push({ modelo: it?.modelo || ("$" + pr.toLocaleString()), precio: pr });
+          });
+        }
+
+        if (listaPrecios.length > 0) {
+          selectModelo.disabled = false;
+          listaPrecios.forEach(item => {
+            const opt = document.createElement("option");
+            opt.value = item.modelo;
+            opt.textContent = item.modelo.includes("$") ? item.modelo : (item.modelo + " - $" + item.precio.toLocaleString());
+            opt.dataset.precio = item.precio;
+            selectModelo.appendChild(opt);
+          });
+          selectModelo.selectedIndex = 1;
+          if (inputMonto) inputMonto.value = listaPrecios[0].precio;
+        } else {
+          selectModelo.disabled = true;
+          selectModelo.value = "";
+          if (inputMonto) inputMonto.value = 0;
+        }
       } else if (lineaSel && catalogoActivo[lineaSel]) {
         selectModelo.disabled = false;
         catalogoActivo[lineaSel].forEach(item => {
