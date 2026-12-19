@@ -11321,15 +11321,15 @@ const COLORES_POR_LINEA = {
   function esPermitidoDigital(texto) {
     var t = norm(texto);
     if (!t) return false;
-    var esGaleria = t.indexOf("galeria digital") !== -1;
-    var esCalenda = t.indexOf("obsequio de calenda") !== -1 || (t.indexOf("calenda") !== -1 && t.indexOf("sin calenda") === -1);
-    var esPrenda = (t.indexOf("prenda") !== -1 || t.indexOf("talla") !== -1 || t.indexOf("toga") !== -1 || t.indexOf("birrete") !== -1 || t.indexOf("chamarra") !== -1 || t.indexOf("sudadera") !== -1 || t.indexOf("vestido") !== -1 || t.indexOf("traje") !== -1) && t.indexOf("sin prenda") === -1 && t.indexOf("no aplica") === -1;
-    return esGaleria || esCalenda || esPrenda;
+    var sinDato = t.indexOf("sin prenda") !== -1 || t.indexOf("no aplica") !== -1 || t.indexOf("ninguna") !== -1;
+    if (t.indexOf("galeria digital") !== -1) return true;
+    if (t.indexOf("obsequio de calenda") !== -1 || (t.indexOf("calenda") !== -1 && t.indexOf("sin calenda") === -1)) return true;
+    if (!sinDato && (t.indexOf("prenda") !== -1 || t.indexOf("talla") !== -1 || t.indexOf("toga") !== -1 || t.indexOf("birrete") !== -1 || t.indexOf("chamarra") !== -1 || t.indexOf("sudadera") !== -1 || t.indexOf("vestido") !== -1 || t.indexOf("traje") !== -1 || t.indexOf("capa") !== -1 || t.indexOf("estola") !== -1)) return true;
+    return false;
   }
-  function filtrarLista(listaEl, esDigital) {
+  function filtrarContenedor(listaEl, esDigital) {
     if (!listaEl) return;
-    var hijos = Array.prototype.slice.call(listaEl.children || []);
-    var items = hijos.length ? hijos : [listaEl];
+    var items = listaEl.children && listaEl.children.length ? Array.prototype.slice.call(listaEl.children) : [listaEl];
     var visibles = 0;
     items.forEach(function(el) {
       if (!esDigital) {
@@ -11350,41 +11350,66 @@ const COLORES_POR_LINEA = {
         visibles++;
       }
     });
-    var seccion = listaEl.closest("div, section, tr") || listaEl.parentElement;
-    if (seccion && seccion !== listaEl) {
-      var prev = seccion.previousElementSibling;
-      if (prev && norm(prev.textContent).length < 50 && (norm(prev.textContent).indexOf("entreg") !== -1 || norm(prev.textContent).indexOf("pendient") !== -1)) {
+    var parent = listaEl.parentElement;
+    if (parent && parent !== document.body) {
+      var prev = parent.previousElementSibling;
+      if (prev && norm(prev.textContent).length < 60 && (norm(prev.textContent).indexOf("entreg") !== -1 || norm(prev.textContent).indexOf("pendient") !== -1 || norm(prev.textContent).indexOf("material") !== -1)) {
         if (esDigital && visibles === 0) {
           prev.setAttribute("data-ab-pdf-dig-hide", "1");
           prev.style.setProperty("display", "none", "important");
-          seccion.setAttribute("data-ab-pdf-dig-hide", "1");
-          seccion.style.setProperty("display", "none", "important");
+          parent.setAttribute("data-ab-pdf-dig-hide", "1");
+          parent.style.setProperty("display", "none", "important");
         } else if (prev.getAttribute("data-ab-pdf-dig-hide") === "1") {
           prev.removeAttribute("data-ab-pdf-dig-hide");
           prev.style.removeProperty("display");
-          seccion.removeAttribute("data-ab-pdf-dig-hide");
-          seccion.style.removeProperty("display");
+          parent.removeAttribute("data-ab-pdf-dig-hide");
+          parent.style.removeProperty("display");
         }
       }
     }
   }
-  function limpiarPagina2Digital() {
-    var pkgEl = document.getElementById("pdfPag2Paquete");
+  function aplicarFiltroEnRoot(root) {
+    var scope = root && root.querySelectorAll ? root : document;
+    var pkgEl = scope.querySelector ? scope.querySelector("#pdfPag2Paquete") : null;
+    if (!pkgEl && scope !== document) pkgEl = document.getElementById("pdfPag2Paquete");
     var esDigital = pkgEl ? esDigitalTexto(pkgEl.textContent) : false;
-    filtrarLista(document.getElementById("pdfListaEntregados"), esDigital);
-    filtrarLista(document.getElementById("pdfListaPendientes"), esDigital);
+    var ent = scope.querySelector ? scope.querySelector("#pdfListaEntregados") : null;
+    var pen = scope.querySelector ? scope.querySelector("#pdfListaPendientes") : null;
+    if (!ent && scope !== document) ent = document.getElementById("pdfListaEntregados");
+    if (!pen && scope !== document) pen = document.getElementById("pdfListaPendientes");
+    filtrarContenedor(ent, esDigital);
+    filtrarContenedor(pen, esDigital);
   }
-  document.addEventListener("click", function(ev) {
-    var btn = ev.target && ev.target.closest ? ev.target.closest("button, a") : null;
-    if (!btn) return;
-    var t = norm(btn.textContent);
-    if (t.indexOf("pdf") !== -1 || t.indexOf("recibo") !== -1 || t.indexOf("descargar") !== -1) {
-      limpiarPagina2Digital();
+  function normalizarEfectivoEnRoot(root) {
+    var scope = root && root.querySelectorAll ? root : document;
+    var walker = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT, null, false);
+    var node;
+    var re = /efectivo\s*\/\s*transferencia\s*\(admin\)/gi;
+    while ((node = walker.nextNode())) {
+      if (node.nodeValue && re.test(node.nodeValue)) {
+        node.nodeValue = node.nodeValue.replace(re, "Efectivo");
+      }
     }
-  }, true);
-  var obs = new MutationObserver(limpiarPagina2Digital);
+  }
+  function sincronizarTodo(alumno, root) {
+    normalizarEfectivoEnRoot(root || document);
+    aplicarFiltroEnRoot(root || document);
+  }
+  if (typeof window.sincronizarPlantillaReciboPDF === "function" && !window.sincronizarPlantillaReciboPDF.__abWrapped) {
+    var origSync = window.sincronizarPlantillaReciboPDF;
+    window.sincronizarPlantillaReciboPDF = function(alumno, root) {
+      var res = origSync.apply(this, arguments);
+      try { sincronizarTodo(alumno, root); } catch (e) {}
+      return res;
+    };
+    window.sincronizarPlantillaReciboPDF.__abWrapped = true;
+  }
+  var obs = new MutationObserver(function() {
+    normalizarEfectivoEnRoot(document);
+    aplicarFiltroEnRoot(document);
+  });
   obs.observe(document.body || document.documentElement, { childList: true, subtree: true });
-  limpiarPagina2Digital();
+  sincronizarTodo(null, document);
 })();
 </script>
 </body>
