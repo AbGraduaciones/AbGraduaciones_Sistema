@@ -11185,5 +11185,68 @@ const COLORES_POR_LINEA = {
         });
       })();
     </script>
+<!-- AB_PRECIO_MASIVO_LINEA_GRUPO -->
+<script>
+(function abPrecioMasivoLineaGrupo() {
+  const norm = v => String(v || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
+  function mejorarModalGrupo() {
+    const form = document.getElementById("formGrupo");
+    if (!form) return;
+    const inputsPrecio = Array.from(form.querySelectorAll(".input-precio-paquete"));
+    if (!inputsPrecio.length) return;
+    const gruposPorLinea = new Map();
+    inputsPrecio.forEach(inp => {
+      const linea = inp.dataset.linea || "";
+      if (!linea) return;
+      const key = norm(linea);
+      if (!gruposPorLinea.has(key)) gruposPorLinea.set(key, { linea, inputs: [] });
+      gruposPorLinea.get(key).inputs.push(inp);
+    });
+    const candidatos = Array.from(form.querySelectorAll("div, h3, h4, p, label, span"));
+    gruposPorLinea.forEach(({ inputs }, key) => {
+      if (form.querySelector("[data-ab-linea-masivo=\"" + key + "\"]")) return;
+      const encabezado = candidatos.find(el => {
+        if (el.closest(".input-precio-paquete")) return false;
+        const txt = (el.textContent || "").trim();
+        return txt && norm(txt) === key && el.children.length === 0;
+      });
+      if (!encabezado) return;
+      const wrap = document.createElement("span");
+      wrap.dataset.abLineaMasivo = key;
+      wrap.style.cssText = "display:inline-flex;align-items:center;gap:6px;margin-left:10px;vertical-align:middle;";
+      const inp = document.createElement("input");
+      inp.type = "number";
+      inp.min = "0";
+      inp.step = "any";
+      inp.placeholder = "Precio línea";
+      inp.className = "w-28 px-2 py-1 text-xs font-bold border border-emerald-300 rounded-lg bg-emerald-50 text-emerald-950";
+      const aplicarPrecio = () => {
+        if (inp.value === "") return;
+        const val = String(inp.value);
+        inputs.forEach(target => {
+          target.value = val;
+          target.dispatchEvent(new Event("input", { bubbles: true }));
+          target.dispatchEvent(new Event("change", { bubbles: true }));
+        });
+      };
+      inp.addEventListener("input", aplicarPrecio);
+      inp.addEventListener("change", aplicarPrecio);
+      const padre = encabezado.parentElement;
+      if (padre) {
+        padre.style.display = "flex";
+        padre.style.alignItems = "center";
+        padre.style.justifyContent = "space-between";
+        padre.style.flexWrap = "wrap";
+        padre.style.gap = "8px";
+        padre.appendChild(wrap);
+      }
+      wrap.appendChild(inp);
+    });
+  }
+  const obs = new MutationObserver(() => mejorarModalGrupo());
+  obs.observe(document.body || document.documentElement, { childList: true, subtree: true });
+  mejorarModalGrupo();
+})();
+</script>
 </body>
 </html>
