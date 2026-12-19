@@ -9088,6 +9088,11 @@ const COLORES_POR_LINEA = {
           : ((pref === "AlumnoModal" && typeof obtenerPorcentajeDescuentoAlumno === "function")
               ? obtenerPorcentajeDescuentoAlumno()
               : (esContado ? 5 : 0));
+        // AB_DIGITAL_LISTA_AUTO: solo actúa si precioListaBase llegó en 0 en un paquete digital
+        if ((!precioListaBase || precioListaBase <= 0) && totalFinal > 0 && typeof esPaqueteSoloDigital === "function" && esPaqueteSoloDigital(paqFull)) {
+          const baseSinExtras = Math.max(0, totalFinal - ((Number(cargoReg) || 0) + (Number(montoEF) || 0) + (Number(montoED) || 0)));
+          precioListaBase = (__pctD > 0 && __pctD < 100) ? Math.round(baseSinExtras / (1 - __pctD / 100)) : baseSinExtras;
+        }
         const __descD = precioListaBase > 0 ? Math.round(precioListaBase * (__pctD / 100)) : 0;
         const __baseD = precioListaBase > 0 ? Math.max(0, precioListaBase - __descD) : totalFinal;
         const __extrasD = (Number(cargoReg) || 0) + (Number(montoEF) || 0) + (Number(montoED) || 0);
