@@ -11313,103 +11313,65 @@ const COLORES_POR_LINEA = {
   function norm(v) {
     return String(v || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
   }
-  function esDigitalTexto(pkg) {
+  function esDigital(pkg) {
     if (typeof window.esPaqueteSoloDigital === "function" && window.esPaqueteSoloDigital(pkg)) return true;
     var n = norm(pkg);
-    return n.indexOf("solo fotos digitales") !== -1 || n.indexOf("fotos digitales") !== -1 || n.indexOf("digitales") !== -1;
+    return n.indexOf("digital") !== -1;
   }
-  function esPermitidoDigital(texto) {
-    var t = norm(texto);
+  function esPermitido(txt) {
+    var t = norm(txt);
     if (!t) return false;
-    var sinDato = t.indexOf("sin prenda") !== -1 || t.indexOf("no aplica") !== -1 || t.indexOf("ninguna") !== -1;
-    if (t.indexOf("galeria digital") !== -1) return true;
-    if (t.indexOf("obsequio de calenda") !== -1 || (t.indexOf("calenda") !== -1 && t.indexOf("sin calenda") === -1)) return true;
-    if (!sinDato && (t.indexOf("prenda") !== -1 || t.indexOf("talla") !== -1 || t.indexOf("toga") !== -1 || t.indexOf("birrete") !== -1 || t.indexOf("chamarra") !== -1 || t.indexOf("sudadera") !== -1 || t.indexOf("vestido") !== -1 || t.indexOf("traje") !== -1 || t.indexOf("capa") !== -1 || t.indexOf("estola") !== -1)) return true;
-    return false;
+    if (t.indexOf("sin prenda") !== -1 || t.indexOf("no aplica") !== -1 || t.indexOf("ninguna") !== -1) return false;
+    return t.indexOf("galeria digital") !== -1 || t.indexOf("calenda") !== -1 || t.indexOf("prenda") !== -1 || t.indexOf("toga") !== -1 || t.indexOf("birrete") !== -1 || t.indexOf("estola") !== -1 || t.indexOf("capa") !== -1;
   }
-  function filtrarContenedor(listaEl, esDigital) {
+  function filtrarBloqueLista(listaEl, digital) {
     if (!listaEl) return;
-    var items = listaEl.children && listaEl.children.length ? Array.prototype.slice.call(listaEl.children) : [listaEl];
+    var bloque = listaEl.parentElement;
+    var items = listaEl.children && listaEl.children.length ? Array.prototype.slice.call(listaEl.children) : [];
+    if (!digital) {
+      items.forEach(function(it) { it.style.removeProperty("display"); });
+      if (bloque) bloque.style.removeProperty("display");
+      return;
+    }
     var visibles = 0;
-    items.forEach(function(el) {
-      if (!esDigital) {
-        if (el.getAttribute("data-ab-pdf-dig-hide") === "1") {
-          el.removeAttribute("data-ab-pdf-dig-hide");
-          el.style.removeProperty("display");
-        }
-        visibles++;
-        return;
-      }
-      var txt = (el.textContent || "").trim();
-      if (!txt || !esPermitidoDigital(txt)) {
-        el.setAttribute("data-ab-pdf-dig-hide", "1");
-        el.style.setProperty("display", "none", "important");
-      } else {
-        el.removeAttribute("data-ab-pdf-dig-hide");
-        el.style.removeProperty("display");
-        visibles++;
-      }
-    });
-    var parent = listaEl.parentElement;
-    if (parent && parent !== document.body) {
-      var prev = parent.previousElementSibling;
-      if (prev && norm(prev.textContent).length < 60 && (norm(prev.textContent).indexOf("entreg") !== -1 || norm(prev.textContent).indexOf("pendient") !== -1 || norm(prev.textContent).indexOf("material") !== -1)) {
-        if (esDigital && visibles === 0) {
-          prev.setAttribute("data-ab-pdf-dig-hide", "1");
-          prev.style.setProperty("display", "none", "important");
-          parent.setAttribute("data-ab-pdf-dig-hide", "1");
-          parent.style.setProperty("display", "none", "important");
-        } else if (prev.getAttribute("data-ab-pdf-dig-hide") === "1") {
-          prev.removeAttribute("data-ab-pdf-dig-hide");
-          prev.style.removeProperty("display");
-          parent.removeAttribute("data-ab-pdf-dig-hide");
-          parent.style.removeProperty("display");
-        }
+    if (items.length) {
+      items.forEach(function(it) {
+        var ok = esPermitido(it.textContent);
+        it.style.setProperty("display", ok ? "" : "none", "important");
+        if (ok) visibles++;
+      });
+    } else {
+      var partes = String(listaEl.textContent || "").split(/[\n•·|]+/).map(function(s){ return s.trim(); }).filter(esPermitido);
+      visibles = partes.length;
+      if (visibles > 0) {
+        listaEl.innerHTML = partes.map(function(x){ return "<div>" + x + "</div>"; }).join("");
       }
     }
-  }
-  function aplicarFiltroEnRoot(root) {
-    var scope = root && root.querySelectorAll ? root : document;
-    var pkgEl = scope.querySelector ? scope.querySelector("#pdfPag2Paquete") : null;
-    if (!pkgEl && scope !== document) pkgEl = document.getElementById("pdfPag2Paquete");
-    var esDigital = pkgEl ? esDigitalTexto(pkgEl.textContent) : false;
-    var ent = scope.querySelector ? scope.querySelector("#pdfListaEntregados") : null;
-    var pen = scope.querySelector ? scope.querySelector("#pdfListaPendientes") : null;
-    if (!ent && scope !== document) ent = document.getElementById("pdfListaEntregados");
-    if (!pen && scope !== document) pen = document.getElementById("pdfListaPendientes");
-    filtrarContenedor(ent, esDigital);
-    filtrarContenedor(pen, esDigital);
-  }
-  function normalizarEfectivoEnRoot(root) {
-    var scope = root && root.querySelectorAll ? root : document;
-    var walker = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT, null, false);
-    var node;
-    var re = /efectivo\s*\/\s*transferencia\s*\(admin\)/gi;
-    while ((node = walker.nextNode())) {
-      if (node.nodeValue && re.test(node.nodeValue)) {
-        node.nodeValue = node.nodeValue.replace(re, "Efectivo");
-      }
+    if (bloque) {
+      bloque.style.setProperty("display", visibles > 0 ? "" : "none", "important");
     }
   }
-  function sincronizarTodo(alumno, root) {
-    normalizarEfectivoEnRoot(root || document);
-    aplicarFiltroEnRoot(root || document);
+  function aplicar(root) {
+    var scope = root && root.querySelectorAll ? root : document;
+    var pkgEl = (scope.querySelector && scope.querySelector("#pdfPag2Paquete")) || document.getElementById("pdfPag2Paquete");
+    var digital = pkgEl ? esDigital(pkgEl.textContent) : false;
+    var ent = (scope.querySelector && scope.querySelector("#pdfListaEntregados")) || document.getElementById("pdfListaEntregados");
+    var pen = (scope.querySelector && scope.querySelector("#pdfListaPendientes")) || document.getElementById("pdfListaPendientes");
+    filtrarBloqueLista(ent, digital);
+    filtrarBloqueLista(pen, digital);
   }
-  if (typeof window.sincronizarPlantillaReciboPDF === "function" && !window.sincronizarPlantillaReciboPDF.__abWrapped) {
-    var origSync = window.sincronizarPlantillaReciboPDF;
+  if (typeof window.sincronizarPlantillaReciboPDF === "function" && !window.sincronizarPlantillaReciboPDF.__abDig2) {
+    var orig = window.sincronizarPlantillaReciboPDF;
     window.sincronizarPlantillaReciboPDF = function(alumno, root) {
-      var res = origSync.apply(this, arguments);
-      try { sincronizarTodo(alumno, root); } catch (e) {}
-      return res;
+      var r = orig.apply(this, arguments);
+      try { aplicar(root || document); } catch (e) {}
+      return r;
     };
-    window.sincronizarPlantillaReciboPDF.__abWrapped = true;
+    window.sincronizarPlantillaReciboPDF.__abDig2 = true;
   }
-  var obs = new MutationObserver(function() {
-    normalizarEfectivoEnRoot(document);
-    aplicarFiltroEnRoot(document);
-  });
+  var obs = new MutationObserver(function(){ aplicar(document); });
   obs.observe(document.body || document.documentElement, { childList: true, subtree: true });
-  sincronizarTodo(null, document);
+  aplicar(document);
 })();
 </script>
 </body>
