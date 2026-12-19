@@ -11351,17 +11351,14 @@ const COLORES_POR_LINEA = {
     filtrarLista(document.getElementById("pdfListaEntregados"), esDigital);
     filtrarLista(document.getElementById("pdfListaPendientes"), esDigital);
   }
-  var origHtml2Pdf = window.html2pdf;
-  if (typeof origHtml2Pdf === "function") {
-    window.html2pdf = function() {
+  document.addEventListener("click", function(ev) {
+    var btn = ev.target && ev.target.closest ? ev.target.closest("button, a") : null;
+    if (!btn) return;
+    var t = norm(btn.textContent);
+    if (t.indexOf("pdf") !== -1 || t.indexOf("recibo") !== -1 || t.indexOf("descargar") !== -1) {
       limpiarPagina2Digital();
-      var worker = origHtml2Pdf.apply(this, arguments);
-      if (worker && typeof worker.then === "function") {
-        return worker.finally(function() { setTimeout(limpiarPagina2Digital, 100); });
-      }
-      return worker;
-    };
-  }
+    }
+  }, true);
   var obs = new MutationObserver(limpiarPagina2Digital);
   obs.observe(document.body || document.documentElement, { childList: true, subtree: true });
   limpiarPagina2Digital();
