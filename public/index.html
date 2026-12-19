@@ -11188,63 +11188,72 @@ const COLORES_POR_LINEA = {
 <!-- AB_PRECIO_MASIVO_LINEA_GRUPO -->
 <script>
 (function abPrecioMasivoLineaGrupo() {
-  const norm = v => String(v || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
+  function norm(v) {
+    return String(v || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
+  }
+  function esDigital(v) {
+    var n = norm(v);
+    return n.indexOf("digital") !== -1 || n.indexOf("solo fotos digitales") !== -1;
+  }
   function mejorarModalGrupo() {
-    const form = document.getElementById("formGrupo");
+    var form = document.getElementById("formGrupo");
     if (!form) return;
-    const inputsPrecio = Array.from(form.querySelectorAll(".input-precio-paquete"));
+    var inputsPrecio = Array.prototype.slice.call(form.querySelectorAll(".input-precio-paquete"));
     if (!inputsPrecio.length) return;
-    const gruposPorLinea = new Map();
-    inputsPrecio.forEach(inp => {
-      const linea = inp.dataset.linea || "";
-      if (!linea) return;
-      const key = norm(linea);
-      if (!gruposPorLinea.has(key)) gruposPorLinea.set(key, { linea, inputs: [] });
-      gruposPorLinea.get(key).inputs.push(inp);
+    var porLinea = {};
+    inputsPrecio.forEach(function(inp) {
+      var linea = (inp.dataset && inp.dataset.linea ? inp.dataset.linea : "").trim();
+      if (!linea || esDigital(linea)) return;
+      var key = norm(linea);
+      if (!porLinea[key]) porLinea[key] = { linea: linea, inputs: [] };
+      porLinea[key].inputs.push(inp);
     });
-    const candidatos = Array.from(form.querySelectorAll("div, h3, h4, p, label, span"));
-    gruposPorLinea.forEach(({ inputs }, key) => {
+    Object.keys(porLinea).forEach(function(key) {
       if (form.querySelector("[data-ab-linea-masivo=\"" + key + "\"]")) return;
-      const encabezado = candidatos.find(el => {
-        if (el.closest(".input-precio-paquete")) return false;
-        const txt = (el.textContent || "").trim();
-        return txt && norm(txt) === key && el.children.length === 0;
-      });
-      if (!encabezado) return;
-      const wrap = document.createElement("span");
-      wrap.dataset.abLineaMasivo = key;
-      wrap.style.cssText = "display:inline-flex;align-items:center;gap:6px;margin-left:10px;vertical-align:middle;";
-      const inp = document.createElement("input");
+      var entry = porLinea[key];
+      var primerInput = entry.inputs[0];
+      var seccion = primerInput.closest("div[class*=\"space-y\"], div[class*=\"border\"], section, fieldset") || primerInput.parentElement;
+      if (!seccion) return;
+      var nodos = Array.prototype.slice.call(seccion.querySelectorAll("h3, h4, p, label, div, span"));
+      var header = null;
+      for (var i = 0; i < nodos.length; i++) {
+        var el = nodos[i];
+        if (el.closest(".input-precio-paquete") || el.querySelector(".input-precio-paquete")) continue;
+        var t = norm(el.textContent);
+        if (t === key || t.indexOf(key + " ") === 0) { header = el; break; }
+      }
+      if (!header) return;
+      var wrap = document.createElement("span");
+      wrap.setAttribute("data-ab-linea-masivo", key);
+      wrap.style.cssText = "display:inline-flex;align-items:center;gap:6px;margin-left:auto;";
+      var inp = document.createElement("input");
       inp.type = "number";
       inp.min = "0";
       inp.step = "any";
       inp.placeholder = "Precio línea";
       inp.className = "w-28 px-2 py-1 text-xs font-bold border border-emerald-300 rounded-lg bg-emerald-50 text-emerald-950";
-      const aplicarPrecio = () => {
+      function aplicar() {
         if (inp.value === "") return;
-        const val = String(inp.value);
-        inputs.forEach(target => {
+        var val = String(inp.value);
+        entry.inputs.forEach(function(target) {
           target.value = val;
           target.dispatchEvent(new Event("input", { bubbles: true }));
           target.dispatchEvent(new Event("change", { bubbles: true }));
         });
-      };
-      inp.addEventListener("input", aplicarPrecio);
-      inp.addEventListener("change", aplicarPrecio);
-      const padre = encabezado.parentElement;
-      if (padre) {
-        padre.style.display = "flex";
-        padre.style.alignItems = "center";
-        padre.style.justifyContent = "space-between";
-        padre.style.flexWrap = "wrap";
-        padre.style.gap = "8px";
-        padre.appendChild(wrap);
       }
+      inp.addEventListener("input", aplicar);
+      inp.addEventListener("change", aplicar);
+      header.style.display = "flex";
+      header.style.alignItems = "center";
+      header.style.justifyContent = "space-between";
+      header.style.gap = "8px";
       wrap.appendChild(inp);
+      header.appendChild(wrap);
     });
   }
-  const obs = new MutationObserver(() => mejorarModalGrupo());
+  var obs = new MutationObserver(function() { mejorarModalGrupo(); });
   obs.observe(document.body || document.documentElement, { childList: true, subtree: true });
+  setInterval(mejorarModalGrupo, 600);
   mejorarModalGrupo();
 })();
 </script>
