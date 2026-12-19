@@ -5970,8 +5970,12 @@ const COLORES_POR_LINEA = {
 
           let filasDesglose = '';
           filasDesglose += '<tr><td style="color: #475569; padding: 2px 0;">Paquete Base (Precio de Lista):</td><td style="text-align: right; color: #334155;">' + fmtPdf(precioListaPdf) + '</td></tr>';
-          if (esContadoPdf && desc5Pdf > 0) {
-            filasDesglose += '<tr><td style="color: #16a34a; padding: 2px 0;">Descuento 5% Contado <span style="font-size: 10px; color: #64748b;">(solo sobre paquete base)</span>:</td><td style="text-align: right; color: #16a34a; font-weight: 600;">-' + fmtPdf(desc5Pdf) + '</td></tr>';
+          const descMostrarPdf = desc5Pdf > 0 ? desc5Pdf : Math.max(0, precioListaPdf - baseNetaPdf);
+          if (descMostrarPdf > 0) {
+            const etqDescPdf = esContadoPdf
+              ? 'Descuento 5% Contado <span style="font-size: 10px; color: #64748b;">(solo sobre paquete base)</span>'
+              : (saldoObj.etiquetaDescuento || (saldoObj.porcentajeDescuentoCapturado ? 'Descuento (' + saldoObj.porcentajeDescuentoCapturado + '%)' : 'Descuento aplicado'));
+            filasDesglose += '<tr><td style="color: #16a34a; padding: 2px 0;">' + etqDescPdf + ':</td><td style="text-align: right; color: #16a34a; font-weight: 600;">-' + fmtPdf(descMostrarPdf) + '</td></tr>';
           }
           if (cargoRegPdf > 0) {
             filasDesglose += '<tr><td style="color: #4338ca; padding: 2px 0;">+ 2da Regalía (Anillo + Personalizador):</td><td style="text-align: right; color: #4338ca; font-weight: 600;">+' + fmtPdf(cargoRegPdf) + '</td></tr>';
