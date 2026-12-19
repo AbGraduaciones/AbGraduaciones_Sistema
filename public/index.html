@@ -6044,6 +6044,12 @@ const COLORES_POR_LINEA = {
       let cantPendientes = 0;
 
       const listaMaterialesPdf = obtenerMaterialesPorPaquete(saldoObj.paquete);
+      const esDigitalPdf = (typeof esPaqueteSoloDigital === "function" && esPaqueteSoloDigital(saldoObj.paquete)) || /digital/i.test(String(saldoObj.paquete || ""));
+      const esPermitidoDigitalPdf = (txt) => {
+        const t = String(txt || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+        if (!t || /sin prenda|no aplica/i.test(t)) return false;
+        return /galeria digital|calenda|cerveza|charola|camisa|prenda|playera|sudadera|toga|birrete|casco|bata/.test(t);
+      };
 
       if (!esBasicPdf && saldoObj.eleccionEspecial === 'Sin regalía') {
         htmlEntregados += `<li style="margin-bottom: 3px; color: #475569;"><em>Regalía Especial: El alumno optó por no recibir regalía.</em></li>`;
@@ -6056,6 +6062,7 @@ const COLORES_POR_LINEA = {
       window.__cuentaReciboActual = saldoObj;
 
       listaMaterialesPdf.forEach(mat => {
+        if (esDigitalPdf && !esPermitidoDigitalPdf(mat)) return;
         if (/camisa personalizada|playera personalizada|bata personalizada|casco personalizado|playera de colores/i.test(mat)) return;
         const esEspecial = !esBasicPdf && (mat === "Anillo de Plata 925" || mat === "Personalizador");
         
