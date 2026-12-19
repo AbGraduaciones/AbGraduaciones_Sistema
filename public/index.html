@@ -9050,7 +9050,7 @@ const COLORES_POR_LINEA = {
           ? obtenerEtiquetaDescuentoAlumno(__pctD)
           : (__pctD === 5 ? "Contado (5%)" : __pctD === 50 ? "Comité organizador (50%)" : __pctD === 100 ? "Coordinadores (100%)" : "");
         const saldo = Math.max(0, __totalEfectivo - pagoActual);
-        const etqEsp = (typeof obtenerEtiquetaDescuentoAlumno === "function") ? obtenerEtiquetaDescuentoAlumno(pctEsp) : ("Descuento " + pctEsp + "%");
+        const etqEsp = __etqD;
         const lineas = ["<div class='flex justify-between'><span>Paquete base (precio de lista):</span><span class='font-bold'>" + fmt(precioListaBase) + "</span></div>"];
         if (__pctD > 0 && precioListaBase > 0) {
           lineas.push("<div class='flex justify-between text-emerald-300'><span>✅ Descuento aplicado: " + __etqD + " <em class='text-[10px] text-emerald-200/80'>(sobre paquete base)</em>:</span><span class='font-bold'>-" + fmt(__descD) + "</span></div>");
@@ -9084,8 +9084,6 @@ const COLORES_POR_LINEA = {
       actualizarDesgloseCobroModal();
     }, true);
     document.addEventListener('change', actualizarDesgloseCobroModal, true);
-    setInterval(actualizarDesgloseCobroModal, 350);
-
     function validarTallasPrendasVisibles() {
       const prefixes = ['alumno', 'admin', 'modal', 'nuevo', 'editar'];
       const visibles = Array.from(document.querySelectorAll('[id^="bloque-integrado-"]'))
