@@ -3875,12 +3875,16 @@ const COLORES_POR_LINEA = {
 
       selectModelo.innerHTML = '<option value="">Seleccionar Modelo...</option>';
       if (inputMonto) inputMonto.value = '';
+      // AB_DIGITAL_CASILLA_PRECIO_ALUMNO: mostrar casilla "Precio" en digitales igual que "Modelo" en físicos
       const wrapModeloA = selectModelo ? selectModelo.closest("div") : null;
-      if (wrapModeloA) wrapModeloA.style.display = esDigital ? "none" : "";
+      if (wrapModeloA) {
+        wrapModeloA.style.display = "";
+        const lblModA = wrapModeloA.querySelector("label");
+        if (lblModA) lblModA.textContent = esDigital ? "Precio" : "Modelo";
+      }
 
       if (lineaSel && esDigital) {
-        selectModelo.disabled = true;
-        selectModelo.value = "";
+        selectModelo.innerHTML = '<option value="">Seleccionar Precio...</option>';
         const idGAct = document.getElementById("fAlumnoGrupo")?.value || grupoSeleccionadoId;
         const gAct = (grupos || []).find(gr => String(gr._id || gr.id) === String(idGAct));
         const normKey = k => String(k || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
@@ -3888,10 +3892,40 @@ const COLORES_POR_LINEA = {
         const claveMatch = Object.keys(paquetesGrupo).find(k => normKey(k) === normKey(lineaSel))
           || Object.keys(paquetesGrupo).find(k => normKey(lineaSel).includes(normKey(k)) && normKey(k).length > 8);
         const entry = (claveMatch ? paquetesGrupo[claveMatch] : null) ?? catalogoActivo?.[lineaSel];
+        const listaPreciosA = [];
+
+        if (Array.isArray(entry)) {
+          entry.forEach(it => {
+            const pr = Number(it?.precio ?? it ?? 0);
+            if (pr > 0) listaPreciosA.push({ modelo: it?.modelo || ("$" + pr.toLocaleString()), precio: pr });
+          });
+        } else if (entry && typeof entry === "object") {
+          Object.entries(entry).forEach(([k, v]) => {
+            const pr = Number(v?.precio ?? v ?? 0);
+            if (pr > 0) listaPreciosA.push({ modelo: k, precio: pr });
+          });
+        } else if (Number(entry) > 0) {
+          const pr = Number(entry);
+          listaPreciosA.push({ modelo: "$" + pr.toLocaleString(), precio: pr });
+        }
+
         let pVar = 0;
-        if (Array.isArray(entry)) pVar = Number(entry[0]?.precio) || 0;
-        else if (entry && typeof entry === "object") pVar = Number(Object.values(entry)[0]?.precio ?? Object.values(entry)[0]) || 0;
-        else pVar = Number(entry) || 0;
+        if (listaPreciosA.length > 0) {
+          selectModelo.disabled = false;
+          listaPreciosA.forEach(item => {
+            const opt = document.createElement("option");
+            opt.value = item.modelo;
+            opt.textContent = item.modelo.includes("$") ? item.modelo : (item.modelo + " - $" + item.precio.toLocaleString());
+            opt.dataset.precio = item.precio;
+            selectModelo.appendChild(opt);
+          });
+          selectModelo.selectedIndex = 1;
+          pVar = listaPreciosA[0].precio;
+        } else {
+          selectModelo.disabled = true;
+          selectModelo.value = "";
+        }
+
         const chkContado = document.getElementById("checkContadoEfectivoAlumno");
         const esContado = Boolean(chkContado && chkContado.checked);
         const pFinal = esContado ? Math.round(pVar * 0.95) : pVar;
