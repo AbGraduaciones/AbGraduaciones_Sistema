@@ -5943,23 +5943,31 @@ const COLORES_POR_LINEA = {
         if (esContadoPdf || totalExtrasPdf > 0 || esDigitalPdf) {
           const baseNetaPdf = Math.max(0, totalContratadoPdf - totalExtrasPdf);
           const __mapCta = window.__abDesglosePorCuenta || {};
+          let __snapLs = null;
+          try {
+            const __kLs = String((saldoObj && (saldoObj.id || saldoObj._id || saldoObj.cuentaId)) || "").trim();
+            if (__kLs && window.localStorage) {
+              const __raw = localStorage.getItem("ab_snap_cta_" + __kLs);
+              if (__raw) __snapLs = JSON.parse(__raw);
+            }
+          } catch (e) {}
           const __idPdf = String((saldoObj && (saldoObj.id || saldoObj._id || saldoObj.cuentaId)) || "").trim();
           const __pkgPdf = String((saldoObj && saldoObj.paquete) || "").trim();
           const __snapPdf = (__idPdf && __mapCta[__idPdf]) || (__pkgPdf && __mapCta["pkg:" + __pkgPdf]) || null;
           const precioCapturadoPdf = Number(
             (saldoObj && (saldoObj.precioListaCapturado || saldoObj.precioListaAlta || saldoObj.precioPaqueteLista || saldoObj.precioBaseCatalogo)) ||
-            (__snapPdf && __snapPdf.precioLista) ||
+            ((__snapPdf && __snapPdf.precioLista) || (__snapLs && __snapLs.precioLista)) ||
             Number(obtenerPrecioListaPaquete(saldoObj.paquete, saldoObj.grupoId) || 0) ||
             0
           );
           const pctCapturadoPdf = Number(
             (saldoObj && saldoObj.porcentajeDescuentoCapturado) ||
-            (__snapPdf && __snapPdf.pctDescuento) ||
+            ((__snapPdf && __snapPdf.pctDescuento) || (__snapLs && __snapLs.pctDescuento)) ||
             (esContadoPdf ? 5 : 0)
           );
           const descCapturadoPdf = Number(
             (saldoObj && (saldoObj.descuentoCapturado || saldoObj.descuento || saldoObj.descuentoMonto || saldoObj.montoDescuento)) ||
-            (__snapPdf && __snapPdf.montoDescuento) ||
+            ((__snapPdf && __snapPdf.montoDescuento) || (__snapLs && __snapLs.montoDescuento)) ||
             0
           );
           const precioListaPdf = precioCapturadoPdf > 0 ? precioCapturadoPdf : baseNetaPdf;
@@ -9220,6 +9228,7 @@ const COLORES_POR_LINEA = {
             paquete: String(paqFull || "")
           };
           if (__keyCta) window.__abDesglosePorCuenta[__keyCta] = __snap;
+          try { if (__keyCta && window.localStorage) localStorage.setItem("ab_snap_cta_" + __keyCta, JSON.stringify(__snap)); } catch (e) {}
           if (paqFull) window.__abDesglosePorCuenta["pkg:" + String(paqFull).trim()] = __snap;
           if (regMem && typeof regMem === "object") {
             regMem.precioListaCapturado = __snap.precioLista;
