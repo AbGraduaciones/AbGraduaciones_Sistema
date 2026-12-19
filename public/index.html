@@ -8989,13 +8989,27 @@ const COLORES_POR_LINEA = {
         let precioListaBase = (optSel && optSel.dataset && optSel.dataset.precio)
           ? Number(optSel.dataset.precio)
           : obtenerPrecioListaPaquete(paqFull, regMem && regMem.grupoId);
-        if ((!precioListaBase || precioListaBase <= 0) && typeof esPaqueteSoloDigital === "function" && esPaqueteSoloDigital(paqFull)) {
-          const inpDig = modal.querySelector("#inputMontoAlumnoModal, #inputMontoModal");
-          const baseAttr = Number(inpDig && inpDig.dataset && inpDig.dataset.abBaseLista) || 0;
-          const valNum = Number(inpDig && inpDig.value) || 0;
-          const pctTmp = (typeof obtenerPorcentajeDescuentoAlumno === "function") ? obtenerPorcentajeDescuentoAlumno() : 0;
-          const baseDesdeVal = (valNum > 0 && pctTmp > 0 && pctTmp < 100) ? Math.round(valNum / (1 - pctTmp / 100)) : valNum;
-          precioListaBase = baseAttr > 0 ? baseAttr : (baseDesdeVal > 0 ? baseDesdeVal : (Number(regMem && regMem.monto) || 0));
+        if (typeof esPaqueteSoloDigital === "function" && esPaqueteSoloDigital(paqFull)) {
+          let precioGrupoDig = 0;
+          if (typeof extraerPrecioPaqueteEntry === "function") {
+            const idGDig = document.getElementById("fAlumnoGrupo")?.value || (regMem && regMem.grupoId) || (typeof grupoSeleccionadoId !== "undefined" ? grupoSeleccionadoId : "");
+            const gDig = (typeof grupos !== "undefined" ? grupos : []).find(gr => String(gr._id || gr.id) === String(idGDig));
+            const paqMap = gDig?.preciosPaquetes || {};
+            const normDig = k => String(k || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
+            const kDig = Object.keys(paqMap).find(k => normDig(k) === normDig(paqFull))
+              || Object.keys(paqMap).find(k => normDig(paqFull).includes(normDig(k)) && normDig(k).length > 8);
+            precioGrupoDig = Number(extraerPrecioPaqueteEntry(kDig ? paqMap[kDig] : null)) || 0;
+          }
+          if (precioGrupoDig > 0) {
+            precioListaBase = precioGrupoDig;
+          } else if (!precioListaBase || precioListaBase <= 0) {
+            const inpDig = modal.querySelector("#inputMontoAlumnoModal, #inputMontoModal");
+            const baseAttr = Number(inpDig && inpDig.dataset && inpDig.dataset.abBaseLista) || 0;
+            const valNum = Number(inpDig && inpDig.value) || 0;
+            const pctTmp = (typeof obtenerPorcentajeDescuentoAlumno === "function") ? obtenerPorcentajeDescuentoAlumno() : 0;
+            const baseDesdeVal = (valNum > 0 && pctTmp > 0 && pctTmp < 100) ? Math.round(valNum / (1 - pctTmp / 100)) : valNum;
+            precioListaBase = baseAttr > 0 ? baseAttr : (baseDesdeVal > 0 ? baseDesdeVal : (Number(regMem && regMem.monto) || 0));
+          }
         }
         const descuento5 = (esContado && precioListaBase > 0) ? Math.round(precioListaBase * 0.05) : 0;
 
