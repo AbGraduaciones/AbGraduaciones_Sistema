@@ -11316,62 +11316,82 @@ const COLORES_POR_LINEA = {
   function esDigital(pkg) {
     if (typeof window.esPaqueteSoloDigital === "function" && window.esPaqueteSoloDigital(pkg)) return true;
     var n = norm(pkg);
-    return n.indexOf("digital") !== -1;
+    return n.indexOf("solo fotos digitales") !== -1 || n.indexOf("fotos digitales") !== -1 || n.indexOf("digital") !== -1;
   }
-  function esPermitido(txt) {
+  function esPermitidoDigital(txt) {
     var t = norm(txt);
     if (!t) return false;
-    if (t.indexOf("sin prenda") !== -1 || t.indexOf("no aplica") !== -1 || t.indexOf("ninguna") !== -1) return false;
-    return t.indexOf("galeria digital") !== -1 || t.indexOf("calenda") !== -1 || t.indexOf("prenda") !== -1 || t.indexOf("toga") !== -1 || t.indexOf("birrete") !== -1 || t.indexOf("estola") !== -1 || t.indexOf("capa") !== -1;
+    if (t.indexOf("sin prenda") !== -1 || t.indexOf("no aplica") !== -1) return false;
+    return (
+      t.indexOf("galeria digital") !== -1 ||
+      t.indexOf("calenda") !== -1 ||
+      t.indexOf("cerveza") !== -1 ||
+      t.indexOf("charola") !== -1 ||
+      t.indexOf("camisa") !== -1 ||
+      t.indexOf("prenda") !== -1 ||
+      t.indexOf("playera") !== -1 ||
+      t.indexOf("sudadera") !== -1 ||
+      t.indexOf("toga") !== -1 ||
+      t.indexOf("birrete") !== -1
+    );
   }
-  function filtrarBloqueLista(listaEl, digital) {
-    if (!listaEl) return;
-    var bloque = listaEl.parentElement;
-    var items = listaEl.children && listaEl.children.length ? Array.prototype.slice.call(listaEl.children) : [];
+  function limpiarListaEnScope(scope, idLista, digital) {
+    var lista = scope.querySelector ? scope.querySelector("#" + idLista) : null;
+    if (!lista && scope === document) lista = document.getElementById(idLista);
+    if (!lista) return;
+    var bloque = lista.parentElement;
+    if (bloque) bloque.style.removeProperty("display");
     if (!digital) {
-      items.forEach(function(it) { it.style.removeProperty("display"); });
-      if (bloque) bloque.style.removeProperty("display");
+      Array.prototype.slice.call(lista.children || []).forEach(function(el) {
+        el.style.removeProperty("display");
+      });
       return;
     }
-    var visibles = 0;
-    if (items.length) {
-      items.forEach(function(it) {
-        var ok = esPermitido(it.textContent);
-        it.style.setProperty("display", ok ? "" : "none", "important");
-        if (ok) visibles++;
+    var children = Array.prototype.slice.call(lista.children || []);
+    if (children.length) {
+      children.forEach(function(el) {
+        var ok = esPermitidoDigital(el.textContent);
+        if (!ok) {
+          el.remove();
+        }
       });
-    } else {
-      var partes = String(listaEl.textContent || "").split(/[\n•·|]+/).map(function(s){ return s.trim(); }).filter(esPermitido);
-      visibles = partes.length;
-      if (visibles > 0) {
-        listaEl.innerHTML = partes.map(function(x){ return "<div>" + x + "</div>"; }).join("");
-      }
+      return;
     }
-    if (bloque) {
-      bloque.style.setProperty("display", visibles > 0 ? "" : "none", "important");
-    }
+    var partes = String(lista.innerHTML || "")
+      .split(/<br\s*\/?>|\n/i)
+      .map(function(s) { return s.replace(/<[^>]+>/g, "").trim(); })
+      .filter(esPermitidoDigital);
+    lista.innerHTML = partes.map(function(x) { return "<div>" + x + "</div>"; }).join("");
   }
-  function aplicar(root) {
-    var scope = root && root.querySelectorAll ? root : document;
-    var pkgEl = (scope.querySelector && scope.querySelector("#pdfPag2Paquete")) || document.getElementById("pdfPag2Paquete");
+  function aplicarEnScope(scope) {
+    var root = scope && scope.querySelectorAll ? scope : document;
+    var pkgEl = (root.querySelector && root.querySelector("#pdfPag2Paquete")) || document.getElementById("pdfPag2Paquete");
     var digital = pkgEl ? esDigital(pkgEl.textContent) : false;
-    var ent = (scope.querySelector && scope.querySelector("#pdfListaEntregados")) || document.getElementById("pdfListaEntregados");
-    var pen = (scope.querySelector && scope.querySelector("#pdfListaPendientes")) || document.getElementById("pdfListaPendientes");
-    filtrarBloqueLista(ent, digital);
-    filtrarBloqueLista(pen, digital);
+    limpiarListaEnScope(root, "pdfListaEntregados", digital);
+    limpiarListaEnScope(root, "pdfListaPendientes", digital);
   }
-  if (typeof window.sincronizarPlantillaReciboPDF === "function" && !window.sincronizarPlantillaReciboPDF.__abDig2) {
-    var orig = window.sincronizarPlantillaReciboPDF;
+  if (typeof window.sincronizarPlantillaReciboPDF === "function" && !window.sincronizarPlantillaReciboPDF.__abDigClean) {
+    var origSync = window.sincronizarPlantillaReciboPDF;
     window.sincronizarPlantillaReciboPDF = function(alumno, root) {
-      var r = orig.apply(this, arguments);
-      try { aplicar(root || document); } catch (e) {}
-      return r;
+      var res = origSync.apply(this, arguments);
+      try { aplicarEnScope(root || document); } catch (e) {}
+      return res;
     };
-    window.sincronizarPlantillaReciboPDF.__abDig2 = true;
+    window.sincronizarPlantillaReciboPDF.__abDigClean = true;
   }
-  var obs = new MutationObserver(function(){ aplicar(document); });
-  obs.observe(document.body || document.documentElement, { childList: true, subtree: true });
-  aplicar(document);
+  var origHtml2Canvas = window.html2canvas;
+  if (typeof origHtml2Canvas === "function" && !origHtml2Canvas.__abDigClone) {
+    window.html2canvas = function(el, opts) {
+      var nextOpts = Object.assign({}, opts || {});
+      var prevOnClone = nextOpts.onclone;
+      nextOpts.onclone = function(clonedDoc, clonedEl) {
+        try { aplicarEnScope(clonedDoc); } catch (e) {}
+        if (typeof prevOnClone === "function") return prevOnClone.apply(this, arguments);
+      };
+      return origHtml2Canvas.call(this, el, nextOpts);
+    };
+    window.html2canvas.__abDigClone = true;
+  }
 })();
 </script>
 </body>
