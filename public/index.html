@@ -4376,7 +4376,7 @@ const COLORES_POR_LINEA = {
 
               <div id="wrapDescuentoEspecialAlumno" class="p-2.5 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between gap-2 flex-wrap">
                 <label for="selectDescuentoEspecialAlumno" class="text-[11px] font-extrabold uppercase tracking-wider text-slate-700">Descuento especial / rol</label>
-                <select id="selectDescuentoEspecialAlumno" onchange="sincronizarControlDescuentoAlumno(Number(this.value)); if (typeof actualizarPrecioAlumnoModal === 'function') actualizarPrecioAlumnoModal();" class="p-1.5 bg-white border border-slate-300 rounded-lg text-xs font-bold text-slate-800">
+                <select id="selectDescuentoEspecialAlumno" onchange="sincronizarControlDescuentoAlumno(Number(this.value)); if (typeof actualizarPrecioAlumnoModal === 'function') actualizarPrecioAlumnoModal(); if (typeof actualizarDesgloseCobroModal === 'function') actualizarDesgloseCobroModal();" class="p-1.5 bg-white border border-slate-300 rounded-lg text-xs font-bold text-slate-800">
                   <option value="0">Sin descuento (0%)</option>
                   <option value="5">Contado en efectivo (5%)</option>
                   <option value="50">Comité organizador (50%)</option>
@@ -9039,9 +9039,14 @@ const COLORES_POR_LINEA = {
           ? Math.max(0, precioListaBase - descEspMonto) + (extrasReales > 0 ? extrasReales : (Number(totalExtras) || 0))
           : totalFinal;
         const totalEfectivo = pctEsp > 0 ? totalCalc : totalFinal;
-        const __pctD = (pref === "AlumnoModal" && typeof obtenerPorcentajeDescuentoAlumno === "function")
-          ? obtenerPorcentajeDescuentoAlumno()
-          : (esContado ? 5 : 0);
+        const __selDescDom = document.getElementById("selectDescuentoEspecialAlumno");
+        const __valDescDom = __selDescDom ? Number(__selDescDom.value) : NaN;
+        const __tieneSelectEnModal = Boolean(__selDescDom && (pref === "AlumnoModal" || modal.contains(__selDescDom)));
+        const __pctD = (__tieneSelectEnModal && [0, 5, 50, 100].includes(__valDescDom))
+          ? __valDescDom
+          : ((pref === "AlumnoModal" && typeof obtenerPorcentajeDescuentoAlumno === "function")
+              ? obtenerPorcentajeDescuentoAlumno()
+              : (esContado ? 5 : 0));
         const __descD = precioListaBase > 0 ? Math.round(precioListaBase * (__pctD / 100)) : 0;
         const __baseD = precioListaBase > 0 ? Math.max(0, precioListaBase - __descD) : totalFinal;
         const __extrasD = (Number(cargoReg) || 0) + (Number(montoEF) || 0) + (Number(montoED) || 0);
