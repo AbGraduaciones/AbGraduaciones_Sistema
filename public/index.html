@@ -10571,7 +10571,30 @@ const COLORES_POR_LINEA = {
               } else {
                 sincronizarPlantillaReciboPDF(ultimoAlumnoActivo, document);
               }
-              return origFrom.apply(this, arguments);
+              var resFrom;
+              try { resFrom = origFrom.apply(this, arguments); } catch (e) { return worker; }
+              if (resFrom && typeof resFrom.save === "function" && !resFrom.__abSafeSave) {
+                var origSave = resFrom.save.bind(resFrom);
+                resFrom.save = function() {
+                  try {
+                    var out = origSave.apply(this, arguments);
+                    if (out && typeof out.catch === "function") {
+                      return out.catch(function(err) {
+                        var m = String((err && (err.message || err)) || "");
+                        if (m.indexOf("n.resolve") !== -1 && typeof window.print === "function") window.print();
+                        return null;
+                      });
+                    }
+                    return out;
+                  } catch (e2) {
+                    var m2 = String((e2 && (e2.message || e2)) || "");
+                    if (m2.indexOf("n.resolve") !== -1 && typeof window.print === "function") window.print();
+                    return null;
+                  }
+                };
+                resFrom.__abSafeSave = true;
+              }
+              return resFrom;
             };
           }
           return worker;
