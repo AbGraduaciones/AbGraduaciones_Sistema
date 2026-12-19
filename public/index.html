@@ -8989,6 +8989,14 @@ const COLORES_POR_LINEA = {
         let precioListaBase = (optSel && optSel.dataset && optSel.dataset.precio)
           ? Number(optSel.dataset.precio)
           : obtenerPrecioListaPaquete(paqFull, regMem && regMem.grupoId);
+        if ((!precioListaBase || precioListaBase <= 0) && typeof esPaqueteSoloDigital === "function" && esPaqueteSoloDigital(paqFull)) {
+          const inpDig = modal.querySelector("#inputMontoAlumnoModal, #inputMontoModal");
+          const baseAttr = Number(inpDig && inpDig.dataset && inpDig.dataset.abBaseLista) || 0;
+          const valNum = Number(inpDig && inpDig.value) || 0;
+          const pctTmp = (typeof obtenerPorcentajeDescuentoAlumno === "function") ? obtenerPorcentajeDescuentoAlumno() : 0;
+          const baseDesdeVal = (valNum > 0 && pctTmp > 0 && pctTmp < 100) ? Math.round(valNum / (1 - pctTmp / 100)) : valNum;
+          precioListaBase = baseAttr > 0 ? baseAttr : (baseDesdeVal > 0 ? baseDesdeVal : (Number(regMem && regMem.monto) || 0));
+        }
         const descuento5 = (esContado && precioListaBase > 0) ? Math.round(precioListaBase * 0.05) : 0;
 
         const inpMonto = usaSelectAlumno
