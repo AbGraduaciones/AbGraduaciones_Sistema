@@ -11401,5 +11401,108 @@ const COLORES_POR_LINEA = {
   }
 })();
 </script>
+<!-- AB_PDF_DIGITAL_3_AJUSTES -->
+<script>
+(function abPdfDigital3Ajustes() {
+  function norm(v) {
+    return String(v || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
+  }
+  function esDigital(pkg) {
+    if (typeof window.esPaqueteSoloDigital === "function" && window.esPaqueteSoloDigital(pkg)) return true;
+    var n = norm(pkg);
+    return n.indexOf("solo fotos digitales") !== -1 || n.indexOf("fotos digitales") !== -1 || n.indexOf("digital") !== -1;
+  }
+  function esAgradecimiento(txt) {
+    return norm(txt).indexOf("agradecimiento") !== -1;
+  }
+  function normalizarEtiquetasAdmin(root) {
+    var scope = (root && (root.body || root.documentElement)) || (root && root.querySelectorAll ? root : document);
+    if (!scope || !document.createTreeWalker) return;
+    var re = /efectivo\s*\/\s*transferencia\s*\(admin\)/gi;
+    var walker = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT, null, false);
+    var node;
+    while ((node = walker.nextNode())) {
+      if (node.nodeValue && re.test(node.nodeValue)) {
+        node.nodeValue = node.nodeValue.replace(re, "Efectivo Admin");
+      }
+    }
+  }
+  function obtenerPrecioBaseListaDigital(alumno) {
+    var pkg = (alumno && (alumno.paquete || alumno.paqueteNombre)) || (document.getElementById("pdfPag2Paquete") || {}).textContent || "";
+    var gid = alumno && (alumno.grupoId || alumno.grupo_id || alumno.idGrupo);
+    if (typeof window.obtenerPrecioListaPaquete === "function") {
+      var pLista = Number(window.obtenerPrecioListaPaquete(pkg, gid) || 0);
+      if (pLista > 0) return pLista;
+    }
+    var base = Number((alumno && (alumno.precioBaseLista || alumno.precioLista || alumno.precioBase || alumno.montoBase)) || 0);
+    var desc = Number((alumno && (alumno.descuento || alumno.descuentoMonto || 0)) || 0);
+    if (base > 0) return base + (desc > 0 && base < desc ? 0 : 0);
+    return 0;
+  }
+  function corregirDesglosePagina1Digital(root) {
+    var scope = (root && (root.body || root.documentElement)) || (root && root.querySelectorAll ? root : document);
+    var alumno = window.__cuentaReciboActual || window.ultimoAlumnoActivo || null;
+    var pkg = (alumno && alumno.paquete) || ((scope.querySelector && scope.querySelector("#pdfPag2Paquete")) || {}).textContent || "";
+    if (!esDigital(pkg)) return;
+    var precioLista = obtenerPrecioBaseListaDigital(alumno);
+    if (!precioLista || precioLista <= 0) return;
+    var rows = Array.prototype.slice.call(scope.querySelectorAll("tr, div, p, li"));
+    rows.forEach(function(el) {
+      if (el.children && el.children.length > 4) return;
+      var t = norm(el.textContent);
+      if (t.indexOf("paquete base") !== -1 && t.indexOf("precio de lista") !== -1) {
+        var cells = el.querySelectorAll ? Array.prototype.slice.call(el.querySelectorAll("td, span, div, strong")) : [];
+        var montoCell = cells.reverse().find(function(c) { return c.children.length === 0 && /\$[\d,]+/.test(c.textContent || ""); });
+        if (montoCell) {
+          montoCell.textContent = "$" + precioLista.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+      }
+    });
+  }
+  function limpiarAgradecimientoPagina2Digital(root) {
+    var scope = (root && (root.body || root.documentElement)) || (root && root.querySelectorAll ? root : document);
+    var pkgEl = (scope.querySelector && scope.querySelector("#pdfPag2Paquete")) || document.getElementById("pdfPag2Paquete");
+    var pkg = pkgEl ? pkgEl.textContent : ((window.__cuentaReciboActual && window.__cuentaReciboActual.paquete) || "");
+    if (!esDigital(pkg)) return;
+    ["pdfListaEntregados", "pdfListaPendientes"].forEach(function(id) {
+      var cont = (scope.querySelector && scope.querySelector("#" + id)) || document.getElementById(id);
+      if (!cont) return;
+      Array.prototype.slice.call(cont.querySelectorAll("li, div, p")).forEach(function(el) {
+        if (el !== cont && esAgradecimiento(el.textContent)) {
+          el.remove();
+        }
+      });
+    });
+  }
+  function aplicarTodo(root) {
+    normalizarEtiquetasAdmin(root || document);
+    corregirDesglosePagina1Digital(root || document);
+    limpiarAgradecimientoPagina2Digital(root || document);
+  }
+  if (typeof window.sincronizarPlantillaReciboPDF === "function" && !window.sincronizarPlantillaReciboPDF.__ab3Fix) {
+    var origSync = window.sincronizarPlantillaReciboPDF;
+    window.sincronizarPlantillaReciboPDF = function(alumno, root) {
+      var res = origSync.apply(this, arguments);
+      try { aplicarTodo(root || document); } catch (e) {}
+      return res;
+    };
+    window.sincronizarPlantillaReciboPDF.__ab3Fix = true;
+  }
+  var origHtml2Canvas = window.html2canvas;
+  if (typeof origHtml2Canvas === "function" && !origHtml2Canvas.__ab3Clone) {
+    window.html2canvas = function(el, opts) {
+      var nextOpts = Object.assign({}, opts || {});
+      var prevOnClone = nextOpts.onclone;
+      nextOpts.onclone = function(clonedDoc, clonedEl) {
+        try { aplicarTodo(clonedDoc); } catch (e) {}
+        if (typeof prevOnClone === "function") return prevOnClone.apply(this, arguments);
+      };
+      return origHtml2Canvas.call(this, el, nextOpts);
+    };
+    window.html2canvas.__ab3Clone = true;
+  }
+  aplicarTodo(document);
+})();
+</script>
 </body>
 </html>
