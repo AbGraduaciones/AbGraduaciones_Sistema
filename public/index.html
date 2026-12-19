@@ -9070,7 +9070,7 @@ const COLORES_POR_LINEA = {
         if (elL) elL.innerHTML = lineas.join(""); if (elT) elT.textContent = fmt(typeof __totalEfectivo !== "undefined" ? __totalEfectivo : totalEfectivo); if (elLP) elLP.textContent = etqPago; if (elP) elP.textContent = fmt(pagoActual);
         if (elS) { elS.textContent = (totalEfectivo > 0 && saldo === 0) ? "$0 — ¡CUENTA LIQUIDADA!" : fmt(saldo); elS.className = (totalEfectivo > 0 && saldo === 0) ? "text-emerald-400 font-extrabold" : "text-amber-300 font-extrabold"; }
         if (elB) {
-          if (esContado) { elB.textContent = "Contado (-5% en base)"; elB.className = "text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-600/40 text-emerald-200 border border-emerald-500/40"; }
+          if (__pctD > 0) { elB.textContent = __etqD || (__pctD + "% en base"); elB.className = "text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-600/40 text-emerald-200 border border-emerald-500/40"; }
           else if (__totalEfectivo > 0 && saldo === 0) { elB.textContent = "Liquidado"; elB.className = "text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-600/40 text-emerald-200"; }
           else { elB.textContent = "En parcialidades"; elB.className = "text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-700 text-slate-200"; }
         }
