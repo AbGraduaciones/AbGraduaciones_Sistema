@@ -5943,9 +5943,25 @@ const COLORES_POR_LINEA = {
         if (esContadoPdf || totalExtrasPdf > 0 || esDigitalPdf) {
           const baseNetaPdf = Math.max(0, totalContratadoPdf - totalExtrasPdf);
           const precioCatPdf = Number(obtenerPrecioListaPaquete(saldoObj.paquete, saldoObj.grupoId) || 0);
-          const descGuardadoPdf = Number(saldoObj.descuento || saldoObj.descuentoMonto || saldoObj.montoDescuento || 0);
-          const baseSinDescPdf = esContadoPdf && baseNetaPdf > 0 ? Math.round(baseNetaPdf / 0.95) : (baseNetaPdf + (descGuardadoPdf > 0 ? descGuardadoPdf : 0));
-          const precioListaPdf = Math.max(precioCatPdf, baseSinDescPdf, baseNetaPdf);
+          const descCapturadoPdf = Number(saldoObj.descuento || saldoObj.descuentoMonto || saldoObj.montoDescuento || 0);
+          const precioCapturadoPdf = Number(
+            saldoObj.precioListaAlta ||
+            saldoObj.precioPaqueteLista ||
+            saldoObj.precioBaseCatalogo ||
+            (saldoObj.desgloseAlta && saldoObj.desgloseAlta.precioLista) ||
+            saldoObj.precioVariable ||
+            saldoObj.precioTarifaVariable ||
+            saldoObj.precioLista ||
+            saldoObj.precioBase ||
+            0
+          );
+          const precioListaPdf = precioCapturadoPdf > 0
+            ? precioCapturadoPdf
+            : (precioCatPdf > 0
+                ? precioCatPdf
+                : (descCapturadoPdf > 0
+                    ? (baseNetaPdf + descCapturadoPdf)
+                    : (esContadoPdf && baseNetaPdf > 0 ? Math.round(baseNetaPdf / 0.95) : baseNetaPdf)));
           const desc5Pdf = esContadoPdf ? Math.max(0, precioListaPdf - baseNetaPdf) : 0;
           const fmtPdf = (n) => "\x24" + Number(n || 0).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
