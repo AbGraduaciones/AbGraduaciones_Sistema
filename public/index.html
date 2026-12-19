@@ -11428,16 +11428,14 @@ const COLORES_POR_LINEA = {
     }
   }
   function obtenerPrecioBaseListaDigital(alumno) {
-    var pkg = (alumno && (alumno.paquete || alumno.paqueteNombre)) || (document.getElementById("pdfPag2Paquete") || {}).textContent || "";
+    var pkg = (alumno && (alumno.paquete || alumno.paqueteNombre)) || ((document.getElementById("pdfPag2Paquete") || {}).textContent) || "";
     var gid = alumno && (alumno.grupoId || alumno.grupo_id || alumno.idGrupo);
     if (typeof window.obtenerPrecioListaPaquete === "function") {
       var pLista = Number(window.obtenerPrecioListaPaquete(pkg, gid) || 0);
       if (pLista > 0) return pLista;
     }
     var base = Number((alumno && (alumno.precioBaseLista || alumno.precioLista || alumno.precioBase || alumno.montoBase)) || 0);
-    var desc = Number((alumno && (alumno.descuento || alumno.descuentoMonto || 0)) || 0);
-    if (base > 0) return base + (desc > 0 && base < desc ? 0 : 0);
-    return 0;
+    return base > 0 ? base : 0;
   }
   function corregirDesglosePagina1Digital(root) {
     var scope = (root && (root.body || root.documentElement)) || (root && root.querySelectorAll ? root : document);
@@ -11446,11 +11444,12 @@ const COLORES_POR_LINEA = {
     if (!esDigital(pkg)) return;
     var precioLista = obtenerPrecioBaseListaDigital(alumno);
     if (!precioLista || precioLista <= 0) return;
-    var rows = Array.prototype.slice.call(scope.querySelectorAll("tr, div, p, li"));
+    var plantilla = (scope.querySelector && scope.querySelector("#reciboPdfPlantilla")) || scope;
+    var rows = Array.prototype.slice.call(plantilla.querySelectorAll("tr, div, p, li"));
     rows.forEach(function(el) {
       if (el.children && el.children.length > 4) return;
       var t = norm(el.textContent);
-      if (t.indexOf("paquete base") !== -1 && t.indexOf("precio de lista") !== -1) {
+      if (t.indexOf("paquete base") !== -1 && (t.indexOf("lista") !== -1 || t.indexOf("precio") !== -1)) {
         var cells = el.querySelectorAll ? Array.prototype.slice.call(el.querySelectorAll("td, span, div, strong")) : [];
         var montoCell = cells.reverse().find(function(c) { return c.children.length === 0 && /\$[\d,]+/.test(c.textContent || ""); });
         if (montoCell) {
@@ -11464,8 +11463,9 @@ const COLORES_POR_LINEA = {
     var pkgEl = (scope.querySelector && scope.querySelector("#pdfPag2Paquete")) || document.getElementById("pdfPag2Paquete");
     var pkg = pkgEl ? pkgEl.textContent : ((window.__cuentaReciboActual && window.__cuentaReciboActual.paquete) || "");
     if (!esDigital(pkg)) return;
+    var plantilla = (scope.querySelector && scope.querySelector("#reciboPdfPlantilla")) || scope;
     ["pdfListaEntregados", "pdfListaPendientes"].forEach(function(id) {
-      var cont = (scope.querySelector && scope.querySelector("#" + id)) || document.getElementById(id);
+      var cont = (plantilla.querySelector && plantilla.querySelector("#" + id)) || document.getElementById(id);
       if (!cont) return;
       Array.prototype.slice.call(cont.querySelectorAll("li, div, p")).forEach(function(el) {
         if (el !== cont && esAgradecimiento(el.textContent)) {
@@ -11500,6 +11500,14 @@ const COLORES_POR_LINEA = {
       return origHtml2Canvas.call(this, el, nextOpts);
     };
     window.html2canvas.__ab3Clone = true;
+  }
+  var timer = null;
+  var obs = new MutationObserver(function() {
+    clearTimeout(timer);
+    timer = setTimeout(function() { aplicarTodo(document); }, 60);
+  });
+  if (document.body || document.documentElement) {
+    obs.observe(document.body || document.documentElement, { childList: true, subtree: true });
   }
   aplicarTodo(document);
 })();
