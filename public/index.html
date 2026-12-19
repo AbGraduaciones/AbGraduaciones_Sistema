@@ -5942,27 +5942,30 @@ const COLORES_POR_LINEA = {
         const esDigitalPdf = (typeof esPaqueteSoloDigital === "function" && esPaqueteSoloDigital(saldoObj.paquete)) || /digital/i.test(String(saldoObj.paquete || ""));
         if (esContadoPdf || totalExtrasPdf > 0 || esDigitalPdf) {
           const baseNetaPdf = Math.max(0, totalContratadoPdf - totalExtrasPdf);
-          const precioCatPdf = Number(obtenerPrecioListaPaquete(saldoObj.paquete, saldoObj.grupoId) || 0);
-          const descCapturadoPdf = Number(saldoObj.descuento || saldoObj.descuentoMonto || saldoObj.montoDescuento || 0);
+          const __mapCta = window.__abDesglosePorCuenta || {};
+          const __idPdf = String((saldoObj && (saldoObj.id || saldoObj._id || saldoObj.cuentaId)) || "").trim();
+          const __pkgPdf = String((saldoObj && saldoObj.paquete) || "").trim();
+          const __snapPdf = (__idPdf && __mapCta[__idPdf]) || (__pkgPdf && __mapCta["pkg:" + __pkgPdf]) || null;
           const precioCapturadoPdf = Number(
-            saldoObj.precioListaAlta ||
-            saldoObj.precioPaqueteLista ||
-            saldoObj.precioBaseCatalogo ||
-            (saldoObj.desgloseAlta && saldoObj.desgloseAlta.precioLista) ||
-            saldoObj.precioVariable ||
-            saldoObj.precioTarifaVariable ||
-            saldoObj.precioLista ||
-            saldoObj.precioBase ||
+            (saldoObj && (saldoObj.precioListaCapturado || saldoObj.precioListaAlta || saldoObj.precioPaqueteLista || saldoObj.precioBaseCatalogo)) ||
+            (__snapPdf && __snapPdf.precioLista) ||
+            Number(obtenerPrecioListaPaquete(saldoObj.paquete, saldoObj.grupoId) || 0) ||
             0
           );
-          const precioListaPdf = precioCapturadoPdf > 0
-            ? precioCapturadoPdf
-            : (precioCatPdf > 0
-                ? precioCatPdf
-                : (descCapturadoPdf > 0
-                    ? (baseNetaPdf + descCapturadoPdf)
-                    : (esContadoPdf && baseNetaPdf > 0 ? Math.round(baseNetaPdf / 0.95) : baseNetaPdf)));
-          const desc5Pdf = esContadoPdf ? Math.max(0, precioListaPdf - baseNetaPdf) : 0;
+          const pctCapturadoPdf = Number(
+            (saldoObj && saldoObj.porcentajeDescuentoCapturado) ||
+            (__snapPdf && __snapPdf.pctDescuento) ||
+            (esContadoPdf ? 5 : 0)
+          );
+          const descCapturadoPdf = Number(
+            (saldoObj && (saldoObj.descuentoCapturado || saldoObj.descuento || saldoObj.descuentoMonto || saldoObj.montoDescuento)) ||
+            (__snapPdf && __snapPdf.montoDescuento) ||
+            0
+          );
+          const precioListaPdf = precioCapturadoPdf > 0 ? precioCapturadoPdf : baseNetaPdf;
+          const desc5Pdf = descCapturadoPdf > 0
+            ? descCapturadoPdf
+            : (pctCapturadoPdf > 0 && precioListaPdf > 0 ? Math.round(precioListaPdf * (pctCapturadoPdf / 100)) : 0);
           const fmtPdf = (n) => "\x24" + Number(n || 0).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
           let filasDesglose = '';
@@ -9200,6 +9203,26 @@ const COLORES_POR_LINEA = {
           : (__pctD === 5 ? "Contado (5%)" : __pctD === 50 ? "Comité organizador (50%)" : __pctD === 100 ? "Coordinadores (100%)" : "");
         const saldo = Math.max(0, __totalEfectivo - pagoActual);
         const etqEsp = __etqD;
+        try {
+          window.__abDesglosePorCuenta = window.__abDesglosePorCuenta || {};
+          const __keyCta = String((regMem && (regMem.id || regMem._id || regMem.cuentaId)) || paqFull || "").trim();
+          const __snap = {
+            precioLista: Number(precioListaBase) || 0,
+            pctDescuento: Number(__pctD) || 0,
+            montoDescuento: Number(__descD) || 0,
+            etiquetaDescuento: String(__etqD || ""),
+            extras: Number(__extrasD) || 0,
+            total: Number(__totalEfectivo) || Number(totalFinal) || 0,
+            paquete: String(paqFull || "")
+          };
+          if (__keyCta) window.__abDesglosePorCuenta[__keyCta] = __snap;
+          if (paqFull) window.__abDesglosePorCuenta["pkg:" + String(paqFull).trim()] = __snap;
+          if (regMem && typeof regMem === "object") {
+            regMem.precioListaCapturado = __snap.precioLista;
+            regMem.porcentajeDescuentoCapturado = __snap.pctDescuento;
+            regMem.descuentoCapturado = __snap.montoDescuento;
+          }
+        } catch (e) {}
         const lineas = ["<div class='flex justify-between'><span>Paquete base (precio de lista):</span><span class='font-bold'>" + fmt(precioListaBase) + "</span></div>"];
         if (__pctD > 0 && precioListaBase > 0) {
           lineas.push("<div class='flex justify-between text-emerald-300'><span>✅ Descuento aplicado: " + __etqD + " <em class='text-[10px] text-emerald-200/80'>(sobre paquete base)</em>:</span><span class='font-bold'>-" + fmt(__descD) + "</span></div>");
