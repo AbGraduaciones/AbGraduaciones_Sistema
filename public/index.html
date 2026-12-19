@@ -11253,5 +11253,52 @@ const COLORES_POR_LINEA = {
   mejorarModalGrupo();
 })();
 </script>
+<!-- AB_OCULTAR_PRIMER_PAGO_GRUPO -->
+<style id="ab-ocultar-primer-pago-css">
+  [data-ab-ocultar-primer-pago="1"],
+  [data-ab-ocultar-primer-pago="1"] * {
+    color: transparent !important;
+    background: transparent !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+  }
+</style>
+<script>
+(function abOcultarPrimerPagoGrupo() {
+  function ocultarFilaPrimerPago() {
+    var form = document.getElementById("formGrupo");
+    var root = form ? form.parentElement : document;
+    if (!root) return;
+    var nodos = Array.prototype.slice.call(root.querySelectorAll("div, p, span, button, a, label"));
+    for (var i = 0; i < nodos.length; i++) {
+      var el = nodos[i];
+      if (el.closest(".input-precio-paquete")) continue;
+      var txt = String(el.textContent || "").toLowerCase();
+      if (txt.indexOf("primer pago") !== -1 && txt.indexOf("liquidar todo") !== -1 && el.children.length <= 6) {
+        el.setAttribute("data-ab-ocultar-primer-pago", "1");
+        el.style.display = "none";
+        el.style.visibility = "hidden";
+        el.style.height = "0";
+        el.style.overflow = "hidden";
+        el.style.pointerEvents = "none";
+      }
+      var tCorto = txt.trim();
+      if (tCorto === "liquidar todo" && (el.tagName === "BUTTON" || el.tagName === "A" || el.tagName === "SPAN")) {
+        var fila = el.parentElement;
+        if (fila && String(fila.textContent || "").toLowerCase().indexOf("primer pago") !== -1) {
+          fila.setAttribute("data-ab-ocultar-primer-pago", "1");
+          fila.style.display = "none";
+          fila.style.visibility = "hidden";
+          fila.style.pointerEvents = "none";
+        }
+      }
+    }
+  }
+  var obs = new MutationObserver(ocultarFilaPrimerPago);
+  obs.observe(document.body || document.documentElement, { childList: true, subtree: true });
+  setInterval(ocultarFilaPrimerPago, 600);
+  ocultarFilaPrimerPago();
+})();
+</script>
 </body>
 </html>
